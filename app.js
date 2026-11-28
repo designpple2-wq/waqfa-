@@ -165,6 +165,8 @@ function migrate(d){const b=blank();
   d.gsecs=d.gsecs||b.gsecs;d.settings=Object.assign(b.settings,d.settings||{});d.sched=d.sched||b.sched;d.noteCfg=d.noteCfg||b.noteCfg;d.meta=d.meta||b.meta;normNotes(d);d.removed=d.removed||[];
   DEFAULT_DEEDS.forEach((x,i)=>{if(d.deeds.some(y=>y.id===x.id)||d.removed.includes(x.id))return;const prev=DEFAULT_DEEDS.slice(0,i).reverse().find(p=>d.deeds.some(y=>y.id===p.id));const at=prev?d.deeds.findIndex(y=>y.id===prev.id)+1:d.deeds.length;d.deeds.splice(at,0,{...cp(x),on:true})});
   if(!d.kb1){const tl=d.deeds.find(y=>y.id==='taleem');if(tl){const have=new Set((tl.perf||[]).map(f=>f.id));KBF.forEach(f=>{if(!have.has(f.id))(tl.perf=tl.perf||[]).push(cp(f))});tl.link=tl.link||'kb';if(tl.st&&tl.st.num)tl.st.orText=['hadith','ayah','qissa']}d.kb1=1}
+  if(!d.kb2){d.kb=d.kb||[];d.kbr=d.kbr||{};const ids=new Set(d.kb.map(x=>x&&x.id));Object.keys(d.logs||{}).forEach(k=>{const day=d.logs[k]||{};for(const did in day){const e=day[did];if(!e||!e.a)continue;KBF.forEach(f=>kbArr(e.a[f.id]).forEach(o=>{const t=(o.t||'').trim();if(!t)return;const sx=o.id&&o.id!=='0'?o.id:'',id='kbl'+k.replace(/-/g,'')+did+f.id+sx;if(ids.has(id))return;ids.add(id);d.kb.push({id,k,type:f.kb,ti:o.ti||'',t,...(o.h?{h:o.h}:{}),tags:o.tags||[],src:o.src||''});const ok=`${k}|${did}|${f.id}`+(sx?'|'+sx:'');if(d.kbr[ok]&&!d.kbr['s|'+id])d.kbr['s|'+id]=d.kbr[ok]}))}});
+    d.deeds.forEach(y=>{if((y.perf||[]).some(f=>KBF.some(g=>g.id===f.id))){y.perf=y.perf.filter(f=>!KBF.some(g=>g.id===f.id));if(y.st&&y.st.orText)delete y.st.orText;if(y.link==='kb')delete y.link}});d.kb2=1}
   if(!d.fri){const dh=d.deeds.find(y=>y.id==='dhuhr');if(dh)dh.notDays=[5];d.fri=1}
   if(!d.mg1){renameTagIn(d,'رسائل','مفاهيم');d.mg1=1;d._mg=1}
   d.version=4;return d}
@@ -639,7 +641,7 @@ function renderIlm(){const v=view.ilm||'kb',n=kbItems().length+db.notes.length;
 /* ---------- عنصر واحد من بنك المعرفة ---------- */
 const KBT={hadith:'حديث',aya:'آية',qissa:'قصة',sum:'ملخص'},KBT_R={'حديث':'hadith','آية':'aya','قصة':'qissa','ملخص':'sum'},KBTITLE={'حديث':'الحديث','آية':'الآية','قصة':'القصة','ملخص':'الملخص'};
 const ZTYPES=()=>db.kbTypes&&db.kbTypes.length?db.kbTypes:['فائدة','حديث','آية','قصة','بيان','ملخص'];
-const addSeg=(act,cur)=>{const t=view.kbn?view.kbn.type:cur==='plan'?'':'';return `<div class="chips tsel">${ZTYPES().map(x=>`<button class="chip" data-act="kbn-type" data-v="${esc(x)}" aria-pressed="${t===x}">${esc(x)}</button>`).join('')}<button class="chip" data-act="kbn-plan" aria-pressed="${cur==='plan'}">خطوة</button><button class="chip" data-act="fq-open">عيب</button><button class="chip" data-act="kbt-new" aria-label="نوع جديد">+ نوع</button></div>`};
+const addSeg=(act,cur)=>{if(APP!=='zad')return `<div class="chips tsel"><button class="chip" aria-pressed="true">خطوة</button><button class="chip" data-act="fq-open">عيب</button></div>`;const t=view.kbn?view.kbn.type:cur==='plan'?'':'';return `<div class="chips tsel">${ZTYPES().map(x=>`<button class="chip" data-act="kbn-type" data-v="${esc(x)}" aria-pressed="${t===x}">${esc(x)}</button>`).join('')}<button class="chip" data-act="kbt-new" aria-label="نوع جديد">+ نوع</button></div>`};
 function kbRef(r){if(r.n){const n=db.notes.find(x=>x.id===r.n);const o=n&&{get t(){return n.text},set t(v){n.text=v},get h(){return n.h},set h(v){n.h=v},get ti(){return n.ti},set ti(v){n.ti=v},get tags(){return n.topics},set tags(v){n.topics=v},get k(){return n.k},get src(){return n.src},type:'فائدة'};return {o,save:()=>save(),del:()=>{db.notes=db.notes.filter(x=>x.id!==r.n);save()}}}if(r.c){const o=(db.shared||{})[r.c];return {o,save:()=>{if(o){o._dirty=1;save()}},del:()=>{if(o){o.deleted=true;o._dirty=1;save()}}}}if(r.s){const o=(db.kb||[]).find(x=>x.id===r.s);return {o,save:()=>save(),del:()=>{db.kb=db.kb.filter(x=>x.id!==r.s);save()}}}
   const e=(db.logs[r.k]||{})[r.id];if(!e||!e.a)return {o:null,save(){},del(){}};const arr=kbArr(e.a[r.f]),o=arr.find(x=>x.id===r.e);
   return {o,save:()=>{e.a[r.f]=arr;save()},del:()=>{e.a[r.f]=arr.filter(x=>x.id!==r.e);save()}}}
@@ -673,7 +675,7 @@ function capR(){const c=capOf(),sum=c.mode==='sum';
        <select class="inp sm" data-act="cap-type" data-i="${i}">${[...new Set([...ZTYPES(),x.type])].map(o=>`<option ${o===x.type?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
       <input class="inp ti" data-act="cap-ti" data-i="${i}" value="${esc(x.title||'')}" placeholder="العنوان"><textarea class="inp" data-act="cap-txt" data-i="${i}">${esc(x.text||'')}</textarea>
       ${x.source?`<span class="small">${esc(x.source)}</span>`:''}${x.note?`<span class="small" style="color:var(--alert)">${esc(x.note)}</span>`:''}
-      <span class="small muted">كتبت: ${esc(x.from||'')}</span></section>`}).join('')}`,
+      ${!x.doc&&!x.sum&&dupOf(x.text)?`<span class="small" style="color:var(--alert)">موجود قبل كده: «${esc(tiOf(dupOf(x.text))||'')}»</span>`:''}<span class="small muted">كتبت: ${esc(x.from||'')}</span></section>`}).join('')}`,
     foot:`<button class="btn ghost" data-act="cap-back">رجوع</button><button class="btn" data-act="cap-add">ضيف (${num(c.items.filter(x=>x.on).length)})</button>`};
   return {head:'<span class="eyebrow">التقاط من بيان</span><h2 class="title">اكتب اللي تلحقه</h2>',
    body:`<div class="fld"><span class="lb">البيان</span>${srcSel('cap-src',c.src)}</div>
@@ -686,27 +688,27 @@ function capR(){const c=capOf(),sum=c.mode==='sum';
 async function capRun(){const c=capOf(),notes=(($('#capText')||{}).value||c.t||'').trim();c.t=notes;save();if(!notes){toast('اكتب حاجة الأول');return}
   if(!auth){toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){toast('محتاج نت. اللي كتبته متحفظ، كمّله لما النت يرجع');return}
   view.capBusy=true;view.capEdit=false;paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),150000);
-  try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'organize',notes,mode:c.mode==='sum'?'sum':'tidy'})});
+  try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'organize',notes,mode:c.mode==='sum'?'sum':'tidy',topics:TOPS()})});
     const j=await r.json().catch(()=>({}));if(!r.ok||!j.items)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'خدمة الذكاء المجانية زحمة دلوقتي. كلامك متحفظ، جرّب بعد شوية');
     if(j.docFailed&&c.mode!=='sum')toast('الترتيب ما اشتغلش المرة دي، طلّعت النصوص بس. جرّب تاني بعد شوية');
     const sm=j.summary&&j.summary.sections&&j.summary.sections.length?[{type:'ملخص',sum:j.summary,title:j.summary.title||'ملخص البيان',text:'',confidence:'high',on:true,from:'كل ملاحظاتك'}]:[];if(sm.length)sm[0].text=capSumText(sm[0]);
     if(j.doc&&j.doc.sections&&j.doc.sections.length){const dd={type:'بيان',doc:j.doc,title:j.doc.title||'البيان',confidence:'high',on:true,from:'كل ملاحظاتك'};dd.text=docText(dd);sm.unshift(dd)}
     const cc=(db.caps||[]).find(x=>x.id===c.id);if(cc&&cc!==c){Object.assign(c,{...cc,items:c.items});db.caps[db.caps.indexOf(cc)]=c}else if(!cc){db.caps=db.caps||[];db.caps.unshift(c)}
-    c.items=[...sm,...(j.items||[]).filter(x=>x&&x.text).map(x=>({...x,type:['حديث','آية','قصة','فائدة'].includes(x.type)?x.type:'فائدة',on:x.confidence!=='low'}))];save();if(!c.items.length)toast('مالقيتش حاجة واضحة');else if(j.itemsFailed)setTimeout(()=>capItems(c.id,notes),50)}
+    c.items=[...sm,...(j.items||[]).filter(x=>x&&x.text).map(x=>({...x,type:['حديث','آية','قصة','فائدة'].includes(x.type)?x.type:'فائدة',on:x.confidence!=='low'&&!dupOf(x.text)}))];save();if(!c.items.length)toast('مالقيتش حاجة واضحة');else if(j.itemsFailed)setTimeout(()=>capItems(c.id,notes),50)}
   catch(e){toast(e.name==='AbortError'?'الخدمة بطيئة دلوقتي. جرّب كمان شوية':e.message)}finally{clearTimeout(tm);view.capBusy=false;
     if(sheetEl&&sheetRender===capR)paintSheet();else if((c.items||[]).length){if(!sheetEl){setCapCur(c.id);openCap()}else toast('خلص ✓ افتح + ← التقاط من بيان')}}}
 const itBusy=new Set();
 async function capItems(id,notes){const live=()=>(db.caps||[]).find(x=>x.id===id);let c=live();if(!c||itBusy.has(id))return;notes=notes||c.t;itBusy.add(id);bgPaint();
-  try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',headers:{},body:JSON.stringify({task:'organize',part:'items',notes})});const j=await r.json().catch(()=>({}));c=live();if(!c)return;
+  try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',headers:{},body:JSON.stringify({task:'organize',part:'items',notes,topics:TOPS()})});const j=await r.json().catch(()=>({}));c=live();if(!c)return;
     if(!r.ok||!j.items){toast('ما لحقش يطلّع النصوص. دوس "طلّع الأحاديث" تاني بعد شوية');return}
-    const have=new Set((c.items||[]).map(x=>(x.text||'').slice(0,40)));const add=j.items.filter(x=>x&&x.text&&!have.has(x.text.slice(0,40))).map(x=>({...x,type:['حديث','آية','قصة'].includes(x.type)?x.type:'قصة',on:x.confidence!=='low'}));
+    const have=new Set((c.items||[]).map(x=>(x.text||'').slice(0,40)));const add=j.items.filter(x=>x&&x.text&&!have.has(x.text.slice(0,40))).map(x=>({...x,type:['حديث','آية','قصة'].includes(x.type)?x.type:'قصة',on:x.confidence!=='low'&&!dupOf(x.text)}));
     c.items=[...(c.items||[]),...add];toast(add.length?`طلّع ${add.length} لوحدهم ✓`:'مالقيتش أحاديث أو آيات')}
   catch(e){toast('ما لحقش يطلّع النصوص. جرّب تاني بعد شوية')}finally{itBusy.delete(id);const x=live();if(x)delete x.itBusy;save();bgPaint()}}
 /* ✦ صحّح وكمّل: one item, checked and completed by AI */
 async function fixRun(where){const txt=where==='kbn'?(($('#kbnText')||{}).value||'').trim():((kbRef(view.kbi).o||{}).t||'').trim();
   if(!txt){toast('اكتب حاجة الأول');return}if(!auth){toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){toast('محتاج نت');return}
   if(where==='kbn')view.kbn.t=txt;view.fix={where,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
-  try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'complete',notes:txt})});
+  try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'complete',notes:txt,topics:TOPS()})});
     const j=await r.json().catch(()=>({}));if(!r.ok||!j.items||!j.items.length)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'مقدرش يتعرّف عليه. جرّب تاني');
     view.fix={where,res:j.items[0]}}
   catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة دلوقتي':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
@@ -716,7 +718,7 @@ function fixBox(where){const F=view.fix;if(!F||F.where!==where)return '';if(F.bu
    <div class="ch"><button class="link" data-act="fix-x">سيبه زي ما هو</button><button class="btn sm" data-act="fix-use">استخدم ده</button></div></section>`}
 function fixUse(){const F=view.fix,x=F&&F.res;if(!x)return;const body=(x.text||'').trim(),src=x.source?`\n(${x.source})`:'';
   const h=esc(body).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:'');
-  if(F.where==='kbn'){const s=view.kbn;s.t=body+src;s.h=h;if(x.title)s.ti=x.title;if(['حديث','آية','قصة','فائدة'].includes(x.type)&&ZTYPES().includes(x.type))s.type=x.type;if(x.tags&&x.tags.length)s.tags=[...new Set([...(s.tags||[]),...x.tags.slice(0,2)])];keepDraft()}
+  if(F.where==='kbn'){const s=view.kbn;s.t=body+src;s.h=h;if(x.title)s.ti=x.title;if(['حديث','آية','قصة','فائدة'].includes(x.type)&&['حديث','آية','قصة','فائدة'].includes(s.type)&&ZTYPES().includes(x.type))s.type=x.type;if(x.tags&&x.tags.length)s.tags=[...new Set([...(s.tags||[]),...keepTags(x.tags).slice(0,2)])];keepDraft()}
   else{const r=kbRef(view.kbi);if(r.o){r.o.t=body+src;r.o.h=h;if(x.title&&!r.o.ti)r.o.ti=x.title;r.save()}}
   view.fix=null;paintSheet();toast('اتعدّل ✓')}
 const docText=x=>x.doc.sections.map(s=>(s.heading||'')+'\n'+(s.lines||[]).join('\n')).join('\n\n');
@@ -724,16 +726,18 @@ const docHTML=x=>x.doc.sections.map(s=>{let h=`<h3>${esc(s.heading||'')}</h3>`,u
   (s.lines||[]).forEach(l=>{l=String(l).trim();if(!l)return;if(/^[•\-–]\s*/.test(l)){ul.push(l.replace(/^[•\-–]\s*/,''));return}fl();h+=/^[﴿«]/.test(l)?`<blockquote>${esc(l)}</blockquote>`:`<div>${esc(l)}</div>`});fl();return h}).join('');
 const capSumText=x=>x.sum.sections.map(s=>(s.heading||'')+'\n'+(s.points||[]).map(p=>'• '+p).join('\n')).join('\n\n');
 const nzT=t=>String(t||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064Aa-z0-9]+/gi,'');
-function dupOf(t,skip){const z=nzT(t);if(z.length<8)return null;for(const o of [...(db.kb||[]),...db.notes]){if(o.id===skip)continue;const y=nzT(o.t??o.text);if(!y)continue;if(y.slice(0,80)===z.slice(0,80)||(Math.min(y.length,z.length)>=25&&(y.includes(z)||z.includes(y))))return o}return null}
-function dupAsk(b,t,skip){if(b.dataset.dup)return false;const o=dupOf(t,skip);if(!o)return false;b.dataset.dup=1;toast(`دي موجودة قبل كده: «${tiOf(o)||(o.text||"").slice(0,40)}». لو عايز تضيفها برضه دوس حفظ تاني`);return true}
+const coreT=t=>{t=String(t||'');const m=t.match(/«([\s\S]*)»/)||t.match(/﴿([\s\S]*)﴾/);if(m)t=m[1];t=t.replace(/صلى الله عليه وسلم|رضي الله عنه(ما|ا)?|عليه السلام/g,'');return nzT(t).replace(/^(انما)/,'')};
+function simT(a,b){if(!a||!b)return 0;if(a===b)return 1;const [s,l]=a.length<=b.length?[a,b]:[b,a];if(s.length<16)return 0;if(l.includes(s))return 1;let n=0,h=0;for(let i=0;i+10<=s.length;i+=4){n++;if(l.includes(s.slice(i,i+10)))h++}return n?h/n:0}
+function dupOf(t,skip,extra,isDoc){const z=coreT(t);if(z.length<8)return null;for(const o of [...(db.kb||[]),...db.notes,...(extra||[])]){if(!o||o.id===skip||(['بيان','ملخص'].includes(o.type)||!!o.big)!==!!isDoc)continue;const y=coreT(o.t??o.text);if(!y)continue;if(y.slice(0,60)===z.slice(0,60)||simT(z,y)>=.6)return o}return null}
+function dupAsk(b,t,skip,isDoc){if(b.dataset.dup)return false;const o=dupOf(t,skip,null,isDoc);if(!o)return false;b.dataset.dup=1;toast(`دي موجودة قبل كده: «${tiOf(o)||(o.text||"").slice(0,40)}». لو عايز تضيفها برضه دوس حفظ تاني`);return true}
 function capAdd(){const c=capOf(),all=(c.items||[]).filter(x=>x.on);if(!all.length){toast('علّم على حاجة الأول');return}db.kb=db.kb||[];const k=dayKey();
-  const nz=t=>nzT(t).slice(0,80),have=new Set([...db.kb.map(o=>nz(o.t)),...db.notes.map(o=>nz(o.text))].filter(Boolean)),sel=all.filter(x=>{const z=nz((x.text||'').trim()+(x.source&&!x.doc&&!x.sum&&x.type!=='فائدة'?`\n(${x.source})`:''));if(!z||have.has(z))return false;have.add(z);return true}),dup=all.length-sel.length;
+  const took=[],sel=all.filter(x=>{if(x.doc||x.sum){if(dupOf(x.text,null,took,1))return false;took.push({t:x.text,big:1});return true}if(!(x.text||'').trim()||dupOf(x.text,null,took))return false;took.push({t:x.text});return true}),dup=all.length-sel.length;
   sel.forEach(x=>{if(x.type&&db.kbTypes&&db.kbTypes.length&&!db.kbTypes.includes(x.type))db.kbTypes.push(x.type);
     if(x.doc&&x.text===docText(x)){db.kb.push({id:uid('kb'),k,type:x.type||'بيان',ti:x.title,t:x.text,h:docHTML(x),tags:[],src:c.src||''});return}
     if(x.sum&&x.text===capSumText(x)){db.kb.push({id:uid('kb'),k,type:'ملخص',ti:x.title,t:x.text,h:x.sum.sections.map(s=>`<h3>${esc(s.heading||'')}</h3><ul>${(s.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`).join(''),tags:[],src:c.src||''});return}
-    if(x.type==='فائدة'){db.notes.push({id:uid('n'),k,mosque:curMosque(),text:(x.text||'').trim(),ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),src:c.src||'',topics:(x.tags||[]).slice(0,3)});return}
+    if(x.type==='فائدة'){db.notes.push({id:uid('n'),k,mosque:curMosque(),text:(x.text||'').trim(),ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),src:c.src||'',topics:keepTags(x.tags).slice(0,3)});return}
     const tx=(x.text||'').trim()+(x.source?`\n(${x.source})`:'');db.kb.push({id:uid('kb'),k,type:x.type,ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),t:tx,
-    h:esc((x.text||'').trim()).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:(x.tags||[]).slice(0,3),src:c.src||''})});
+    h:esc((x.text||'').trim()).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:keepTags(x.tags).slice(0,3),src:c.src||''})});
   c.items=null;c.added=(c.added||0)+sel.length;setCapCur(null);db.caps=(db.caps||[]).slice(0,30);save();closeSheet();toast(sel.length?`اتضاف ${num(sel.length)} لعلمي ✓${dup?` · ${num(dup)} كانوا موجودين قبل كده`:''}`:'كله موجود قبل كده، مافيش حاجة اتكررت')}
 function openKBNew(type,text,prev){view.kbi=null;view.fix=null;view.nd=null;view.kbn=prev?{...prev,type}:{type,t:text||'',tags:[],src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():''};view.kbiTag=false;keepDraft();
   openSheet(()=>{const s=view.kbn;if(!s)return {head:'',body:''};return {head:`<span class="eyebrow">إضافة لعلمي</span><h2 class="title">${{'حديث':'حديث جديد','آية':'آية جديدة','قصة':'قصة جديدة','ملخص':'ملخص درس أو كتاب'}[s.type]||(s.type+' جديد')}</h2>`,
@@ -775,12 +779,12 @@ const srcSel=(act,cur)=>`<select class="inp" data-act="${act}"><option value="">
 function srcPick(v,set,reopen){if(v==='__new'){const n=(prompt('اسم المصدر، مثلًا: مذاكرة')||'').trim();if(n&&!db.noteCfg.srcs.includes(n))db.noteCfg.srcs.push(n);if(n)set(n);save();paintSheet();return true}
   if(v==='__edit'){view.cfgRet=reopen;openNoteCfg();return true}return false}
 function openNote(id,quick){const n=id&&db.notes.find(x=>x.id===id);
-  const dr=!n&&draftNote();if(dr&&dr.kind==='kbn')return openKBNew(dr.v.type,dr.v.t,dr.v);
-  view.nd=n?{id,text:n.text,h:n.h||'',src:n.src||'',topics:[...(n.topics||[])],by:n.by||'',star:!!n.star,mode:'note'}:dr?{...dr.v,quick:!!quick,restored:true}:{text:'',src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():'',topics:[],by:'',star:false,mode:'note',quick:!!quick};view.ndTop=false;
+  let dr=!n&&draftNote();if(dr&&dr.kind==='kbn'){if(APP==='zad')return openKBNew(dr.v.type,dr.v.t,dr.v);dr=null}
+  view.nd=n?{id,text:n.text,h:n.h||'',src:n.src||'',topics:[...(n.topics||[])],by:n.by||'',star:!!n.star,mode:'note'}:dr?{...dr.v,quick:!!quick,restored:true}:{text:'',src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():'',topics:[],by:'',star:false,mode:'note',quick:!!quick};if(APP!=='zad'&&!n)view.nd.mode='plan';view.ndTop=false;
   openSheet(()=>{const s=view.nd,cfg=db.noteCfg,chips=(arr,act,on)=>`<div class="chips">${arr.map(o=>`<button class="chip" data-act="${act}" data-v="${esc(o)}" aria-pressed="${on(o)}">${esc(o)}</button>`).join('')}</div>`;
     return {head:`<span class="eyebrow">${n?fmt(n.k,{weekday:'long',day:'numeric',month:'long'})+(n.mosque?' · '+esc(n.mosque):''):'إضافة'}</span><h2 class="title">${n?'الفائدة':s.mode==='plan'?'خطوة في خطة النهارده':'فائدة جديدة'}</h2>`,
      body:(s.quick?`${addSeg('nd-mode',s.mode)}`:'')
-      +(s.id?'':`<button class="capbtn" data-act="cap-open">${ico('pen')}<span><b>التقاط من بيان</b><small>اكتب أي حاجة، وهو ينظّمها ويطلّع الأحاديث والآيات</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>`)+(s.restored?`<div class="ch small"><span class="muted">رجّعنالك اللي كنت كاتبه</span><button class="link" data-act="nd-clear">جديد</button></div>`:'')+(s.id?richBox('nd-rich',{t:s.text,h:s.h}):`<textarea class="inp" data-act="nd-text" id="ndText" placeholder="${s.mode==='plan'?'الخطوة':'الفائدة أو الرسالة اللي جاتلك'}" style="min-height:130px">${esc(s.text)}</textarea>`)
+      +(s.id||APP!=='zad'?'':`<button class="capbtn" data-act="cap-open">${ico('pen')}<span><b>التقاط من بيان</b><small>اكتب أي حاجة، وهو ينظّمها ويطلّع الأحاديث والآيات</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>`)+(s.restored?`<div class="ch small"><span class="muted">رجّعنالك اللي كنت كاتبه</span><button class="link" data-act="nd-clear">جديد</button></div>`:'')+(s.id?richBox('nd-rich',{t:s.text,h:s.h}):`<textarea class="inp" data-act="nd-text" id="ndText" placeholder="${s.mode==='plan'?'الخطوة':'الفائدة أو الرسالة اللي جاتلك'}" style="min-height:130px">${esc(s.text)}</textarea>`)
       +(s.mode==='note'?`<div class="fld"><span class="lb">المصدر</span>${srcSel('nd-srcsel',s.src)}</div>
        <div class="fld"><span class="lb">الموضوع</span><div class="tagrow">${s.topics.map(o=>`<span class="tg">${esc(o)}</span>`).join('')}<button class="tg add" data-act="nd-topbox">${ico('tag')}${s.topics.length?'تعديل':'اختار موضوع'}</button></div>${view.ndTop?`<div class="tagbox">${chips(cfg.topics,'nd-top',o=>s.topics.includes(o))}</div>`:''}</div>
        <div class="fld"><span class="lb">مين قالها؟ (اختياري)</span><input class="inp" data-act="nd-by" value="${esc(s.by)}" placeholder="الاسم"></div>
@@ -987,11 +991,12 @@ function tagRow(o,A,key){const tg=o.tags||[],open=view.tagFor===key;
 function setTag(d,fid,eid,tag,on){const e=E(d.id);e.a=e.a||{};const arr=kbArr(e.a[fid]),o=arr.find(x=>x.id===eid);if(!o)return;
   o.tags=(o.tags||[]).filter(x=>x!==tag);if(on)o.tags.push(tag);db.tags=db.tags||[];if(!db.tags.includes(tag))db.tags.push(tag);e.a[fid]=arr;save()}
 const tiOf=o=>{if(!o)return '';if(o.ti)return o.ti;const L=(o.t||'').trim().split('\n');return L.length>1&&L[0].length<=70?L[0].trim():''};
+const TOPS=()=>[...new Set([...(db.tags||[]),...((db.noteCfg||{}).topics||[])])],tagNorm=t=>String(t||'').replace(/^[\d٠-٩]+\s*/,'').trim(),keepTags=a=>{const T=TOPS();return [...new Set((a||[]).map(tagNorm).filter(x=>T.includes(x)))]};
 function kbItems(){const out=[];Object.keys(db.logs).sort().reverse().forEach(k=>{const l=db.logs[k];for(const id in l){const d=byId(id),e=l[id];if(!d||!e||!e.a)continue;
-    fieldsOf(d).filter(f=>f.kb).forEach(f=>kbArr(e.a[f.id]).forEach(o=>{const v=(o.t||'').trim();if(v)out.push({k,id,f:f.id,eid:o.id,type:f.kb,ti:tiOf(o),text:v,h:o.h||'',tags:o.tags||[]})}))}});
-  Object.entries(db.shared||{}).forEach(([id,x])=>{if(!x.deleted&&(x.t||'').trim())out.push({k:x.k||'2000-01-01',cid:id,type:x.type,ti:tiOf(x),text:x.t.trim(),h:x.h||'',tags:x.tags||[],src:x.src||'',by:x.by})});
-  (db.notes||[]).forEach(n=>{if((n.text||'').trim())out.push({k:n.k||'2000-01-01',nid:n.id,type:'فائدة',ti:n.ti||'',text:n.text.trim(),h:n.h||'',tags:n.topics||[],src:n.src||''})});
-  (db.kb||[]).forEach(x=>{if((x.t||'').trim())out.push({k:x.k,sid:x.id,type:x.type,ti:tiOf(x),text:x.t.trim(),h:x.h||'',tags:x.tags||[],src:x.src||''})});
+    fieldsOf(d).filter(f=>f.kb).forEach(f=>kbArr(e.a[f.id]).forEach(o=>{const v=(o.t||'').trim();if(v)out.push({k,id,f:f.id,eid:o.id,type:f.kb,ti:tiOf(o),text:v,h:o.h||'',tags:keepTags(o.tags)})}))}});
+  Object.entries(db.shared||{}).forEach(([id,x])=>{if(!x.deleted&&(x.t||'').trim())out.push({k:x.k||'2000-01-01',cid:id,type:x.type,ti:tiOf(x),text:x.t.trim(),h:x.h||'',tags:keepTags(x.tags),src:x.src||'',by:x.by})});
+  (db.notes||[]).forEach(n=>{if((n.text||'').trim())out.push({k:n.k||'2000-01-01',nid:n.id,type:'فائدة',ti:n.ti||'',text:n.text.trim(),h:n.h||'',tags:keepTags(n.topics),src:n.src||''})});
+  (db.kb||[]).forEach(x=>{if((x.t||'').trim())out.push({k:x.k,sid:x.id,type:x.type,ti:tiOf(x),text:x.t.trim(),h:x.h||'',tags:keepTags(x.tags),src:x.src||''})});
   return out.sort((a,b)=>b.k.localeCompare(a.k))}
 /* spaced repetition (Leitner): remembered well -> longer gap, forgot -> back tomorrow */
 const KB_INT=[1,1,3,7,14,30,60,120];
@@ -1028,7 +1033,7 @@ function kbList(){const all=kbItems(),q=(view.kbq||'').trim(),sel=view.kbtags||[
   if(!L.length)return `<p class="empty">${all.length?'مفيش نتايج.':'لسه مكتبتش حاجة. اكتب حديث اليوم وآيته وقصته في "التعليم الانفرادي"، أو ضيفهم من زرار + اللي تحت.'}</p>`;
   const G=new Map();L.forEach(x=>{if(!G.has(x.k))G.set(x.k,[]);G.get(x.k).push(x)});
   return [...G].map(([k,arr])=>`<section class="slot"><div class="slot-h"><span>${fmt(k,{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="ncards">${arr.map(kbCard).join('')}</div></section>`).join('')}
-function renderKB(){const all=kbItems(),types=[...new Set(KBF.map(f=>f.kb).concat(all.map(x=>x.type)))],cnt=t2=>all.filter(x=>x.type===t2).length;
+function renderKB(){const all=kbItems(),types=[...new Set(ZTYPES().concat(all.map(x=>x.type)))],cnt=t2=>all.filter(x=>x.type===t2).length;
   let h=`
    <div class="stats">${types.map(t2=>`<button class="stat" data-act="kbt" data-v="${esc(t2)}" style="text-align:start;${view.kbt===t2?'outline:2px solid var(--forest)':''}"><b>${num(cnt(t2))}</b><span>${esc(t2==='آية'?'آيات':t2==='حديث'?'أحاديث':t2==='قصة'?'قصص':t2)}</span></button>`).join('')}</div>`;
   if(all.length){const pick=view.kbPick!=null&&all[view.kbPick%all.length];
@@ -1174,7 +1179,7 @@ document.addEventListener('click',ev=>{
     return upd()}
   if(a==='open')return openDeed(id);
   if(a==='close-sheet')return closeSheet();
-  if(a==='quick'){const dr=draftNote();if(dr&&dr.kind==='kbn')return openKBNew(dr.v.type,dr.v.t,dr.v);if(dr&&dr.kind!=='kbn'&&dr.v&&dr.v.mode==='plan')return openNote(null,true);return openKBNew(ZTYPES().includes(db.lastKbType)?db.lastKbType:'فائدة','')}
+  if(a==='quick'){if(APP!=='zad')return openNote(null,true);const dr=draftNote();if(dr&&dr.kind==='kbn')return openKBNew(dr.v.type,dr.v.t,dr.v);if(dr&&dr.kind!=='kbn'&&dr.v&&dr.v.mode==='plan')return openNote(null,true);return openKBNew(ZTYPES().includes(db.lastKbType)?db.lastKbType:'فائدة','')}
   if(a==='nd-mode'&&KBT[v]){const tx=(($('#ndText')||{}).value||'');dropDraft();return openKBNew(KBT[v],tx)}
   if(a==='kbn-mode'){const tx=(($('#kbnText')||{}).value||'');if(KBT[v]){view.kbn.type=KBT[v];view.kbn.t=tx;keepDraft();return paintSheet()}view.kbn=null;dropDraft();openNote(null,true);view.nd.mode=v;view.nd.text=tx;keepDraft();return paintSheet()}
   /* notes */
@@ -1253,7 +1258,7 @@ document.addEventListener('click',ev=>{
   if(a==='kbn-type'){if(!view.kbn){const tx=(($('#ndText')||{}).value||'');dropDraft();return openKBNew(v,tx)}view.kbn.type=v;db.lastKbType=v;keepDraft();return paintSheet()}
   if(a==='kbn-plan'){const tx=(($('#kbnText')||{}).value||'');view.kbn=null;dropDraft();openNote(null,true);view.nd.mode='plan';view.nd.text=tx;keepDraft();return paintSheet()}
   if(a==='kbn-src'){view.kbn.src=view.kbn.src===v?'':v;return paintSheet()}
-  if(a==='kbn-save'){const s=view.kbn,tx=(($('#kbnText')||{}).value||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب الأول');return}if(!ti){toast('حط عنوان، هو اللي هيفكّرك في المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(dupAsk(b,tx))return;
+  if(a==='kbn-save'){const s=view.kbn,tx=(($('#kbnText')||{}).value||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب الأول');return}if(!ti){toast('حط عنوان، هو اللي هيفكّرك في المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
     if(s.type==='فائدة'){db.notes.push({id:uid('n'),k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),src:s.src||'',topics:s.tags||[]});dropDraft();save();view.kbn=null;closeSheet();toast('اتحفظت في الفوايد ✓');return}db.kb=db.kb||[];db.kb.push({id:uid('kb'),k:dayKey(),type:s.type,ti,t:tx,...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),tags:s.tags||[],src:s.src||''});dropDraft();save();view.kbn=null;closeSheet();toast(`اتحفظ في علمي ✓`);if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
   if(a==='p40-edit')return openP40();
   if(a==='p40-add'){const v2=$('#p40-new').value.trim();if(!v2){toast('اكتب البند الأول');return}db.p40.push({id:uid('p40'),text:v2,link:$('#p40-newlink').value||null});save();paintSheet();render();toast('اتضاف');return}
