@@ -175,8 +175,10 @@ function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
 let pushT=null;
 const MKEYS=['notes','p40','journeys','people','duas','faults','deeds','kb','cols','caps'];
 function idsOf(d){const S=new Set();MKEYS.forEach(k=>(d[k]||[]).forEach(o=>o&&o.id&&S.add(o.id)));(d.gsecs||[]).forEach(g=>{S.add(g.id);(g.items||[]).forEach(o=>o&&o.id&&S.add(o.id))});Object.values(d.goals||{}).forEach(a=>(a||[]).forEach(o=>o&&o.id&&S.add(o.id)));return S}
+let lastSig=new Map();const sigRec=o=>JSON.stringify(o,(k,v)=>k==='u'?undefined:v),sigAll=d=>{const M=new Map();MKEYS.forEach(k=>(d[k]||[]).forEach(o=>o&&o.id&&M.set(o.id,sigRec(o))));return M};
+function stamp(){const t=Date.now(),M=new Map();MKEYS.forEach(k=>(db[k]||[]).forEach(o=>{if(!o||!o.id)return;const g=sigRec(o);if(lastSig.get(o.id)!==g)o.u=t;M.set(o.id,g)}));lastSig=M}
 let lastIds=null;const markGone=()=>{const now=idsOf(db);if(lastIds){db.gone=db.gone||{};const t=Date.now();lastIds.forEach(id=>{if(!now.has(id))db.gone[id]=t})}lastIds=now};
-function save(){db.meta=db.meta||{};markGone();db.meta.dirty=true;db.meta.editAt=Date.now();saveLocal();if(auth){clearTimeout(pushT);pushT=setTimeout(syncNow,2500)}paintCloud()}
+function save(){db.meta=db.meta||{};markGone();stamp();db.meta.dirty=true;db.meta.editAt=Date.now();saveLocal();if(auth){clearTimeout(pushT);pushT=setTimeout(syncNow,2500)}paintCloud()}
 
 /* ================= dates & prayer times ================= */
 const pad=n=>String(n).padStart(2,'0');
@@ -205,7 +207,7 @@ const city=()=>db.settings.useLoc&&db.settings.loc?['loc','موقعك',db.settin
 const timesFor=k=>{const c=city();return prayerTimes(fromKey(k),c[2],c[3])};
 
 /* ================= model helpers ================= */
-db=load();lastIds=idsOf(db);if(db._mg){delete db._mg;setTimeout(()=>save(),800)}
+db=load();lastIds=idsOf(db);lastSig=sigAll(db);if(db._mg){delete db._mg;setTimeout(()=>save(),800)}
 let view={tab:APP==='zad'?'zhome':'today',day:dayKey(),filter:'all',step:0,zad:'goals',ntag:'',nq:'',month:dayKey().slice(0,7),ready:0};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -658,7 +660,7 @@ const CCK='waqfa.capcur';let capCurV=(()=>{try{return localStorage.getItem(CCK)}
 const setCapCur=v=>{capCurV=v;try{v?localStorage.setItem(CCK,v):localStorage.removeItem(CCK)}catch(e){}};
 function capOf(){db.caps=db.caps||[];if(db.cap){const t=(db.cap.t||'').trim();if((t||db.cap.items)&&!(db.gone||{}).caplegacy&&!db.caps.some(x=>x.id==='caplegacy'||((x.t||'').trim()===t&&t))){db.cap.id='caplegacy';db.caps.push(db.cap);if(!db.caps.some(x=>x.id===capCurV))setCapCur('caplegacy')}db.cap=null}
   let c=db.caps.find(x=>x.id===capCurV);if(!c){db.caps=db.caps.filter(x=>(x.t||'').trim()||(x.items||[]).length);c={id:uid('cap'),t:'',src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():'',k:dayKey(),items:null};db.caps.unshift(c);setCapCur(c.id)}return c}
-const capList=c=>{const L=(db.caps||[]).filter(x=>x.id!==c.id&&(x.t||'').trim());if(!L.length)return '';
+const capList=c=>{const L=(db.caps||[]).filter(x=>x.id!==c.id&&(x.t||'').trim()&&!(x.added&&!(x.items||[]).length));if(!L.length)return '';
   return `<div class="fld"><span class="lb">بيانات قبل كده</span><div class="list">${L.slice(0,15).map(x=>`<div class="row"><button class="t" data-act="cap-pick" data-v="${x.id}" style="text-align:start"><b>${esc(x.src||'بيان')} · ${fmt(x.k,{weekday:'long',day:'numeric',month:'long'})}</b><span>${esc((x.t||'').trim().split('\n')[0].slice(0,60))}</span></button>${x.added?`<span class="badge done">اتضاف ${num(x.added)}</span>`:(x.items||[]).length?'<span class="badge part">جاهز للمراجعة</span>':''}${xbtn('cap-del',`data-v="${x.id}"`)}</div>`).join('')}</div></div>`};
 const tgtCap=()=>({key:'cap',kind:'ملاحظات من بيان',put:txt=>{const c=capOf();c.t=(c.t||'').trim()?c.t.trim()+'\n'+txt:txt;save();return '#capText'}});
 const CONF={high:['done','متأكد'],medium:['part','غالبًا'],low:['miss','اتأكد منه']};
@@ -721,14 +723,15 @@ const docText=x=>x.doc.sections.map(s=>(s.heading||'')+'\n'+(s.lines||[]).join('
 const docHTML=x=>x.doc.sections.map(s=>{let h=`<h3>${esc(s.heading||'')}</h3>`,ul=[];const fl=()=>{if(ul.length){h+='<ul>'+ul.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>';ul=[]}};
   (s.lines||[]).forEach(l=>{l=String(l).trim();if(!l)return;if(/^[•\-–]\s*/.test(l)){ul.push(l.replace(/^[•\-–]\s*/,''));return}fl();h+=/^[﴿«]/.test(l)?`<blockquote>${esc(l)}</blockquote>`:`<div>${esc(l)}</div>`});fl();return h}).join('');
 const capSumText=x=>x.sum.sections.map(s=>(s.heading||'')+'\n'+(s.points||[]).map(p=>'• '+p).join('\n')).join('\n\n');
-function capAdd(){const c=capOf(),sel=(c.items||[]).filter(x=>x.on);if(!sel.length){toast('علّم على حاجة الأول');return}db.kb=db.kb||[];const k=dayKey();
+function capAdd(){const c=capOf(),all=(c.items||[]).filter(x=>x.on);if(!all.length){toast('علّم على حاجة الأول');return}db.kb=db.kb||[];const k=dayKey();
+  const nz=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[^\u0600-\u06FFa-z0-9]+/gi,'').slice(0,80),have=new Set([...db.kb.map(o=>nz(o.t)),...db.notes.map(o=>nz(o.text))].filter(Boolean)),sel=all.filter(x=>{const z=nz((x.text||'').trim()+(x.source&&!x.doc&&!x.sum&&x.type!=='فائدة'?`\n(${x.source})`:''));if(!z||have.has(z))return false;have.add(z);return true}),dup=all.length-sel.length;
   sel.forEach(x=>{if(x.type&&db.kbTypes&&db.kbTypes.length&&!db.kbTypes.includes(x.type))db.kbTypes.push(x.type);
     if(x.doc&&x.text===docText(x)){db.kb.push({id:uid('kb'),k,type:x.type||'بيان',ti:x.title,t:x.text,h:docHTML(x),tags:[],src:c.src||''});return}
     if(x.sum&&x.text===capSumText(x)){db.kb.push({id:uid('kb'),k,type:'ملخص',ti:x.title,t:x.text,h:x.sum.sections.map(s=>`<h3>${esc(s.heading||'')}</h3><ul>${(s.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`).join(''),tags:[],src:c.src||''});return}
     if(x.type==='فائدة'){db.notes.push({id:uid('n'),k,mosque:curMosque(),text:(x.text||'').trim(),ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),src:c.src||'',topics:(x.tags||[]).slice(0,3)});return}
     const tx=(x.text||'').trim()+(x.source?`\n(${x.source})`:'');db.kb.push({id:uid('kb'),k,type:x.type,ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),t:tx,
     h:esc((x.text||'').trim()).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:(x.tags||[]).slice(0,3),src:c.src||''})});
-  c.items=null;c.added=(c.added||0)+sel.length;setCapCur(null);db.caps=(db.caps||[]).slice(0,30);save();closeSheet();toast(`اتضاف ${num(sel.length)} لبنك المعرفة ✓`)}
+  c.items=null;c.added=(c.added||0)+sel.length;setCapCur(null);db.caps=(db.caps||[]).slice(0,30);save();closeSheet();toast(sel.length?`اتضاف ${num(sel.length)} لعلمي ✓${dup?` · ${num(dup)} كانوا موجودين قبل كده`:''}`:'كله موجود قبل كده، مافيش حاجة اتكررت')}
 function openKBNew(type,text,prev){view.kbi=null;view.fix=null;view.nd=null;view.kbn=prev?{...prev,type}:{type,t:text||'',tags:[],src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():''};view.kbiTag=false;keepDraft();
   openSheet(()=>{const s=view.kbn;if(!s)return {head:'',body:''};return {head:`<span class="eyebrow">إضافة لعلمي</span><h2 class="title">${{'حديث':'حديث جديد','آية':'آية جديدة','قصة':'قصة جديدة','ملخص':'ملخص درس أو كتاب'}[s.type]||(s.type+' جديد')}</h2>`,
    body:`<button class="capbtn" data-act="cap-open">${ico('pen')}<span><b>التقاط من بيان</b><small>اكتب أي حاجة، وهو ينظّمها ويطلّع الأحاديث والآيات</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>${addSeg('kbn-mode',KBT_R[s.type])}<input class="inp ti" id="kbnTi" data-act="kbn-ti" value="${esc(s.ti||'')}" placeholder="العنوان: موضوعه في جملة تفكّرك بيه"><textarea class="inp" id="kbnText" data-act="kbn-text" placeholder="${{'حديث':'نص الحديث، وراويه لو تعرفه','آية':'الآية، واسم السورة ورقمها','قصة':'القصة باختصار، ومن أي كتاب','ملخص':'اسم الدرس أو الكتاب، وأهم النقاط'}[s.type]||''}" style="min-height:140px">${esc(s.t)}</textarea>
@@ -836,7 +839,7 @@ async function token(force){if(!force&&Date.now()<auth.exp)return auth.at;const 
 async function afetch(url,opt={}){const go=async f=>fetch(url,{...opt,headers:{apikey:SBK,Authorization:'Bearer '+(await token(f)),'Content-Type':'application/json',...(opt.headers||{})}});let r=await go();if(r.status===401&&auth)r=await go(true);return r}
 async function rest(path,opt={}){const r=await afetch(SB+'/rest/v1/'+path,{...opt,headers:{...(opt.headers||{})}});
   if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('HTTP '+r.status))}return r.status===204?null:r.json().catch(()=>null)}
-function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now()-90*864e5;for(const k in gone)if(gone[k]<cut)delete gone[k];const ng=o=>!(o&&gone[o.id]);const m=cp(a),ua=(x=[],y=[])=>{const ids=new Set(x.map(o=>o&&o.id)),yb=new Map((y||[]).map(o=>[o&&o.id,o]));x=x.map(o=>{const r=o&&yb.get(o.id);if(!r)return o;const f={...o};for(const k in r)if(f[k]==null||f[k]==='')f[k]=r[k];return f});return x.concat((y||[]).filter(o=>o&&!ids.has(o.id)))};
+function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now()-90*864e5;for(const k in gone)if(gone[k]<cut)delete gone[k];const ng=o=>!(o&&gone[o.id]);const m=cp(a),ua=(x=[],y=[])=>{const ids=new Set(x.map(o=>o&&o.id)),yb=new Map((y||[]).map(o=>[o&&o.id,o]));x=x.map(o=>{const r=o&&yb.get(o.id);if(!r)return o;if(o.u||r.u)return (o.u||0)>=(r.u||0)?o:r;const f={...o};for(const k in r)if(f[k]==null||f[k]==='')f[k]=r[k];return f});return x.concat((y||[]).filter(o=>o&&!ids.has(o.id)))};
   MKEYS.forEach(k=>m[k]=ua(a[k]||[],b[k]||[]).filter(ng));m.gone=gone;m.tags=[...new Set([...(a.tags||[]),...(b.tags||[])])];
   m.gsecs=ua(a.gsecs,b.gsecs).filter(ng).map(s=>{const o=(b.gsecs||[]).find(x=>x.id===s.id);return o?{...s,items:ua(s.items,o.items).filter(ng)}:s});
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
@@ -855,7 +858,7 @@ async function syncNow(force){if(!auth||sync.busy)return paintCloud();if(!naviga
   sync.busy=true;paintCloud();let retry=false;
   try{const rows=await rest(`user_data?select=data,updated_at&user_id=eq.${auth.uid}`),r=rows&&rows[0];
     if(r&&r.updated_at!==db.meta.base){const rem=migrate(r.data);
-      if(db.meta.dirty||!db.meta.base){markGone();db=mergeDB(db,rem);db.meta.dirty=true}else{db=rem;db.meta={...db.meta,dirty:false}}lastIds=idsOf(db);
+      if(db.meta.dirty||!db.meta.base){markGone();db=mergeDB(db,rem);db.meta.dirty=true}else{db=rem;db.meta={...db.meta,dirty:false}}lastIds=idsOf(db);lastSig=sigAll(db);
       db.meta.base=r.updated_at;db.meta.syncedAt=r.updated_at;saveLocal();bgPaint()}
     if(!r||db.meta.dirty){const ed=db.meta.editAt;db.meta.cv=2;
       const out=await rest('user_data?on_conflict=user_id&select=updated_at',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({user_id:auth.uid,data:db,device:navigator.userAgent.slice(0,90)})});
@@ -898,14 +901,14 @@ function circleCard(){if(!auth)return `<section class="card"><h2>الحلقة</h
    <div class="ch"><span class="small muted">الكود</span><b dir="ltr" style="font-size:22px;letter-spacing:3px">${esc(C.code)}</b><button class="btn ghost sm" data-act="c-share">ابعته</button></div>
    ${(view.cmem||[]).map(m=>`<div class="ch small"><span>${esc((m.email||'').split('@')[0])}${m.user_id===auth.uid?' (انت)':''}</span><span class="muted">${fmt(m.joined_at.slice(0,10),{day:'numeric',month:'short'})}</span></div>`).join('')}
    ${C.owner?`<button class="link danger" data-act="c-leave" style="align-self:flex-start">اقفل الحلقة عندي</button>`:''}</section>`}
-async function doLogin(signup){const email=$('#acc-email').value.trim(),password=$('#acc-pass').value;if(!email||password.length<6){toast('اكتب الإيميل وباسورد ٦ حروف على الأقل');return}
+async function doLogin(signup){const email=$('#acc-email').value.trim(),password=$('#acc-pass').value;view.accE=email;view.accP=password;if(!email||password.length<6){toast('اكتب الإيميل وباسورد ٦ حروف على الأقل');return}
   sync.msg='';toast(signup?'بنعمل الحساب…':'بندخّلك…');
-  try{const j=await sbAuth(signup?'signup':'token?grant_type=password',{email,password});
-    if(j.access_token){setSession(j);db.meta.syncedAt=null;db.meta.base=null;toast('أهلًا بيك. بنحفظ بياناتك…');await syncNow();toast('بياناتك اتحفظت أونلاين ✓')}
+  try{let j=await sbAuth(signup?'signup?redirect_to='+encodeURIComponent(location.origin+location.pathname):'token?grant_type=password',{email,password});if(signup&&!j.access_token)j=await sbAuth('token?grant_type=password',{email,password}).catch(()=>j);
+    if(j.access_token){view.accE=view.accP='';setSession(j);db.meta.syncedAt=null;db.meta.base=null;toast('أهلًا بيك. بنحفظ بياناتك…');await syncNow();toast('بياناتك اتحفظت أونلاين ✓')}
     else sync.msg=`بعتنالك إيميل تأكيد على ${email}. افتحه واضغط على اللينك (لو فتح صفحة مش شغالة تجاهلها)، وبعدين ارجع هنا واضغط "دخول".`}
-  catch(e){sync.msg=errAr(e.message)}render()}
+  catch(e){sync.msg=!signup&&/Invalid login/i.test(e.message)?'الإيميل أو الباسورد غلط. لو أول مرة تدخل، دوس "حساب جديد".':errAr(e.message)}render()}
 function accountCard(){if(!auth)return `<section class="card"><h2>احفظ بياناتك أونلاين</h2><p class="lead">سجّل بإيميلك، وبياناتك تتحفظ أونلاين وتلاقيها من أي موبايل.</p>
-   <input class="inp" type="email" id="acc-email" placeholder="الإيميل" autocomplete="email" dir="ltr"><input class="inp" type="password" id="acc-pass" placeholder="الباسورد (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr">
+   <input class="inp" type="email" id="acc-email" placeholder="الإيميل" autocomplete="email" dir="ltr" value="${esc(view.accE||'')}"><input class="inp" type="password" id="acc-pass" placeholder="الباسورد (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr" value="${esc(view.accP||'')}">
    ${sync.msg?`<div class="notice"><span>${esc(sync.msg)}</span></div>`:''}<div class="row-in"><button class="btn" data-act="acc-login">دخول</button><button class="btn ghost" data-act="acc-signup">حساب جديد</button></div></section>`;
   return `<section class="card"><div class="ch"><h2>الحفظ أونلاين</h2>${cloudChip()}</div><p class="lead"><bdi dir="ltr">${esc(auth.email||'')}</bdi>${db.meta.syncedAt?` · آخر حفظ ${timeAgo(db.meta.syncedAt)}`:''}</p>
    <p class="small muted">بيتحفظ لوحده، ونسخة كاملة كل نص ساعة.</p>${sync.msg?`<div class="notice"><span>${esc(sync.msg)}</span></div>`:''}
