@@ -313,3 +313,5 @@ select.inp.sm{width:auto;padding:4px 30px 4px 12px;font-size:14px;margin-inline-
 .quiet *,.quiet *::before,.quiet *::after{animation:none!important;transition:none!important}
 
 .tgrid{display:flex;flex-wrap:wrap;gap:8px}.tgrid .chip{flex:0 0 auto}
+
+.airow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.airow .tg{justify-content:center;padding-block:10px;font-size:14px}
