@@ -120,7 +120,7 @@ const NTAGS=['مفاهيم','من البيانات','رسائل','من الأح�
 const METRICS=[['juz','صفحات القرآن'],['qiyam','أيام قيام الليل'],['fajrM','الفجر في المسجد'],['dawah','الدعوة الفردية (شخص)'],['halaqa','أيام حلقة التعليم'],['people','الأحباب']];
 const SB='https://wlkkleutxulpzuwtvhnn.supabase.co',SBK='sb_publishable_gEfJkkL5K55-rN22u0QxNQ_ZlIc5etZ',AK='waqfa.auth';
 const NSRC=['بيان الفجر','حديثين الظهر','بيان العصر','الترغيب','بيان العشاء','حلقة التعليم','حياة الصحابة','المشورة','زيارة أو جولة','موقف','خاطرة'];
-const NTOPICS=['اليقين','الصلاة','العلم والذكر','إكرام المسلمين','الإخلاص','الدعوة والخروج','الأخلاق','النفس'];
+const NTOPICS=['اليقين','اتباع النبي','الصلاة','العلم','الذكر','الإكرام','حسن الخلق','إخلاص النية','حب الدعوة','الجهاد والتضحية','التشكيل'];
 const ANCH=[['clock','وقت ثابت'],['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
 const DEF_SCHED=[['قيام الليل','fajr',-107,107,'qiyam'],['صلاة الفجر','fajr',0,58,'fajr'],['الأذكار','fajr',58,20,'am'],['مشورة الفكر','fajr',78,82,'shura_d'],['وقت انفرادي','fajr',160,93,'taleem'],
  ['الإفطار','fajr',253,30,''],['صلاة الضحى','fajr',283,19,'duha'],['التعليم الجماعي','fajr',302,86,'halaqa'],['صلاة الظهر','dhuhr',0,49,'dhuhr'],['تكملة التعليم','dhuhr',49,60,''],
@@ -840,7 +840,7 @@ async function afetch(url,opt={}){const go=async f=>fetch(url,{...opt,headers:{a
 async function rest(path,opt={}){const r=await afetch(SB+'/rest/v1/'+path,{...opt,headers:{...(opt.headers||{})}});
   if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('HTTP '+r.status))}return r.status===204?null:r.json().catch(()=>null)}
 function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now()-90*864e5;for(const k in gone)if(gone[k]<cut)delete gone[k];const ng=o=>!(o&&gone[o.id]);const m=cp(a),ua=(x=[],y=[])=>{const ids=new Set(x.map(o=>o&&o.id)),yb=new Map((y||[]).map(o=>[o&&o.id,o]));x=x.map(o=>{const r=o&&yb.get(o.id);if(!r)return o;if(o.u||r.u)return (o.u||0)>=(r.u||0)?o:r;const f={...o};for(const k in r)if(f[k]==null||f[k]==='')f[k]=r[k];return f});return x.concat((y||[]).filter(o=>o&&!ids.has(o.id)))};
-  MKEYS.forEach(k=>m[k]=ua(a[k]||[],b[k]||[]).filter(ng));m.gone=gone;m.tags=[...new Set([...(a.tags||[]),...(b.tags||[])])];
+  MKEYS.forEach(k=>m[k]=ua(a[k]||[],b[k]||[]).filter(ng));m.gone=gone;if((b.tagsV||0)>(a.tagsV||0)){m.tags=[...(b.tags||[])];m.noteCfg={...(m.noteCfg||{}),topics:[...((b.noteCfg||{}).topics||[])]};m.tagsV=b.tagsV}else m.tags=[...new Set([...(a.tags||[]),...(b.tags||[])])];
   m.gsecs=ua(a.gsecs,b.gsecs).filter(ng).map(s=>{const o=(b.gsecs||[]).find(x=>x.id===s.id);return o?{...s,items:ua(s.items,o.items).filter(ng)}:s});
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
   for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);
