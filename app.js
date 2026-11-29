@@ -608,7 +608,7 @@ function zadReviewCard(){const Q=sessQueue(),m=view.sessMin??15;
   return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة الحفظ</span>${Q.pin.length?`<p class="small" style="margin:0">تبدأ بـ <bdi>${Q.pin.length}</bdi> متفق عليها اليوم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>للمراجعة</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
    <div class="chips">${[[10,'10 د'],[15,'15 د'],[30,'30 د'],[0,'بلا حد']].map(([v,l])=>`<button class="chip" data-act="sess-min" data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div>
    ${Q.q.length||kbItems().some(inHz)?`<button class="btn block" data-act="sess-go" ${Q.q.length?'':'disabled'}>${Q.q.length?'ابدأ المراجعة':'أنهيت اليوم ✓'}</button>`:`<p class="small" style="margin:0">لا توجد عناصر في الحفظ بعد.</p>`}</section>`}
-function pinCard(){const td=dayKey(),P=kbItems().filter(x=>x.pin===td);if(!P.length)return '';return `<section class="rise"><div class="ch"><span class="eyebrow">📌 متفق عليه اليوم</span></div><div class="stack">${P.map(kbCard).join('')}</div></section>`}
+function pinCard(){const td=dayKey(),P=kbItems().filter(x=>x.pin===td);if(!P.length)return '';return `<section class="rise"><div class="ch"><span class="eyebrow">📌 متفق عليه اليوم</span></div><div class="slot">${P.map(kbCard).join('')}</div></section>`}
 const hzSt=x=>{const r=(db.kbr||{})[kbKey(x)];return !r||!r.reps?'جديد':r.box>=4?'محفوظ':'قيد الحفظ'};
 function hzList(){const S=memStats(),q=nzS((view.hzQ||'').trim()),qw=q.split(' ').filter(Boolean),
   L=S.hz.filter(x=>(!view.hzT||x.type===view.hzT)&&(!view.hzS||hzSt(x)===view.hzS)&&(!q||(z=>qw.every(w=>z.includes(w)))(nzS([x.ti,x.text,x.tags.join(' '),x.src,x.by].join(' ')))))
@@ -616,11 +616,11 @@ function hzList(){const S=memStats(),q=nzS((view.hzQ||'').trim()),qw=q.split(' '
   return L.length?L.map(kbCard).join(''):'<p class="empty">لا توجد نتائج.</p>'}
 function renderZHome(){const S=memStats(),types=[...new Set(S.hz.map(x=>x.type))],pl=t=>t==='آية'?'آيات':t==='حديث'?'أحاديث':t==='قصة'?'قصص':t;
   return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'الحفظ',gearBtn)+zadReviewCard()+pinCard()
-   +(S.hz.length?`<section class="rise"><span class="eyebrow">محفوظاتي</span>
+   +(S.hz.length?`<section class="rise hzsec"><span class="eyebrow">محفوظاتي</span>
      <div class="tstrip">${[['محفوظ',S.mast],['قيد الحفظ',S.learn],['جديد',S.neu]].map(([k,n])=>`<button class="tpill" data-act="hz-s" data-v="${k}" aria-pressed="${view.hzS===k}"><b>${num(n)}</b>${k}</button>`).join('')}</div>
      ${types.length>1?`<div class="tgrid">${types.map(t=>`<button class="chip" data-act="hz-t" data-v="${esc(t)}" aria-pressed="${view.hzT===t}">${esc(pl(t))} · ${num(S.hz.filter(x=>x.type===t).length)}</button>`).join('')}</div>`:''}
      ${S.hz.length>6?`<input class="inp" type="search" data-act="hzq" value="${esc(view.hzQ||'')}" placeholder="ابحث في محفوظاتي">`:''}
-     <div class="stack" id="hzlist">${hzList()}</div></section>`
+     <div class="slot" id="hzlist">${hzList()}</div></section>`
    :`<section class="card rise"><b>ابدأ قائمة حفظك</b><p class="small muted" style="margin:0">أضف ما تريد حفظه بزر +، أو افتح أي عنصر في المكتبة واختر «⭐ للحفظ».</p></section>`)}
 function renderCols(){const C=db.cols||[];
   return top(`${num(C.length)} مجموعة`,'المجموعات',gearBtn)+`<div class="list rise">${C.map(c=>`<button class="row" data-act="col-open" data-id="${c.id}"><span class="t"><b>${esc(c.name)}</b><span>${num(c.items.length)} عنصر</span></span>${ico('fwd')}</button>`).join('')||'<p class="empty">جمّع الأحاديث والآيات في مجموعات، زي "ثمرات محبة الله".</p>'}</div>
@@ -886,7 +886,7 @@ const cloudChip=()=>{const [c,l]=cloudState();return `<span class="badge ${c}" d
 function paintCloud(){document.querySelectorAll('[data-cloud]').forEach(el=>el.outerHTML=cloudChip())}
 function timeAgo(iso){const m=Math.round((Date.now()-Date.parse(iso))/60000);return m<1?'من شوية':m<60?`من ${num(m)} دقيقة`:m<1440?`من ${num(Math.round(m/60))} ساعة`:fmt(keyOf(new Date(iso)),{day:'numeric',month:'long'})}
 const typing=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select,[contenteditable="true"]'))};let bgPend=false;
-function bgPaint(){if(typing()){bgPend=true;return}bgPend=false;const b=document.body;b.classList.add('quiet');if(sheetEl)paintSheet();else render();setTimeout(()=>b.classList.remove('quiet'),400)}
+function bgPaint(){if(typing()){bgPend=true;return}bgPend=false;const b=document.body;b.classList.add('quiet');render();setTimeout(()=>b.classList.remove('quiet'),400)}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(bgPend&&!typing())bgPaint()},350));
 async function syncNow(force){if(!auth||sync.busy)return paintCloud();if(!navigator.onLine){sync.state='offline';return paintCloud()}
   sync.busy=true;paintCloud();let retry=false;

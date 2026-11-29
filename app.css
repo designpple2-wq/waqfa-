@@ -333,3 +333,5 @@ select.inp.sm{width:auto;padding:4px 30px 4px 12px;font-size:14px;margin-inline-
 .caprow.pend{background:var(--amber);border-color:transparent}.caprow.pend>svg{color:var(--ink)}
 
 .rtstick{position:sticky;top:-1px;z-index:3;background:var(--cream);padding-bottom:6px}
+
+.hzsec{display:flex;flex-direction:column;gap:12px}.hzsec>.slot{margin-top:4px}
