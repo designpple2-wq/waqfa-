@@ -165,6 +165,7 @@ function migrate(d){const b=blank();
   d.gsecs=d.gsecs||b.gsecs;d.settings=Object.assign(b.settings,d.settings||{});d.sched=d.sched||b.sched;d.noteCfg=d.noteCfg||b.noteCfg;d.meta=d.meta||b.meta;normNotes(d);d.removed=d.removed||[];
   DEFAULT_DEEDS.forEach((x,i)=>{if(d.deeds.some(y=>y.id===x.id)||d.removed.includes(x.id))return;const prev=DEFAULT_DEEDS.slice(0,i).reverse().find(p=>d.deeds.some(y=>y.id===p.id));const at=prev?d.deeds.findIndex(y=>y.id===prev.id)+1:d.deeds.length;d.deeds.splice(at,0,{...cp(x),on:true})});
   if(!d.kb1){const tl=d.deeds.find(y=>y.id==='taleem');if(tl){const have=new Set((tl.perf||[]).map(f=>f.id));KBF.forEach(f=>{if(!have.has(f.id))(tl.perf=tl.perf||[]).push(cp(f))});tl.link=tl.link||'kb';if(tl.st&&tl.st.num)tl.st.orText=['hadith','ayah','qissa']}d.kb1=1}
+  if(!d.hz1){d.hifz=d.hifz||{};for(const k in (d.kbr||{})){const r=d.kbr[k];if(r&&r.reps&&!d.hifz[k])d.hifz[k]={on:true,t:1,d:r.last||''}}d.hz1=1}
   if(!d.kb2){d.kb=d.kb||[];d.kbr=d.kbr||{};const ids=new Set(d.kb.map(x=>x&&x.id));Object.keys(d.logs||{}).forEach(k=>{const day=d.logs[k]||{};for(const did in day){const e=day[did];if(!e||!e.a)continue;KBF.forEach(f=>kbArr(e.a[f.id]).forEach(o=>{const t=(o.t||'').trim();if(!t)return;const sx=o.id&&o.id!=='0'?o.id:'',id='kbl'+k.replace(/-/g,'')+did+f.id+sx;if(ids.has(id))return;ids.add(id);d.kb.push({id,k,type:f.kb,ti:o.ti||'',t,...(o.h?{h:o.h}:{}),tags:o.tags||[],src:o.src||''});const ok=`${k}|${did}|${f.id}`+(sx?'|'+sx:'');if(d.kbr[ok]&&!d.kbr['s|'+id])d.kbr['s|'+id]=d.kbr[ok]}))}});
     d.deeds.forEach(y=>{if((y.perf||[]).some(f=>KBF.some(g=>g.id===f.id))){y.perf=y.perf.filter(f=>!KBF.some(g=>g.id===f.id));if(y.st&&y.st.orText)delete y.st.orText;if(y.link==='kb')delete y.link}});d.kb2=1}
   if(!d.fri){const dh=d.deeds.find(y=>y.id==='dhuhr');if(dh)dh.notDays=[5];d.fri=1}
@@ -571,20 +572,22 @@ function renderTags(){const T=allTags();
 function kbRateOnly(key,q2){return srsRate(key,q2);const today=dayKey(),r=Object.assign({box:0,reps:0},(db.kbr=db.kbr||{})[key]);
   if(q2===0){r.box=1;r.due=kbAdd(today,1)}else if(q2===1){r.box=Math.max(1,r.box);r.due=kbAdd(today,Math.max(1,Math.round(KB_INT[r.box]/2)))}else{r.box=Math.min(7,r.box+1);r.due=kbAdd(today,KB_INT[r.box])}
   r.last=today;r.reps=(r.reps||0)+1;db.kbr[key]=r;buzz();save()}
-function memStats(){const all=kbItems(),R2=db.kbr||{},td=dayKey();let mast=0,learn=0,neu=0,due=0;
-  all.forEach(x=>{const r=R2[kbKey(x)];if(!r||!r.reps)neu++;else if(r.box>=4)mast++;else learn++;if(r&&r.due&&r.due<=td)due++});
+function memStats(){const all=kbItems(),hz=all.filter(inHz),R2=db.kbr||{},td=dayKey();let mast=0,learn=0,neu=0,due=0;
+  hz.forEach(x=>{const r=R2[kbKey(x)];if(!r||!r.reps)neu++;else if(r.box>=4)mast++;else learn++;if(r&&r.due&&r.due<=td)due++});
   let streak=0;for(let k=td;streak<400;k=shift(k,-1)){const d=(db.kbDay||{})[k];if(d&&Object.keys(d.done||{}).length)streak++;else if(k!==td)break;else{}if(k<'2020')break}
-  return {all,mast,learn,neu,due,streak}}
+  return {all,hz,mast,learn,neu,due,streak}}
 const colOf=k=>{return kbItems().find(x=>kbKey(x)===k)};
 const kbAttr=x=>x.nid?`data-n="${x.nid}"`:x.cid?`data-c="${x.cid}"`:x.sid?`data-s="${x.sid}"`:`data-k="${x.k}" data-id="${x.id}" data-f="${x.f}" data-e="${x.eid}"`;
-function sessQueue(only){const td=dayKey(),R2=db.kbr||{},all=only?only:kbItems();
+function sessQueue(only){const td=dayKey(),R2=db.kbr||{};
+  if(only==='lib'){const L=kbItems().filter(x=>!inHz(x)&&x.k<td).sort((a,b)=>((R2[kbKey(a)]||{}).last||'').localeCompare((R2[kbKey(b)]||{}).last||'')||Math.random()-.5);return {pin:[],due:L,neu:[],q:L.map(kbKey)}}
+  const all=only?only:kbItems().filter(inHz);
   const due=all.filter(x=>{const r=R2[kbKey(x)];return r&&r.reps&&r.due<=td}).sort((a,b)=>R2[kbKey(a)].due.localeCompare(R2[kbKey(b)].due));
   const dd=(db.kbDay||{})[td]||{},newDone=Object.keys(dd.done||{}).filter(k=>{const r=R2[k];return r&&r.reps===1&&r.last===td}).length;
-  const lim=only?999:Math.max(0,(db.settings.zadNew??5)-newDone),neu=all.filter(x=>!(R2[kbKey(x)]||{}).reps).slice().reverse().slice(0,lim);
-  const pin=only?[]:all.filter(x=>x.pin===td),pk=new Set(pin.map(kbKey)),nd=due.filter(x=>!pk.has(kbKey(x))),nn=neu.filter(x=>!pk.has(kbKey(x)));
+  const lim=999,neu=all.filter(x=>!(R2[kbKey(x)]||{}).reps).slice().reverse().slice(0,lim);
+  const pin=only?[]:kbItems().filter(x=>x.pin===td),pk=new Set(pin.map(kbKey)),nd=due.filter(x=>!pk.has(kbKey(x))),nn=neu.filter(x=>!pk.has(kbKey(x)));
   return {pin,due:nd,neu:nn,q:[...pin,...nd,...nn].map(kbKey)}}
-function startSess(only,label){const Q=sessQueue(only);if(!Q.q.length){toast(only?'المجموعة فاضية':'مفيش مراجعة دلوقتي. ممتاز');return}
-  view.sess={q:Q.q,i:0,open:false,t0:Date.now(),min:view.sessMin??15,stats:{n:0,ok:0},again:{},label:label||''};view.sub='sess';render();scrollTo(0,0)}
+function startSess(only,label){const Q=sessQueue(only);if(!Q.q.length){toast(only==='lib'?'كل المكتبة في الحفظ':only?'المجموعة فاضية':'مفيش مراجعة دلوقتي. ممتاز');return}
+  view.sess={q:Q.q,i:0,open:false,t0:Date.now(),min:view.sessMin??15,stats:{n:0,ok:0},again:{},label:label||(only==='lib'?'مراجعة المكتبة':''),lib:only==='lib'};view.sub='sess';render();scrollTo(0,0)}
 function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome()}const map=new Map(kbItems().map(x=>[kbKey(x),x]));
   const el=Math.floor((Date.now()-S.t0)/60000),over=S.min&&el>=S.min;
   if(S.i>=S.q.length||S.done){const pct=S.stats.n?Math.round(S.stats.ok/S.stats.n*100):0;
@@ -600,9 +603,10 @@ function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome(
    ${S.open?`<div class="rate4 rise">${[['نسيت',0],['صعب',1],['كويس',2],['سهل',3]].map(([l,q])=>`<button data-act="sess-rate" data-v="${q}" class="q${q}"><b>${l}</b><span>${nx[q]}</span></button>`).join('')}</div>`
      :`<button class="btn block rise" data-act="sess-open">اكشف</button>`}`}
 function zadReviewCard(){const Q=sessQueue(),m=view.sessMin??15;
-  return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة اليوم</span>${Q.pin.length?`<p class="small" style="margin:0">بتبدأ بالـ <bdi>${Q.pin.length}</bdi> اللي متفقين عليهم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>مستحق</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
+  return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة الحفظ</span>${Q.pin.length?`<p class="small" style="margin:0">بتبدأ بالـ <bdi>${Q.pin.length}</bdi> اللي متفقين عليهم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>مستحق</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
    <div class="chips">${[[10,'١٠ د'],[15,'١٥ د'],[30,'٣٠ د'],[0,'لحد ما أخلّص']].map(([v,l])=>`<button class="chip" data-act="sess-min" data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div>
-   <button class="btn block" data-act="sess-go" ${Q.q.length?'':'disabled'}>${Q.q.length?'ابدأ المراجعة':'خلّصت النهارده ✓'}</button></section>`}
+   ${Q.q.length||kbItems().some(inHz)?`<button class="btn block" data-act="sess-go" ${Q.q.length?'':'disabled'}>${Q.q.length?'ابدأ المراجعة':'خلّصت النهارده ✓'}</button>`:`<p class="small" style="margin:0">لسه مافيش حاجة في الحفظ. افتح أي حديث من المكتبة ودوس «ضيفه للحفظ».</p>`}
+   <button class="link" data-act="sess-lib" style="color:var(--neon);align-self:flex-start">عندك وقت؟ راجع من المكتبة ←</button></section>`}
 function pinCard(){const td=dayKey(),P=kbItems().filter(x=>x.pin===td);if(!P.length)return '';return `<section class="rise"><div class="ch"><span class="eyebrow">📌 متفقين عليه النهارده</span></div><div class="stack">${P.map(kbCard).join('')}</div></section>`}
 function renderZHome(){const S=memStats(),recent=S.all.slice(0,4);
   return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'زاد',gearBtn)+
@@ -620,14 +624,15 @@ function renderCol(){const c=(db.cols||[]).find(x=>x.id===view.colId);if(!c){vie
 function openColPick(){openSheet(()=>{const c=db.cols.find(x=>x.id===view.colId),q=view.pq||'',all=kbItems().filter(x=>!q||x.text.includes(q));
   return {head:`<span class="eyebrow">${esc(c.name)}</span><h2 class="title">اختار من المكتبة</h2>`,body:`<input class="inp" data-act="cpq" placeholder="دوّر" value="${esc(q)}"><div class="list" id="cpl">${colPickList(all,c)}</div>`,foot:'<button class="btn" data-act="close-sheet">تمام</button>'}})}
 const colPickList=(all,c)=>all.map(x=>{const k=kbKey(x),on=c.items.includes(k);return `<button class="row pk ${on?'on':''}" data-act="col-tog" data-c="${c.id}" data-key="${esc(k)}"><span class="ck">${on?ico('ok'):''}</span><span class="t"><b>${esc(x.text.slice(0,90))}${x.text.length>90?'…':''}</b><span>${esc(x.type)}</span></span></button>`}).join('')||'<p class="empty">المكتبة فاضية.</p>';
-function renderMem(){const S=memStats(),R2=db.kbr||{};const weak=S.all.filter(x=>{const r=R2[kbKey(x)];return r&&r.reps&&r.box<=1}).slice(0,6);
-  const byT={};S.all.forEach(x=>byT[x.type]=(byT[x.type]||0)+1);
-  return top('تقدّم الحفظ','الحفظ',gearBtn)+`<section class="card rise"><div class="prog"><div><b>${num(S.mast)}</b><span>محفوظ</span></div><div><b>${num(S.learn)}</b><span>بتتعلمه</span></div><div><b>${num(S.neu)}</b><span>جديد</span></div></div>
-   <div class="meter"><i style="width:${S.all.length?Math.round(S.mast/S.all.length*100):0}%"></i></div><span class="small muted">${Object.entries(byT).map(([k,v])=>`${esc(k)} <bdi>${v}</bdi>`).join(' · ')}</span></section>
-   <button class="btn block rise" data-act="quiz" data-key="">${ico('spark')} ابدأ اختبار</button>
-   ${weak.length?`<section class="slot rise"><div class="slot-h"><span>محتاج تراجعه</span></div><div class="ncards">${weak.map(kbCard).join('')}</div></section>`:''}`}
+function renderMem(){const S=memStats(),R2=db.kbr||{},L=S.hz.slice().sort((a,b)=>(HZ()[kbKey(b)].d||'').localeCompare(HZ()[kbKey(a)].d||''));
+  const st=x=>{const r=R2[kbKey(x)];return !r||!r.reps?['جديد','']:r.box>=4?['محفوظ','done']:['بتتعلمه','part']};
+  return top('اللي بتحفظه','الحفظ',gearBtn)+`<section class="card rise"><div class="prog"><div><b>${num(S.mast)}</b><span>محفوظ</span></div><div><b>${num(S.learn)}</b><span>بتتعلمه</span></div><div><b>${num(S.neu)}</b><span>جديد</span></div></div>
+   <div class="meter"><i style="width:${S.hz.length?Math.round(S.mast/S.hz.length*100):0}%"></i></div></section>
+   <div class="airow rise"><button class="btn" data-act="hz-new">${ico('plus')} حاجة جديدة للحفظ</button><button class="btn ghost" data-act="quiz" data-key="">${ico('spark')} اختبار</button></div>
+   ${L.length?`<div class="stack rise">${L.map(x=>{const [t,c]=st(x);return `<div class="hzrow">${kbCard(x)}<span class="badge ${c}">${t}</span></div>`}).join('')}</div>`
+   :`<section class="card rise"><p class="small muted" style="margin:0">ضيف هنا اللي عايز تحفظه: من المكتبة افتح أي حاجة ودوس «⭐ ضيفه للحفظ»، أو من بره بزرار «حاجة جديدة للحفظ».</p></section>`}`}
 /* quiz: hide some words, reveal by tapping, then rate */
-function quizPick(){const R2=db.kbr||{},td=dayKey(),all=kbItems().filter(x=>x.text.split(/\s+/).length>5);if(!all.length)return null;
+function quizPick(){const R2=db.kbr||{},td=dayKey(),A=kbItems().filter(x=>x.text.split(/\s+/).length>5),H=A.filter(inHz),all=H.length?H:A;if(!all.length)return null;
   const sc=x=>{const r=R2[kbKey(x)];return !r?1:r.due<=td?0:2+(r.box||0)};const s=all.slice().sort((a,b)=>sc(a)-sc(b)||Math.random()-.5);return s[Math.floor(Math.random()*Math.min(4,s.length))]}
 function openQuiz(key){const x=key?kbItems().find(y=>kbKey(y)===key):quizPick();if(!x){toast('ضيف أحاديث الأول');return}
   const W=x.text.split(/(\s+)/);let n=0;const hide=W.map((w,i)=>/\S/.test(w)&&w.replace(/[^ء-ي]/g,'').length>3&&((i*7+x.text.length)%10)<3);
@@ -653,7 +658,7 @@ function tagPick(tags,act,newAct,inputId){const all=[...new Set([...(db.tags||[]
 function openKBItem(r){view.kbi=r;view.fix=null;view.kbiTag=false;view.kbn=null;openSheet(()=>{const R2=kbRef(r),o=R2.o;if(!o){closeSheet();return {head:'',body:''}}
   const x=kbItems().find(y=>r.n?y.nid===r.n:r.c?y.cid===r.c:r.s?y.sid===r.s:(y.k===r.k&&y.id===r.id&&y.f===r.f&&y.eid===r.e))||{},type=x.type||o.type,tags=o.tags||[],dk=r.n||r.c||r.s?o.k:r.k;
   return {head:`<span class="eyebrow">${esc(type)} · ${fmt(dk,{weekday:'long',day:'numeric',month:'long'})}</span><h2 class="title">${KBTITLE[type]||esc(type)}</h2>`,
-   body:`<div class="airow"><button class="tg add ${o.pin===dayKey()?'on':''}" data-act="kbi-pin">📌 ${o.pin===dayKey()?'متفقين عليه النهارده ✓':'ثبّته لمراجعة النهارده'}</button></div><input class="inp ti" data-act="kbi-ti" value="${esc(tiOf(o))}" placeholder="العنوان: موضوعه في جملة تفكّرك بيه">${richBox('kbi-rich',o)}<div class="airow"><button class="tg add" data-act="fix-run" data-v="kbi">${ico('spark')}صحّح وكمّل</button><button class="tg add" data-act="rv-open" data-v="kbi">${ico('pen')}اطلب تعديل</button></div>${view.fix&&view.fix.where==='kbi'?'':rvRow('kbi')}${fixBox('kbi')}
+   body:`<div class="airow"><button class="tg add ${inHz(kbKey(x))?'on':''}" data-act="kbi-hz" data-v="${esc(kbKey(x))}">⭐ ${inHz(kbKey(x))?'في الحفظ ✓':'ضيفه للحفظ'}</button><button class="tg add ${o.pin===dayKey()?'on':''}" data-act="kbi-pin">📌 ${o.pin===dayKey()?'متفقين عليه النهارده ✓':'ثبّته لمراجعة النهارده'}</button></div><input class="inp ti" data-act="kbi-ti" value="${esc(tiOf(o))}" placeholder="العنوان: موضوعه في جملة تفكّرك بيه">${richBox('kbi-rich',o)}<div class="airow"><button class="tg add" data-act="fix-run" data-v="kbi">${ico('spark')}صحّح وكمّل</button><button class="tg add" data-act="rv-open" data-v="kbi">${ico('pen')}اطلب تعديل</button></div>${view.fix&&view.fix.where==='kbi'?'':rvRow('kbi')}${fixBox('kbi')}
     <div class="fld"><span class="lb">التصنيفات</span><div class="tagrow">${tags.map(s=>`<span class="tg">${esc(s)}</span>`).join('')}<button class="tg add" data-act="kbi-tagbox">${ico('tag')}${tags.length?'تعديل':'تصنيف'}</button></div>${view.kbiTag?tagPick(tags,'kbi-tag','kbi-tagnew','kbiTag'):''}</div>
     ${(db.cols||[]).length?`<div class="fld"><span class="lb">المجموعات</span><div class="tagrow">${db.cols.map(c=>`<button class="chip" data-act="col-tog" data-c="${c.id}" data-key="${esc(kbKey(x))}" aria-pressed="${c.items.includes(kbKey(x))}">${esc(c.name)}</button>`).join('')}</div></div>`:''}
     <div class="fld"><div class="ch"><span class="lb">المراجعة</span><button class="link" data-act="quiz" data-key="${esc(kbKey(x))}">اختبر نفسك</button></div><span class="small muted">${x.k?kbNext(x):''}</span></div>
@@ -755,7 +760,7 @@ function openTypeMgr(){openSheet(()=>({head:'<span class="eyebrow">زاد</span>
   foot:'<button class="btn" data-act="ty-done">تمام</button>'}))}
 function openKBNew(type,text,prev){view.kbi=null;view.fix=null;view.nd=null;view.kbn=prev?{...prev,type}:{type,t:text||'',tags:[],src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():''};view.kbiTag=false;keepDraft();
   openSheet(()=>{const s=view.kbn;if(!s)return {head:'',body:''};return {head:`<span class="eyebrow">إضافة لعلمي</span><h2 class="title">${{'حديث':'حديث جديد','آية':'آية جديدة','قصة':'قصة جديدة','ملخص':'ملخص درس أو كتاب'}[s.type]||(s.type+' جديد')}</h2>`,
-   body:`<button class="capbtn" data-act="cap-open">${ico('pen')}<span><b>ملاحظات</b><small>من بيان أو تعليم أو مذاكرة: اكتب بعشوائية، وهو يرتّبها ويطلّع الأحاديث والآيات</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>${addSeg('kbn-mode',KBT_R[s.type])}<input class="inp ti" id="kbnTi" data-act="kbn-ti" value="${esc(s.ti||'')}" placeholder="العنوان: موضوعه في جملة تفكّرك بيه"><textarea class="inp" id="kbnText" data-act="kbn-text" placeholder="${{'حديث':'نص الحديث، وراويه لو تعرفه','آية':'الآية، واسم السورة ورقمها','قصة':'القصة باختصار، ومن أي كتاب','ملخص':'اسم الدرس أو الكتاب، وأهم النقاط'}[s.type]||''}" style="min-height:140px">${esc(s.t)}</textarea>
+   body:`<button class="capbtn" data-act="cap-open">${ico('pen')}<span><b>ملاحظات</b><small>من بيان أو تعليم أو مذاكرة: اكتب بعشوائية، وهو يرتّبها ويطلّع الأحاديث والآيات</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>${addSeg('kbn-mode',KBT_R[s.type])}<div class="airow"><button class="tg add ${s.hz?'on':''}" data-act="kbn-hz">⭐ ${s.hz?'هيتضاف للحفظ ✓':'ضيفه للحفظ كمان'}</button></div><input class="inp ti" id="kbnTi" data-act="kbn-ti" value="${esc(s.ti||'')}" placeholder="العنوان: موضوعه في جملة تفكّرك بيه"><textarea class="inp" id="kbnText" data-act="kbn-text" placeholder="${{'حديث':'نص الحديث، وراويه لو تعرفه','آية':'الآية، واسم السورة ورقمها','قصة':'القصة باختصار، ومن أي كتاب','ملخص':'اسم الدرس أو الكتاب، وأهم النقاط'}[s.type]||''}" style="min-height:140px">${esc(s.t)}</textarea>
     <div class="kbt"><div class="airow"><button class="tg add" data-act="fix-run" data-v="kbn">${ico('spark')}صحّح وكمّل</button><button class="tg add" data-act="rv-open" data-v="kbn">${ico('pen')}اطلب تعديل</button></div>${toolsHTML('kbn','data-kbn="1"')}</div>${view.fix&&view.fix.where==='kbn'?'':rvRow('kbn')}${fixBox('kbn')}
     <div class="fld"><span class="lb">التصنيفات</span><div class="tagrow">${(s.tags||[]).map(x=>`<span class="tg">${esc(x)}</span>`).join('')}<button class="tg add" data-act="kbi-tagbox">${ico('tag')}${(s.tags||[]).length?'تعديل':'تصنيف'}</button></div>${view.kbiTag?tagPick(s.tags||[],'kbi-tag','kbi-tagnew','kbiTag'):''}</div>
     <div class="fld"><span class="lb">سمعته فين؟ (اختياري)</span>${srcSel('kbn-srcsel',s.src)}</div><div class="fld"><span class="lb">مين قالها؟ (اختياري)</span><input class="inp" data-act="kbn-by" value="${esc(s.by||'')}" placeholder="الاسم"></div>`,
@@ -861,7 +866,7 @@ async function afetch(url,opt={}){const go=async f=>fetch(url,{...opt,headers:{a
 async function rest(path,opt={}){const r=await afetch(SB+'/rest/v1/'+path,{...opt,headers:{...(opt.headers||{})}});
   if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('HTTP '+r.status))}return r.status===204?null:r.json().catch(()=>null)}
 function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now()-90*864e5;for(const k in gone)if(gone[k]<cut)delete gone[k];const ng=o=>!(o&&gone[o.id]);const m=cp(a),ua=(x=[],y=[])=>{const ids=new Set(x.map(o=>o&&o.id)),yb=new Map((y||[]).map(o=>[o&&o.id,o]));x=x.map(o=>{const r=o&&yb.get(o.id);if(!r)return o;if(o.u||r.u)return (o.u||0)>=(r.u||0)?o:r;const f={...o};for(const k in r)if(f[k]==null||f[k]==='')f[k]=r[k];return f});return x.concat((y||[]).filter(o=>o&&!ids.has(o.id)))};
-  MKEYS.forEach(k=>m[k]=ua(a[k]||[],b[k]||[]).filter(ng));m.gone=gone;if((b.tagsV||0)>(a.tagsV||0)){m.tags=[...(b.tags||[])];m.noteCfg={...(m.noteCfg||{}),topics:[...((b.noteCfg||{}).topics||[])]};m.tagsV=b.tagsV}else if((a.tagsV||0)>(b.tagsV||0))m.tags=[...(a.tags||[])];else m.tags=[...new Set([...(a.tags||[]),...(b.tags||[])])];
+  MKEYS.forEach(k=>m[k]=ua(a[k]||[],b[k]||[]).filter(ng));m.gone=gone;{const H={...(b.hifz||{})},A=a.hifz||{};for(const k in A){const y=H[k];if(!y||(A[k].t||0)>=(y.t||0))H[k]=A[k]}m.hifz=H}if((b.tagsV||0)>(a.tagsV||0)){m.tags=[...(b.tags||[])];m.noteCfg={...(m.noteCfg||{}),topics:[...((b.noteCfg||{}).topics||[])]};m.tagsV=b.tagsV}else if((a.tagsV||0)>(b.tagsV||0))m.tags=[...(a.tags||[])];else m.tags=[...new Set([...(a.tags||[]),...(b.tags||[])])];
   m.gsecs=ua(a.gsecs,b.gsecs).filter(ng).map(s=>{const o=(b.gsecs||[]).find(x=>x.id===s.id);return o?{...s,items:ua(s.items,o.items).filter(ng)}:s});
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
   for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);
@@ -1014,6 +1019,7 @@ function kbItems(){const out=[];Object.keys(db.logs).sort().reverse().forEach(k=
   return out.sort((a,b)=>b.k.localeCompare(a.k))}
 /* spaced repetition (Leitner): remembered well -> longer gap, forgot -> back tomorrow */
 const KB_INT=[1,1,3,7,14,30,60,120];
+const HZ=()=>db.hifz||(db.hifz={}),inHz=x=>!!(HZ()[typeof x==='string'?x:kbKey(x)]||{}).on,setHz=(k,on)=>{HZ()[k]={on,t:Date.now(),d:dayKey()}};
 const kbKey=x=>x.nid?`n|${x.nid}`:x.cid?`c|${x.cid}`:x.sid?`s|${x.sid}`:`${x.k}|${x.id}|${x.f}`+(x.eid&&x.eid!=='0'?'|'+x.eid:'');
 /* SRS (SM-2 style): every item has its own ease. q: 0 نسيت · 1 صعب · 2 كويس · 3 سهل */
 function srsNext(r,q){r=Object.assign({reps:0,ease:2.5,ivl:0,lapses:0},r||{});if(!r.ivl&&r.box)r.ivl=KB_INT[Math.min(r.box,KB_INT.length-1)]||1;
@@ -1273,8 +1279,10 @@ document.addEventListener('click',ev=>{
   if(a==='kbn-type'){if(!view.kbn){const tx=(($('#ndText')||{}).value||'');dropDraft();return openKBNew(v,tx)}view.kbn.type=v;db.lastKbType=v;keepDraft();return paintSheet()}
   if(a==='kbn-plan'){const tx=(($('#kbnText')||{}).value||'');view.kbn=null;dropDraft();openNote(null,true);view.nd.mode='plan';view.nd.text=tx;keepDraft();return paintSheet()}
   if(a==='kbn-src'){view.kbn.src=view.kbn.src===v?'':v;return paintSheet()}
+  if(a==='hz-new'){openKBNew(db.lastKbType&&db.lastKbType!=='فائدة'?db.lastKbType:'حديث');view.kbn.hz=true;return paintSheet()}
+  if(a==='kbn-hz'){view.kbn.hz=!view.kbn.hz;const t=$('#kbnText'),ti=$('#kbnTi');if(t)view.kbn.t=t.value;if(ti)view.kbn.ti=ti.value;return paintSheet()}
   if(a==='kbn-save'){const s=view.kbn,tx=(($('#kbnText')||{}).value||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب الأول');return}if(!ti){toast('حط عنوان، هو اللي هيفكّرك في المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
-    if(s.type==='فائدة'){db.notes.push({id:uid('n'),k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),src:s.src||'',topics:s.tags||[]});dropDraft();save();view.kbn=null;closeSheet();toast('اتحفظت في الفوايد ✓');return}db.kb=db.kb||[];db.kb.push({id:uid('kb'),k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),tags:s.tags||[],src:s.src||''});dropDraft();save();view.kbn=null;closeSheet();toast(`اتحفظ في علمي ✓`);if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
+    if(s.type==='فائدة'){const nid=uid('n');if(s.hz)setHz('n|'+nid,true);db.notes.push({id:nid,k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),src:s.src||'',topics:s.tags||[]});dropDraft();save();view.kbn=null;closeSheet();toast('اتحفظت في الفوايد ✓');return}db.kb=db.kb||[];const sid=uid('kb');if(s.hz)setHz('s|'+sid,true);db.kb.push({id:sid,k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),tags:s.tags||[],src:s.src||''});dropDraft();save();view.kbn=null;closeSheet();toast(s.hz?'اتحفظ في المكتبة وفي الحفظ ✓':'اتحفظ في المكتبة ✓');if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
   if(a==='p40-edit')return openP40();
   if(a==='p40-add'){const v2=$('#p40-new').value.trim();if(!v2){toast('اكتب البند الأول');return}db.p40.push({id:uid('p40'),text:v2,link:$('#p40-newlink').value||null});save();paintSheet();render();toast('اتضاف');return}
   if(a==='p40-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط تاني للمسح');return}db.p40=db.p40.filter(x=>x.id!==id);save();paintSheet();return render()}
@@ -1349,6 +1357,8 @@ document.addEventListener('click',ev=>{
   if(a==='rt')return rtApply(v);
   if(a==='go-zad'){location.href='zad/';return}
   if(a==='sess-go'){closeSheet(true);return startSess()}
+  if(a==='sess-lib'){closeSheet(true);return startSess('lib')}
+  if(a==='sess-hz'){const k=v;setHz(k,!inHz(k));save();toast(inHz(k)?'اتضاف للحفظ ✓':'اتشال من الحفظ');return render()}
   if(a==='sess-min'){view.sessMin=Number(v);return render()}
   if(a==='sess-open'){view.sess.open=true;return render()}
   if(a==='sess-rate'){const S=view.sess,key=S.q[S.i],q=Number(v);S.seen=S.seen||{};if(!S.seen[key]){srsRate(key,q);S.seen[key]=1}buzz();S.stats.n++;if(q>=2)S.stats.ok++;if(q===0&&!S.again[key]){S.again[key]=1;S.q.push(key)}S.i++;S.open=false;render();scrollTo(0,0);return}
@@ -1373,7 +1383,8 @@ document.addEventListener('click',ev=>{
   if(a==='cap-pick'){view.capEdit=false;const t=$('#capText');if(t)capOf().t=t.value;setCapCur(b.dataset.v);save();return paintSheet()}
   if(a==='cap-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط تاني للمسح');return}db.caps=db.caps.filter(x=>x.id!==b.dataset.v);save();return paintSheet()}
   if(a==='cap-mode'){const c=capOf(),t=$('#capText');if(t)c.t=t.value;c.mode=b.dataset.v;save();return paintSheet()}
-  if(a==='kbi-pin'){const r=kbRef(view.kbi);if(!r.o)return;r.o.pin=r.o.pin===dayKey()?'':dayKey();r.save();buzz();toast(r.o.pin?'اتثبّت، هيبان أول المراجعة النهارده':'اتشال من المتفق عليه');return paintSheet()}
+  if(a==='kbi-hz'){if(!v||v==='undefined|undefined|undefined')return;setHz(v,!inHz(v));save();buzz();toast(inHz(v)?'اتضاف للحفظ، هيدخل مراجعتك اليومية':'اتشال من الحفظ، لسه في المكتبة');return paintSheet()}
+  if(a==='kbi-pin'){const r=kbRef(view.kbi);if(!r.o)return;r.o.pin=r.o.pin===dayKey()?'':dayKey();if(r.o.pin){const x=kbItems().find(y=>y.nid===view.kbi.n||y.cid===view.kbi.c||y.sid===view.kbi.s);if(x&&!inHz(x))setHz(kbKey(x),true)}r.save();buzz();toast(r.o.pin?'اتثبّت، هيبان أول المراجعة النهارده':'اتشال من المتفق عليه');return paintSheet()}
   if(a==='fix-run')return fixRun(v);
   if(a==='rv-open'){view.rvOpen=view.rvOpen===v?null:v;paintSheet();const i=$('#rvIns');i&&i.focus();return}
   if(a==='rv-send')return rvRun(v);

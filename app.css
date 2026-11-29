@@ -318,3 +318,5 @@ select.inp.sm{width:auto;padding:4px 30px 4px 12px;font-size:14px;margin-inline-
 
 .link svg,.tg svg{width:14px;height:14px;flex:none}
 .tg.add.on{background:var(--lime);color:var(--forest-deep);border-color:transparent}
+
+.hzrow{position:relative}.hzrow>.badge{position:absolute;top:14px;inset-inline-end:14px}
