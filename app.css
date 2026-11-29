@@ -335,3 +335,5 @@ select.inp.sm{width:auto;padding:4px 30px 4px 12px;font-size:14px;margin-inline-
 .rtstick{position:sticky;top:-1px;z-index:3;background:var(--cream);padding-bottom:6px}
 
 .hzsec{display:flex;flex-direction:column;gap:12px}.hzsec>.slot{margin-top:4px}
+.rich *,.rv *{font-family:inherit!important;line-height:inherit!important;letter-spacing:normal!important;word-spacing:normal!important;text-indent:0!important;white-space:normal!important}
+.rich p,.rich div,.rv p,.rv div{margin:0!important;padding:0!important}
