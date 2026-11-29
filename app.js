@@ -1040,8 +1040,9 @@ function reviewCard(){if(view.day!==dayKey())return '';const td=kbToday();if(!td
   else h+=`<p class="lead">أنهيت مراجعة اليوم ✓</p><button class="btn ghost" data-act="kb-more">واحدة أخرى</button>`;
   return h+'</section>'}
 const kbNext=x=>{const s=(db.kbr||{})[kbKey(x)];if(!s)return 'لم يُراجَع بعد';const d=diffDays(dayKey(),s.due);return d<=0?'للمراجعة':`المراجعة الجاية بعد ${num(d)} يوم`};
-function kbList(){const all=kbItems(),q=(view.kbq||'').trim(),sel=view.kbtags||[],L=all.filter(x=>(!view.kbt||x.type===view.kbt)&&sel.every(s=>x.tags.includes(s))&&(!q||x.text.includes(q)||x.tags.some(s=>s.includes(q))));
-  if(!L.length)return `<p class="empty">${all.length?'لا توجد نتائج.':'لسه مكتبتش حاجة. اكتب حديث اليوم وآيته وقصته في "التعليم الانفرادي"، أو ضيفهم من زرار + اللي تحت.'}</p>`;
+const nzS=t=>String(t||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/(^|\s)اب[ويا](?=\s|$)/g,'$1اب').replace(/\s+/g,' ').toLowerCase();
+function kbList(){const all=kbItems(),q=nzS((view.kbq||'').trim()),qw=q.split(' ').filter(Boolean),sel=view.kbtags||[],L=all.filter(x=>(!view.kbt||x.type===view.kbt)&&sel.every(s=>x.tags.includes(s))&&(!q||(z=>qw.every(w=>z.includes(w)))(nzS([x.ti,x.text,x.tags.join(' '),x.src,x.by,x.type].join(' ')))));
+  if(!L.length)return `<p class="empty">${all.length?'لا توجد نتائج.':'المكتبة فارغة. أضف أول عنصر بزر +.'}</p>`;
   const G=new Map();L.forEach(x=>{if(!G.has(x.k))G.set(x.k,[]);G.get(x.k).push(x)});
   return [...G].map(([k,arr])=>`<section class="slot"><div class="slot-h"><span>${fmt(k,{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="ncards">${arr.map(kbCard).join('')}</div></section>`).join('')}
 function renderKB(){const all=kbItems(),types=[...new Set(ZTYPES().concat(all.map(x=>x.type)))],cnt=t2=>all.filter(x=>x.type===t2).length;
