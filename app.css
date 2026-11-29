@@ -317,3 +317,4 @@ select.inp.sm{width:auto;padding:4px 30px 4px 12px;font-size:14px;margin-inline-
 .airow{display:flex;flex-wrap:wrap;gap:8px}.chip svg{width:14px;height:14px;vertical-align:-2px;margin-inline-end:4px}
 
 .link svg,.tg svg{width:14px;height:14px;flex:none}
+.tg.add.on{background:var(--lime);color:var(--forest-deep);border-color:transparent}
