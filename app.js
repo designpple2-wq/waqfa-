@@ -680,7 +680,7 @@ function capR(){const c=capOf(),sum=c.mode==='sum';
        <select class="inp sm" data-act="cap-type" data-i="${i}">${[...new Set([...ZTYPES(),x.type])].map(o=>`<option ${o===x.type?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
       <input class="inp ti" data-act="cap-ti" data-i="${i}" value="${esc(x.title||'')}" placeholder="العنوان"><textarea class="inp" data-act="cap-txt" data-i="${i}">${esc(x.text||'')}</textarea>
       ${x.source?`<span class="small">${esc(x.source)}</span>`:''}${x.note?`<span class="small" style="color:var(--alert)">${esc(x.note)}</span>`:''}
-      ${!x.doc&&!x.sum&&dupOf(x.text)?`<span class="small" style="color:var(--alert)">موجود قبل كده: «${esc(tiOf(dupOf(x.text))||'')}»</span>`:''}<span class="small muted">كتبت: ${esc(x.from||'')}</span><div class="airow"><button class="tg add" data-act="rv-open" data-v="cap:${i}">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='cap:'+i?'':rvRow('cap:'+i)}${fixBox('cap:'+i)}</section>`}).join('')}`,
+      ${!x.doc&&!x.sum&&dupOf(x.text)?`<span class="small" style="color:var(--alert)">موجود قبل كده: «${esc(tiOf(dupOf(x.text))||'')}»</span>`:''}<span class="small muted">كتبت: ${esc(x.from||'')}</span><div class="airow"><button class="tg add ${x.hz||x.pin?'on':''}" data-act="cap-hz" data-i="${i}">⭐ للحفظ</button><button class="tg add ${x.pin?'on':''}" data-act="cap-pin" data-i="${i}">📌 متفق عليه اليوم</button><button class="tg add" data-act="rv-open" data-v="cap:${i}">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='cap:'+i?'':rvRow('cap:'+i)}${fixBox('cap:'+i)}</section>`}).join('')}`,
     foot:`<button class="btn ghost" data-act="cap-drop">تجاهل</button><button class="btn ghost" data-act="cap-back">رجوع</button><button class="btn" data-act="cap-add">ضيف (${num(c.items.filter(x=>x.on).length)})</button>`};
   return {head:'<span class="eyebrow">ملاحظات</span><h2 class="title">دوّن ما تسمعه</h2>',
    body:`<div class="fld"><span class="lb">المصدر</span>${srcSel('cap-src',c.src)}</div>
@@ -715,6 +715,7 @@ async function fixRun(where){const txt=where==='kbn'?(($('#kbnText')||{}).value|
   if(where==='kbn')view.kbn.t=txt;view.fix={where,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'complete',notes:txt,topics:TOPS()})});
     const j=await r.json().catch(()=>({}));if(!r.ok||!j.items||!j.items.length)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'تعذّر التعرّف عليه. حاول مرة أخرى');
+    if(where==='kbn'&&j.items.length>1){const c={id:uid('cap'),t:txt,k:dayKey(),src:view.kbn.src||'',items:j.items.map(x=>({...x,on:x.confidence!=='low'&&!dupOf(x.text),hz:!!view.kbn.hz,pin:!!view.kbn.pin}))};db.caps=[c,...(db.caps||[])];setCapCur(c.id);save();dropDraft();view.fix=null;view.capEdit=false;openCap();toast(`وُجدت ${num(j.items.length)} عناصر منفصلة. راجعها ثم أضفها`);return}
     view.fix={where,res:j.items[0]}}
   catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
 const rvRow=w=>view.rvOpen!==w?'':`<div class="row-in"><input class="inp" id="rvIns" placeholder="اكتب طلبك: اختصر، وسّع، رتّب في نقاط، غيّر العنوان…" enterkeyhint="send"><button class="btn sm" data-act="rv-send" data-v="${w}">إرسال</button></div>`;
@@ -746,12 +747,12 @@ function dupOf(t,skip,extra,isDoc){const z=coreT(t);if(z.length<8)return null;fo
 function dupAsk(b,t,skip,isDoc){if(b.dataset.dup)return false;const o=dupOf(t,skip,null,isDoc);if(!o)return false;b.dataset.dup=1;toast(`موجود مسبقًا: «${tiOf(o)||(o.text||"").slice(0,40)}». اضغط «حفظ» مرة أخرى للإضافة على أي حال`);return true}
 function capAdd(){const c=capOf(),all=(c.items||[]).filter(x=>x.on);if(!all.length){toast('اختر عنصرًا واحدًا على الأقل');return}db.kb=db.kb||[];const k=dayKey();
   const took=[],sel=all.filter(x=>{if(x.doc||x.sum){if(dupOf(x.text,null,took,1))return false;took.push({t:x.text,big:1});return true}if(!(x.text||'').trim()||dupOf(x.text,null,took))return false;took.push({t:x.text});return true}),dup=all.length-sel.length;
-  sel.forEach(x=>{if(x.type&&db.kbTypes&&db.kbTypes.length&&!db.kbTypes.includes(x.type))db.kbTypes.push(x.type);
+  sel.forEach(x0=>{const a0=db.kb.length,b0=db.notes.length;(x=>{if(x.type&&db.kbTypes&&db.kbTypes.length&&!db.kbTypes.includes(x.type))db.kbTypes.push(x.type);
     if(x.doc&&x.text===docText(x)){db.kb.push({id:uid('kb'),ts:Date.now(),k,type:x.type||'بيان',ti:x.title,t:x.text,h:docHTML(x),tags:[],src:c.src||''});return}
     if(x.sum&&x.text===capSumText(x)){db.kb.push({id:uid('kb'),k,type:'ملخص',ti:x.title,t:x.text,h:x.sum.sections.map(s=>`<h3>${esc(s.heading||'')}</h3><ul>${(s.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`).join(''),tags:[],src:c.src||''});return}
     if(x.type==='فائدة'){db.notes.push({id:uid('n'),ts:Date.now(),k,mosque:curMosque(),text:(x.text||'').trim(),ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),src:c.src||'',topics:keepTags(x.tags).slice(0,3)});return}
     const tx=(x.text||'').trim()+(x.source?`\n(${x.source})`:'');db.kb.push({id:uid('kb'),ts:Date.now(),k,type:x.type,ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),t:tx,
-    h:esc((x.text||'').trim()).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:keepTags(x.tags).slice(0,3),src:c.src||''})});
+    h:esc((x.text||'').trim()).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:keepTags(x.tags).slice(0,3),src:c.src||''})})(x0);const isN=db.notes.length>b0,o=isN?db.notes[db.notes.length-1]:db.kb.length>a0?db.kb[db.kb.length-1]:null;if(o){if(x0.pin)o.pin=dayKey();if(x0.hz||x0.pin)setHz((isN?'n|':'s|')+o.id,true)}});
   c.items=null;c.added=(c.added||0)+sel.length;setCapCur(null);db.caps=(db.caps||[]).slice(0,30);save();closeSheet();toast(sel.length?`أُضيف ${num(sel.length)} إلى المكتبة${dup?` · ${num(dup)} موجود مسبقًا`:''}`:'كل العناصر موجودة مسبقًا، ولم يُكرَّر شيء')}
 const typeCount=t=>t==='فائدة'?db.notes.length:(db.kb||[]).filter(x=>x.type===t).length;
 function openTypeMgr(){openSheet(()=>({head:'<span class="eyebrow">زاد</span><h2 class="title">الأنواع</h2>',
@@ -1281,7 +1282,7 @@ document.addEventListener('click',ev=>{
   if(a==='kbn-src'){view.kbn.src=view.kbn.src===v?'':v;return paintSheet()}
   if(a==='kbn-pin'){view.kbn.pin=!view.kbn.pin;if(view.kbn.pin)view.kbn.hz=true;const t=$('#kbnText'),ti=$('#kbnTi');if(t)view.kbn.t=t.value;if(ti)view.kbn.ti=ti.value;return paintSheet()}
   if(a==='kbn-hz'){view.kbn.hz=!view.kbn.hz;const t=$('#kbnText'),ti=$('#kbnTi');if(t)view.kbn.t=t.value;if(ti)view.kbn.ti=ti.value;return paintSheet()}
-  if(a==='kbn-save'){const s=view.kbn,tx=(($('#kbnText')||{}).value||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب النص أولًا');return}if(!ti){toast('أضف عنوانًا يذكّرك بالموضوع عند المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
+  if(a==='kbn-save'){const s=view.kbn,tx=(($('#kbnText')||{}).value||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب النص أولًا');return}if(!ti){toast('أضف عنوانًا يذكّرك بالموضوع عند المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(!['بيان','ملخص'].includes(s.type)&&!b.dataset.multi&&(tx.match(/(^|\n)[ \t]*(حديث|قصة|قصه|آية|اية|فائدة)[ \t]*[:：]/g)||[]).length>1){b.dataset.multi=1;toast('يبدو أن النص فيه أكثر من عنصر. اضغط «تدقيق وإكمال» لفصلها، أو «حفظ» مرة أخرى لحفظه كعنصر واحد');return}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
     if(s.type==='فائدة'){const nid=uid('n');if(s.hz)setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),src:s.src||'',topics:s.tags||[]});dropDraft();save();view.kbn=null;closeSheet();toast('تمت الإضافة إلى المكتبة');return}db.kb=db.kb||[];const sid=uid('kb');if(s.hz)setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),tags:s.tags||[],src:s.src||''});dropDraft();save();view.kbn=null;closeSheet();toast(s.hz?'أُضيف إلى المكتبة والحفظ':'أُضيف إلى المكتبة');if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
   if(a==='p40-edit')return openP40();
   if(a==='p40-add'){const v2=$('#p40-new').value.trim();if(!v2){toast('اكتب البند أولًا');return}db.p40.push({id:uid('p40'),text:v2,link:$('#p40-newlink').value||null});save();paintSheet();render();toast('تمت الإضافة');return}
@@ -1397,6 +1398,7 @@ document.addEventListener('click',ev=>{
   if(a==='fix-x'){view.fix=null;return paintSheet()}
   if(a==='cap-on'){const x=capOf().items[b.dataset.i];x.on=!x.on;save();return paintSheet()}
   if(a==='cap-back'){view.capEdit=true;return paintSheet()}
+  if(a==='cap-hz'||a==='cap-pin'){const it=(capOf().items||[])[+b.dataset.i];if(!it)return;if(a==='cap-pin'){it.pin=!it.pin;if(it.pin)it.hz=true}else{it.hz=!(it.hz||it.pin);if(!it.hz)it.pin=false}it.on=true;save();return paintSheet()}
   if(a==='cap-drop'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}const c=capOf();c.items=null;view.capEdit=true;view.fix=null;save();toast('تم تجاهل النتيجة، وملاحظاتك كما هي');return paintSheet()}
   if(a==='cap-res'){view.capEdit=false;return paintSheet()}
   if(a==='cap-add')return capAdd();
