@@ -331,3 +331,5 @@ select.inp.sm{width:auto;padding:4px 30px 4px 12px;font-size:14px;margin-inline-
 .tpill b{font-size:17px;color:var(--ink)}.tpill[aria-pressed="true"]{background:var(--lime);border-color:var(--forest);color:var(--forest-deep)}
 
 .caprow.pend{background:var(--amber);border-color:transparent}.caprow.pend>svg{color:var(--ink)}
+
+.rtstick{position:sticky;top:-1px;z-index:3;background:var(--cream);padding-bottom:6px}
