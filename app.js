@@ -104,7 +104,7 @@ const VIRT={'الغيبة':'حفظ اللسان','النميمة':'الستر و
 const DRILL={'حفظ اللسان':'لما حد يتكلم عن غايب، دافع عنه مرة','الستر والإصلاح':'قول كلمة طيبة عن حد قدام اللي زعلان منه','ترك المراء':'سيب نقاش واحد وانت محق','التواضع':'ابدأ بالسلام على ٣ أشخاص، واخدم حد بنفسك','رؤية فضل الله':'بعد كل عمل قول: الحمد لله اللي وفقني','الإخلاص':'عمل واحد في السر محدش يعرفه','السخاء':'صدقة صغيرة أو هدية لحد','الإيثار':'قدّم حد عليك في أكل أو مكان','المجاهدة':'اختار أصعب حاجة في الخدمة'};
 const vName=f=>f.virtue||f.name;
 const FSTG=['مش واخد بالي منه','باخد بالي بعد ما أقع','باخد بالي وأنا بقع','باخد بالي قبلها وبمنع نفسي','تقريبًا اختفى'];
-const FMODES=[['focus','تركيز'],['watch','كل أسبوع'],['off','مش دلوقتي']];
+const FMODES=[['focus','تركيز'],['watch','كل أسبوع'],['off','ليس الآن']];
 const FCURE={'الغيبة':['لما حد يتكلم عن غايب قدامك، دافع عنه أو غيّر الموضوع، واذكر له حسنة.','استغفر له، وادعيله باسمه.'],
  'النميمة':['متنقلش كلام بين اتنين حتى لو صحيح. قول: خلّيها بينكم.','أصلح بين اللي نقلت بينهم.'],
  'الجدال':['لما تحس إنك داخل في نقاش للغلبة، اسكت وسيبها وانت محق، واحتسب ترك المراء.','ابدأ اللي جادلته بالسلام وكلمة طيبة.'],
@@ -274,7 +274,7 @@ function windowNow(){const k=dayKey(),P=timesFor(k),d=new Date(),now=d.getHours(
 
 /* ================= shared UI ================= */
 const top=(eyebrow,title,extra='')=>`<header class="top rise"><div class="tt"><span class="eyebrow">${eyebrow}</span><h1 class="title">${title}</h1></div>${extra}</header>`;
-const gearBtn=`<button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ico('gear')}</button>`;
+const gearBtn=`<span class="hacts"><button class="appsw" data-act="${APP==='zad'?'go-waqfa':'go-zad'}">${APP==='zad'?'وقفة':'زاد'}</button><button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ico('gear')}</button></span>`;
 const backTop=(title,eyebrow='',act='back',extra='')=>`<header class="top rise"><div class="back"><button class="iconbtn" data-act="${act}" aria-label="رجوع">${ico('back')}</button><div class="tt"><span class="eyebrow">${eyebrow}</span><h1 class="title" style="font-size:24px">${title}</h1></div></div>${extra}</header>`;
 const badge=s=>s?`<span class="badge ${s}">${STL[s]}</span>`:'<span class="badge">لسه</span>';
 const tick=(act,attrs,on)=>`<button class="tick" data-act="${act}" ${attrs} aria-pressed="${!!on}" aria-label="تم">${ico('ok')}</button>`;
@@ -293,7 +293,7 @@ function fieldHTML(d,f,e,k){if(!visible(f,e,k))return '';const v=ans(e,f.id),A=`
   else if(f.type==='num'){const n=Number(v||0),st=f.step||1;
     h+=`<div class="stepper"><button class="sb" data-act="inc" ${A} data-n="${-st}" aria-label="أقل">−</button><input type="number" inputmode="numeric" min="0" data-act="numin" ${A} value="${n||''}" placeholder="0"><button class="sb" data-act="inc" ${A} data-n="${st}" aria-label="أكتر">+</button><span class="u">${esc(f.unit||'')}${f.goal?` من ${num(f.goal)}`:''}</span></div>${f.goal?`<div class="meter"><i style="width:${Math.min(100,n/f.goal*100)}%"></i></div>`:''}`}
   else if(f.type==='text'&&f.kb){const arr=kbArr(v),more=f.kb==='حديث'?'تاني':'تانية';
-    h+=(arr.length?arr:[{id:'new',t:''}]).map((o,i)=>`${o.id!=='new'&&(o.t||'').trim()?`<input class="inp ti" data-act="kbti" ${A} data-e="${o.id}" value="${esc(o.ti||'')}" placeholder="عنوان يفكّرك بيه">`:''}<div class="row-in" style="align-items:flex-start"><textarea class="inp" data-act="kbtext" ${A} data-e="${o.id}" placeholder="${esc(i?f.kb+' '+more:(f.ph||'اكتب هنا'))}">${esc(o.t||'')}</textarea>${arr.length>1?xbtn('kbdel',`${A} data-e="${o.id}"`):''}</div>${o.id!=='new'&&(o.t||'').trim()?tagRow(o,A,d.id+f.id+o.id):''}`).join('')
+    h+=(arr.length?arr:[{id:'new',t:''}]).map((o,i)=>`${o.id!=='new'&&(o.t||'').trim()?`<input class="inp ti" data-act="kbti" ${A} data-e="${o.id}" value="${esc(o.ti||'')}" placeholder="عنوان يذكّرك بالموضوع">`:''}<div class="row-in" style="align-items:flex-start"><textarea class="inp" data-act="kbtext" ${A} data-e="${o.id}" placeholder="${esc(i?f.kb+' '+more:(f.ph||'اكتب هنا'))}">${esc(o.t||'')}</textarea>${arr.length>1?xbtn('kbdel',`${A} data-e="${o.id}"`):''}</div>${o.id!=='new'&&(o.t||'').trim()?tagRow(o,A,d.id+f.id+o.id):''}`).join('')
       +`<div class="kbt"><button class="link" data-act="kbadd" ${A}>+ ${esc(f.kb)} ${more}</button>${toolsHTML(d.id+f.id,A)}</div>`}
   else if(f.type==='text'){h+=`<textarea class="inp" data-act="text" ${A} placeholder="${esc(f.ph||'اكتب هنا')}">${esc(v||'')}</textarea>`}
   else if(f.type==='counts'){const c=v||{};h+=`<div>${f.items.map(it=>{const n=Number(c[it.n]||0);return `<div class="crow"><span class="n">${esc(it.n)}</span><span class="mini"><button data-act="cinc" ${A} data-k="${esc(it.n)}" data-n="-10">−</button><input type="number" inputmode="numeric" data-act="cnt" ${A} data-k="${esc(it.n)}" value="${n||''}" placeholder="0"><button data-act="cinc" ${A} data-k="${esc(it.n)}" data-n="33">+</button></span><span class="g ${n>=it.goal?'ok':''}">/ ${num(it.goal)}</span></div>`}).join('')}</div><p class="small muted">+ ٣٣  ·  − ١٠</p>`}
@@ -304,15 +304,15 @@ function fieldHTML(d,f,e,k){if(!visible(f,e,k))return '';const v=ans(e,f.id),A=`
       ${ctr(x,'fw',w,'عملت الخُلق')}${x.name?ctr(x,f.id,c,`غلبني ${esc(x.name)}`):''}</div>`).join('')
       :'<p class="small muted">اختار خُلق تركيز من تزكية.</p>';
     if(oth.length){const open=view.fmore||!foc.length;h+=open?`<span class="lb">${foc.length?'باقي العيوب':'وقعت في إيه؟'}</span><div>${oth.map(x=>ctr(x,f.id,c,esc(x.name))).join('')}</div>`:`<button class="link" data-act="fmore" style="align-self:flex-start">باقي العيوب (${num(oth.length)})</button>`}
-    h+=`<p class="fdua">«اللهم اهدني لأحسن الأخلاق، لا يهدي لأحسنها إلا أنت، واصرف عني سيئها، لا يصرف عني سيئها إلا أنت»</p><button class="link" data-act="zad-go" data-v="faults" style="align-self:flex-start">تزكية ←</button>`}
+    h+=`<p class="fdua">«اللهم اهدني لأحسن الأخلاق، لا يهدي لأحسنها إلا أنت، واصرف عني سيئها، لا يصرف عني سيئها إلا أنت»</p><button class="link" data-act="zad-go" data-v="faults" style="align-self:flex-start">التزكية</button>`}
   return h+'</div>'}
 function deedBody(d,k){const e=(db.logs[k]||{})[d.id]||{a:{}};
   let h=`<div class="sec">${(d.perf||[]).map(f=>fieldHTML(d,f,e,k)).join('')}${d.st&&!d.st.f&&!d.st.avg?`<button class="missbtn" data-act="miss" data-id="${d.id}">${e.miss?'رجّعها: لسه هسجّل':'ما عملتوش النهارده'}</button>`:''}</div>`;
   if((d.heart||[]).length)h+=`<div class="sec heart"><h3>وقفة القلب</h3>${d.heart.map(f=>fieldHTML(d,f,e,k)).join('')}</div>`;
   if(!d.noClose)h+=`<div class="sec"><h3>بعد العمل</h3>${CLOSE.map(f=>fieldHTML(d,f,e,k)).join('')}</div>`;
-  if(d.link==='shura'&&activeJ())h+=`<button class="btn ghost" data-act="go" data-v="shura">افتح المشورة</button>`;
-  if(d.link==='kb')h+=`<button class="btn ghost" data-act="zad-go" data-v="kb">علمي ←</button>`;
-  if(d.link==='duas')h+=`<button class="btn ghost" data-act="zad-go" data-v="duas">افتح أدعيتي</button>`;
+  if(d.link==='shura'&&activeJ())h+=`<button class="btn ghost" data-act="go" data-v="shura">فتح المشورة</button>`;
+  if(d.link==='kb')h+=`<button class="btn ghost" data-act="zad-go" data-v="kb">المكتبة</button>`;
+  if(d.link==='duas')h+=`<button class="btn ghost" data-act="zad-go" data-v="duas">فتح الأدعية</button>`;
   return h}
 
 /* ================= sheet ================= */
@@ -329,7 +329,7 @@ const scrollers=el=>{const L=[];for(let p=el.parentElement;p;p=p.parentElement)i
 const fitTA=(root=document)=>root.querySelectorAll('textarea.inp').forEach(x=>{const S=scrollers(x),h0=x.offsetHeight;x.style.height=h0+'px';x.style.height='0px';const want=Math.max(x.scrollHeight+2,parseFloat(getComputedStyle(x).minHeight)||0);x.style.height=want+'px';S.forEach(([p,t])=>{if(p)p.scrollTop=t});
   if(x===document.activeElement&&want>h0&&x.selectionEnd>=x.value.length-2){const r=x.getBoundingClientRect(),vh=window.visualViewport?window.visualViewport.height:innerHeight,sp=S[0]&&S[0][0];if(sp&&r.bottom>vh-12)sp.scrollTop+=r.bottom-vh+40}});
 function paintSheet(keepScroll=true){if(!sheetEl)return;const r=sheetRender();const b=sheetEl.querySelector('.sh-b'),st=b.scrollTop;
-  sheetEl.querySelector('.hh').innerHTML=r.head;b.innerHTML=r.body;sheetEl.querySelector('.sh-f').innerHTML=r.foot||'<button class="btn" data-act="close-sheet">تمام</button>';fitTA(b);if(keepScroll)b.scrollTop=st}
+  sheetEl.querySelector('.hh').innerHTML=r.head;b.innerHTML=r.body;sheetEl.querySelector('.sh-f').innerHTML=r.foot||'<button class="btn" data-act="close-sheet">تم</button>';fitTA(b);if(keepScroll)b.scrollTop=st}
 function closeSheet(silent){if(sheetEl){sheetEl.remove();sheetEl=null;document.body.classList.remove('lock');if(!silent){render();if(view.kbiBack){const fb=view.kbiBack;view.kbiBack=null;openFault(fb)}else if(view.dhBack){const db2=view.dhBack;view.dhBack=null;openDeedHist(db2)}}}}
 function openDeed(id,k=view.day){const d=byId(id);if(!d)return;
   openSheet(()=>{const s=stOf(d,k);return {head:`<div class="ch"><span class="eyebrow">${esc((CATS.find(c=>c[0]===d.cat)||[])[1]||'')}${k!==dayKey()?' · '+fmt(k,{weekday:'long',day:'numeric',month:'long'}):''}</span>${badge(s)}</div><h2 class="title">${esc(dname(d,k))}</h2>`,body:deedBody(d,k)}})}
@@ -340,7 +340,7 @@ function render(){
   const s=view.sub;let h;
   if(s==='review')h=renderReview();else if(s==='khuruj')h=renderKhuruj();else if(s==='shura')h=renderShura();else if(s==='settings')h=renderSettings();else if(s==='custom')h=renderCustom();else if(s==='cat')h=renderCat();else if(s==='sched')h=renderSched();else if(s==='harvest')h=renderHarvest();
   else if(s==='col')h=renderCol();else if(s==='sess')h=renderSess();
-  else if(APP==='zad')h=view.tab==='lib'?renderIlm():view.tab==='cols'?renderCols():view.tab==='mem'?renderMem():renderZHome();
+  else if(APP==='zad')h=view.tab==='lib'?renderIlm():view.tab==='cols'?renderCols():renderZHome();
   else h=view.tab==='today'?renderToday():view.tab==='progress'?renderProgress():(view.tab==='ilm'||view.tab==='notes')?renderIlm():renderZad();
   $('#app').innerHTML=h;
   document.querySelectorAll('.wz-nav').forEach(x=>{if(view.sub!=='review')x.remove()});
@@ -348,10 +348,10 @@ function render(){
   if(view.sub==='review')renderWzNav();
   if(sheetEl)paintSheet()}
 function ring(p){const r=44,c=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="${r}"/><circle class="fg" cx="52" cy="52" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><div class="v"><span><b>${num(Math.round(p*100),'%')}</b><br><span>من يومك</span></span></div></div>`}
-function planCard(k,title='خطة النهارده',editable=true){const pl=plan(k),d=pl.filter(x=>x.done).length;
+function planCard(k,title='خطة اليوم',editable=true){const pl=plan(k),d=pl.filter(x=>x.done).length;
   return `<section class="card rise"><div class="ch"><h2>${title}</h2>${pl.length?`<span class="badge ${d===pl.length?'done':''}">${num(d)} من ${num(pl.length)}</span>`:''}</div>
-   ${pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t"><span>${esc(x.t)}</span></div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لسه مفيش خطوات.</p>'}
-   ${editable?`<div class="row-in"><input class="inp" id="pl-${k}" placeholder="أضف خطوة" enterkeyhint="done"><button class="btn sm" data-act="pl-add" data-k="${k}">أضف</button></div>`:''}</section>`}
+   ${pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t"><span>${esc(x.t)}</span></div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لا توجد خطوات بعد.</p>'}
+   ${editable?`<div class="row-in"><input class="inp" id="pl-${k}" placeholder="أضف خطوة" enterkeyhint="done"><button class="btn sm" data-act="pl-add" data-k="${k}">إضافة</button></div>`:''}</section>`}
 function p40Card(k){if(!db.p40.length)return '';const d=db.p40.filter(it=>p40done(it,k)).length;
   return `<section class="card rise"><div class="ch"><h2>خطة الأربعين</h2><span class="hb"><span class="badge ${d===db.p40.length?'done':''}">${num(d)} من ${num(db.p40.length)}</span><button class="link" data-act="p40-edit">تعديل</button></span></div><div class="meter"><i style="width:${d/db.p40.length*100}%"></i></div>
    <div>${db.p40.map(it=>{const ok=p40done(it,k),auto=it.link&&byId(it.link);return `<div class="check ${ok?'done':''}">${tick('p40',`data-id="${it.id}"`,ok)}<div class="t"><span>${esc(it.text)}</span>${auto?`<span class="small muted">بيتعلّم لوحده لما تسجّل ${esc(auto.name)}</span>`:''}</div></div>`}).join('')}</div></section>`}
@@ -359,10 +359,10 @@ function renderToday(){
   const k=view.day,today=dayKey(),isT=k===today,m=metrics(k),w=windowNow(),j=activeJ();
   let h=top(`${fmt(k,{weekday:'long',day:'numeric',month:'long'})} · ${esc(hijri(k))}`,isT?'يومك':fmt(k,{weekday:'long'}),`<div class="hb"><button data-act="settings" aria-label="الحفظ أونلاين">${cloudChip()}</button>${gearBtn}</div>`);
   if(!isT)h+=`<div class="notice"><span>بتعرض يوم ${fmt(k,{day:'numeric',month:'long'})}</span><button class="link" data-act="go-today">اليوم</button></div>`;
-  if(isT&&!auth)h+=`<div class="notice"><span>بياناتك على الموبايل ده بس. احفظها أونلاين عشان متضيعش.</span><button class="link" data-act="settings">احفظها</button></div>`;
-  const lb=db.settings.lastBackup;if(isT&&auth&&0&&Object.keys(db.logs).length>3&&(!lb||diffDays(lb,today)>=7))h+=`<div class="notice"><span>بقالك أسبوع من غير نسخة احتياطية</span><button class="link" data-act="backup">خدها</button></div>`;
+  if(isT&&!auth)h+=`<div class="notice"><span>بياناتك على هذا الجهاز فقط. فعّل النسخ الاحتياطي حتى لا تضيع.</span><button class="link" data-act="settings">حفظ</button></div>`;
+  const lb=db.settings.lastBackup;if(isT&&auth&&0&&Object.keys(db.logs).length>3&&(!lb||diffDays(lb,today)>=7))h+=`<div class="notice"><span>بقالك أسبوع من غير نسخة احتياطية</span><button class="link" data-act="backup">اعتماد</button></div>`;
   if(isT){const P=w.P;let extra='';
-    if(w.next.in<=10){const i=Math.min(view.ready,READY.length);extra+=`<div class="ready"><span>${i<READY.length?`${num(i+1)}. ${READY[i]}`:'جاهز، ربنا يتقبّل.'}</span>${i<READY.length?'<button class="btn sm" data-act="ready">تمام</button>':''}</div>`}
+    if(w.next.in<=10){const i=Math.min(view.ready,READY.length);extra+=`<div class="ready"><span>${i<READY.length?`${num(i+1)}. ${READY[i]}`:'جاهز، ربنا يتقبّل.'}</span>${i<READY.length?'<button class="btn sm" data-act="ready">تم</button>':''}</div>`}
     if(j){const sh=(j.shura||{})[k];if(sh&&sh.assign){const mine=BAYANAT.concat(AMAL).filter(([id])=>sh.assign[id]&&sh.assign[id].mine);if(mine.length)extra+=`<div class="mine">عليك النهارده: <b>${mine.map(x=>x[1]).join('، ')}</b></div>`}}
     h+=`<section class="hero rise">${ring(m.pct)}<div class="np"><span class="eyebrow">الصلاة الجاية</span><b>${esc(w.next.name)} ${hm(w.next.at)}</b><span class="cd">بعد ${until(w.next.in)}</span><span class="small" style="color:rgba(255,255,255,.6)">سجّلت ${num(m.rec)} من ${num(m.n)} عمل</span></div>
      <div class="times">${[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].map(([id,n])=>`<div class="${w.next.id===id?'cur':''}">${n}<b>${hm(P[id])}</b></div>`).join('')}</div>${schedHero()}${extra}${locLine()}</section>`}
@@ -377,7 +377,7 @@ function renderToday(){
   const per=periodic(k).filter(d=>view.filter==='all'||d.cat===view.filter);
   if(per.length)h+=`<section class="slot rise"><div class="slot-h"><span>أعمال الأسبوع والشهر</span></div><div class="list">${per.map(d=>deedRow(d,k)).join('')}</div></section>`;
   const r=db.reviews[k]||{};
-  h+=`<section class="hero rise" style="grid-template-columns:1fr"><div class="np"><span class="eyebrow">قبل النوم</span><b>محاسبة الليلة</b><span class="small" style="color:rgba(255,255,255,.7)">${r.done?'خلّصت محاسبة اليوم ده ✓':'الآداب، وتزكية النفس، والمعاملات، وخطة بكرة'}</span></div><div class="hbtns"><button class="btn" data-act="go" data-v="${r.done?'harvest':'review'}" style="background:var(--neon);color:var(--ink)">${r.done?'حصاد اليوم':'ابدأ المحاسبة'}</button>${r.done?'<button class="link" data-act="go" data-v="review" style="color:rgba(255,255,255,.75)">راجع المحاسبة</button>':''}</div></section>`;
+  h+=`<section class="hero rise" style="grid-template-columns:1fr"><div class="np"><span class="eyebrow">قبل النوم</span><b>محاسبة الليلة</b><span class="small" style="color:rgba(255,255,255,.7)">${r.done?'خلّصت محاسبة اليوم ده ✓':'الآداب، وتزكية النفس، والمعاملات، وخطة الغد'}</span></div><div class="hbtns"><button class="btn" data-act="go" data-v="${r.done?'harvest':'review'}" style="background:var(--neon);color:var(--ink)">${r.done?'حصاد اليوم':'ابدأ المحاسبة'}</button>${r.done?'<button class="link" data-act="go" data-v="review" style="color:rgba(255,255,255,.75)">مراجعة المحاسبة</button>':''}</div></section>`;
   return h}
 
 function openP40(){openSheet(()=>{const opts=sel=>`<option value="">مش مربوط بعمل</option>${db.deeds.map(x=>`<option value="${x.id}"${sel===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}`;
@@ -385,9 +385,9 @@ function openP40(){openSheet(()=>{const opts=sel=>`<option value="">مش مرب�
    body:`${db.p40.length?'':'<p class="lead">لسه مفيش بنود. ضيف أول بند من تحت.</p>'}${db.p40.map((it,i)=>`<div class="ed-f"><div class="row-in"><input class="inp" data-act="p40-text" data-id="${it.id}" value="${esc(it.text)}">
      <button class="x" data-act="p40-mv" data-id="${it.id}" data-n="-1" aria-label="لفوق">${ico('up')}</button><button class="x" data-act="p40-mv" data-id="${it.id}" data-n="1" aria-label="لتحت">${ico('down')}</button>${xbtn('p40-del',`data-id="${it.id}"`)}</div>
      <select class="inp" data-act="p40-link" data-id="${it.id}">${opts(it.link)}</select></div>`).join('')}
-    <div class="sec"><h3>بند جديد</h3><input class="inp" id="p40-new" placeholder="مثلًا: ورد رياض الصالحين"><select class="inp" id="p40-newlink">${opts('')}</select><span class="small muted">بيتعلّم لوحده مع العمل.</span><button class="btn" data-act="p40-add">أضف البند</button></div>`}})}
+    <div class="sec"><h3>بند جديد</h3><input class="inp" id="p40-new" placeholder="مثلًا: ورد رياض الصالحين"><select class="inp" id="p40-newlink">${opts('')}</select><span class="small muted">بيتعلّم لوحده مع العمل.</span><button class="btn" data-act="p40-add">إضافة البند</button></div>`}})}
 /* ---------- review wizard ---------- */
-const STEPS=[['day','مراجعة اليوم'],['adab','الآداب وأصول العمل'],['tazkiya','تزكية النفس'],['nafs','المعاملات والوقت'],['plans','الخطط'],['tomorrow','خطة بكرة'],['close','الختام']];
+const STEPS=[['day','مراجعة اليوم'],['adab','الآداب وأصول العمل'],['tazkiya','تزكية النفس'],['nafs','المعاملات والوقت'],['plans','الخطط'],['tomorrow','خطة الغد'],['close','الختام']];
 function renderReview(){const k=view.day,i=view.step,[sid,st]=STEPS[i],m=metrics(k),l=db.logs[k]||{};
   let h=backTop(st,`محاسبة الليلة · ${num(i+1)} من ${num(STEPS.length)}`,'back')+`<div class="wz-bar">${STEPS.map((_,x)=>`<i class="${x<=i?'on':''}"></i>`).join('')}</div>`;
   if(sid==='day'){const tl=timeline(k),miss=tl.filter(d=>!stOf(d,k)||stOf(d,k)==='miss');
@@ -395,7 +395,7 @@ function renderReview(){const k=view.day,i=view.step,[sid,st]=STEPS[i],m=metrics
      <p class="lead">${DISCLAIMER}</p>${miss.length?`<section class="slot"><div class="slot-h"><span>لسه ما سجّلتهاش أو فاتتك (${num(miss.length)})</span></div><div class="list">${miss.map(d=>deedRow(d,k)).join('')}</div></section>`:'<div class="notice"><span>سجّلت كل أعمال اليوم.</span></div>'}`}
   if(sid==='adab')h+=`<p class="lead">كنت فين من كل نقطة؟</p>`+daily(k).filter(d=>d.cat==='adab').map(d=>{const e=l[d.id]||{a:{}};return `<section class="card rise"><div class="ch"><h2>${esc(d.name)}</h2>${badge(status(d,e,k))}</div>${d.perf.map(f=>`<div class="point"><b>${esc(f.label)}</b>${fieldHTML(d,{...f,label:''},e,k).replace('<span class="lb"></span>','')}</div>`).join('')}</section>`}).join('');
   if(sid==='tazkiya'||sid==='nafs'){const ids=sid==='tazkiya'?['tazkiya']:['muamala','waqt_e'];h+=ids.map(byId).filter(d=>d&&d.on).map(d=>`<section class="card rise"><div class="ch"><h2>${esc(dname(d,k))}</h2>${badge(stOf(d,k))}</div>${deedBody(d,k)}</section>`).join('')}
-  if(sid==='plans')h+=(plan(k).length?planCard(k,'خطة النهارده: اتنفذ إيه؟',false):'<div class="notice"><span>ما كانش فيه خطة لليوم ده.</span></div>')+p40Card(k);
+  if(sid==='plans')h+=(plan(k).length?planCard(k,'خطة اليوم: اتنفذ إيه؟',false):'<div class="notice"><span>ما كانش فيه خطة لليوم ده.</span></div>')+p40Card(k);
   if(sid==='tomorrow')h+=`<p class="lead">بتظهرلك الصبح وتعلّم عليها.</p>`+planCard(shift(k,1),'خطة '+fmt(shift(k,1),{weekday:'long'}));
   if(sid==='close'){const r=db.reviews[k]||{};h+=`<section class="card rise"><div class="fld"><span class="lb">حاجة تانية اجتهدت فيها أو قصّرت فيها</span><textarea class="inp" data-act="rv" data-f="more">${esc(r.more||'')}</textarea></div>
     <div class="fld"><span class="lb">حاجة أشكر ربنا عليها النهارده</span><textarea class="inp" data-act="rv" data-f="thanks">${esc(r.thanks||'')}</textarea></div></section><p class="ayah">﴿بَلِ الْإِنسَانُ عَلَىٰ نَفْسِهِ بَصِيرَةٌ﴾</p>`}
@@ -419,7 +419,7 @@ function renderKhuruj(){const j=activeJ();let h=backTop('الخروج','رحلت
   h+=`<section class="card"><div class="ch"><h2>${t.label}</h2><span class="badge ink">اليوم ${num(Math.max(1,Math.min(d,j.days)))} من ${num(j.days)}</span></div><div class="meter"><i style="width:${Math.min(100,d/j.days*100)}%"></i></div>
    <div class="fld"><span class="lb">المرحلة الحالية</span><select class="inp" data-act="jstage">${j.stages.map(x=>`<option value="${x.id}"${x.id===st.id?' selected':''}>${esc(x.name)} (${esc(x.kind)})</option>`).join('')}</select></div>
    <div class="row-in"><input class="inp" id="stageName" placeholder="اسم المرحلة"><select class="inp" id="stageKind" style="flex:0 0 110px">${STAGE_KINDS.map(x=>`<option${x===t.stageKind?' selected':''}>${x}</option>`).join('')}</select></div>
-   <div class="row-in"><button class="btn ghost sm" data-act="stage-add">أضف مرحلة</button><button class="btn ghost sm" data-act="stage-rename">سمّيها</button></div></section>
+   <div class="row-in"><button class="btn ghost sm" data-act="stage-add">إضافة مرحلة</button><button class="btn ghost sm" data-act="stage-rename">تسمية</button></div></section>
    <section class="card"><h2>المسجد</h2>${cm?`<p><b>${esc(cm.name)}</b> <span class="small muted">من ${fmt(cm.start,{weekday:'long',day:'numeric',month:'long'})}</span></p>`:'<p class="lead">لسه ما سجّلتش المسجد.</p>'}
    <div class="row-in"><input class="inp" id="mosqueName" placeholder="اسم المسجد"><button class="btn sm" data-act="mosque-add">${cm?'انتقلنا':'سجّل'}</button></div>${ms.length>1?`<p class="small muted">${ms.map(m=>esc(m.name)).join('، ')}</p>`:''}</section>
    <button class="card journey" data-act="go" data-v="shura" style="text-align:start"><span class="ic">${ico('jamaai')}</span><span class="t"><b>المشورة</b><span class="small muted">تسميع الأحوال، والبنود التلاتة، وتوزيع الأعمال</span></span>${ico('fwd')}</button>
@@ -432,7 +432,7 @@ function renderShura(){const j=activeJ();if(!j){view.sub='khuruj';return renderK
   const ta=(p,ph,v)=>`<textarea class="inp" data-act="shura" data-path="${p}" placeholder="${ph}">${esc(v||'')}</textarea>`;
   let h=backTop('المشورة',fmt(k,{weekday:'long',day:'numeric',month:'long'}),'go-khuruj');
   h+=`<section class="card"><h2>١. تسميع الأحوال</h2><div class="fld"><span class="lb">زرنا مين</span>${ta('ahwal.visited','أسماء البيوت أو الأشخاص',sh.ahwal.visited)}</div><div class="fld"><span class="lb">كلمنا مين</span>${ta('ahwal.talked','ومين مستعد لإيه',sh.ahwal.talked)}</div>
-   <div class="fld"><span class="lb">أخدنا أرقام مين</span><div class="row-in"><input class="inp" id="pName" placeholder="الاسم"><input class="inp" type="tel" id="pPhone" placeholder="الرقم"></div><button class="btn ghost sm" data-act="person-add" style="align-self:flex-start">أضف للأحباب</button></div>
+   <div class="fld"><span class="lb">أخدنا أرقام مين</span><div class="row-in"><input class="inp" id="pName" placeholder="الاسم"><input class="inp" type="tel" id="pPhone" placeholder="الرقم"></div><button class="btn ghost sm" data-act="person-add" style="align-self:flex-start">إضافة للأحباب</button></div>
    <div class="fld"><span class="lb">أحوال تانية</span>${ta('ahwal.other','',sh.ahwal.other)}</div></section>`;
   h+=`<section class="card"><h2>٢. هنعمل إيه النهارده، وإزاي</h2>${PLANS.map(([id,q])=>`<div class="fld"><span class="lb">${q}</span>${pv&&pv.plans&&pv.plans[id]?`<span class="small muted">امبارح: ${esc(pv.plans[id])}</span>`:''}${ta('plans.'+id,'الخطة',sh.plans[id])}</div>`).join('')}</section>`;
   const row=([id,n])=>{const a=sh.assign[id]||{};return `<div class="check"><div class="t"><span>${n}</span></div><input class="inp" data-act="assign" data-v="${id}" value="${esc(a.who||'')}" placeholder="مين؟" style="flex:0 0 120px"><button class="chip" data-act="mine" data-v="${id}" aria-pressed="${!!a.mine}">عليّ</button></div>`};
@@ -455,7 +455,7 @@ function summaryText(k,H){const {m,cats}=H,y=metrics(shift(k,-1)),S=[];const P=v
   const miss=cats.flatMap(c=>c.ds).filter(x=>!x.s||x.s==='miss').map(x=>dname(x.d,k));if(miss.length)S.push(`فاتك: ${miss.slice(0,4).join('، ')}${miss.length>4?` و${miss.length-4} كمان`:''}.`);else S.push('سجّلت كل أعمال اليوم.');
   if(m.heart!=null){const c={};m.distract.forEach(x=>c[x]=(c[x]||0)+1);const tp=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];S.push(`حضور قلبك في الصلاة ${P(m.heart)}${tp?`، وأكتر حاجة شغلتك: ${tp[0]}`:''}.`)}
   const mr=n=>`${n} ${n>2&&n<11?'مرات':'مرة'}`;if(m.faults>0||m.wins>0){const tp=Object.entries(m.fc).sort((a,b)=>b[1]-a[1])[0],nm=tp&&Number(tp[1])&&(db.faults.find(f=>f.id===tp[0])||{}).name;S.push([m.faults?`وقعت في العيوب ${mr(m.faults)}${nm?`، أكترها: ${nm}`:''}`:'',m.wins?`انتصرت على نفسك ${mr(m.wins)}`:''].filter(Boolean).join('، و')+'.')}
-  if(m.pn)S.push(`نفّذت ${m.pd} من ${m.pn} من خطة النهارده.`);
+  if(m.pn)S.push(`نفّذت ${m.pd} من ${m.pn} من خطة اليوم.`);
   return S}
 function renderHarvest(){const k=view.day,H=harvest(k),{m,cats}=H,y=metrics(shift(k,-1)),r=db.reviews[k]||{},j=jOn(k);
   const dl=(a,b)=>{if(a==null||b==null||!y.rec)return '';const d=Math.round((a-b)*100);return d===0?'<span class="dl">زي إمبارح</span>':`<span class="dl ${d>0?'up':'dn'}">${d>0?'↑':'↓'} <bdi>${Math.abs(d)}</bdi> عن إمبارح</span>`};
@@ -468,7 +468,7 @@ function renderHarvest(){const k=view.day,H=harvest(k),{m,cats}=H,y=metrics(shif
      ${c.ds.map(x=>`<div class="drow"><span>${esc(dname(x.d,k))}</span><span class="pc ${cls(x.v)}">${x.s?num(pcs(x.v),'%'):'فاتك'}</span></div>`).join('')}</div>`).join('')}</div></section>`;
   if(j){const n=Math.max(1,Math.min(jDay(j,k),j.days)),ks=Array.from({length:n},(_,i)=>shift(j.start,i)),A=avg(ks.map(x=>{const q=metrics(x);return q.rec?q.pct:null}));
     h+=`<section class="card rise"><div class="ch"><h2>الخروج</h2><span class="badge">اليوم ${num(n)} من ${num(j.days)}</span></div><div class="meter"><i style="width:${n/j.days*100}%"></i></div><p class="small muted">متوسط أيامك من أول الخروج: ${A==null?'–':num(Math.round(A*100),'%')}</p></section>`}
-  const tp=plan(shift(k,1));if(tp.length)h+=`<section class="card rise"><h2>خطة بكرة</h2>${tp.map(x=>`<p>• ${esc(x.t)}</p>`).join('')}</section>`;
+  const tp=plan(shift(k,1));if(tp.length)h+=`<section class="card rise"><h2>خطة الغد</h2>${tp.map(x=>`<p>• ${esc(x.t)}</p>`).join('')}</section>`;
   if((r.thanks||'').trim())h+=`<section class="card rise"><span class="eyebrow">الحمد لله على</span><p>${esc(r.thanks)}</p></section>`;
   return h+`<p class="ayah">﴿بَلِ الْإِنسَانُ عَلَىٰ نَفْسِهِ بَصِيرَةٌ﴾</p><div style="height:90px"></div>`}
 /* ---------- أداء عمل واحد في فترة ---------- */
@@ -487,7 +487,7 @@ function openDeedHist(id){view.dhId=id;openSheet(()=>{const d=db.deeds.find(x=>x
     <div class="dstrip">${S.map(x=>`<button class="ds ${x.s||'none'}" data-act="dh-day" data-k="${x.k}" title="${x.k}"><bdi>${Number(x.k.slice(8))}</bdi></button>`).join('')}</div>
     ${fields.map(brk).join('')}
     ${notes?`<section class="fold open"><div class="fold-h"><span>ملاحظاتك</span></div><div class="fold-b">${notes}</div></section>`:''}`,
-   foot:'<button class="btn" data-act="close-sheet">تمام</button>'}})}
+   foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
 function renderProgress(){const today=dayKey(),[y,mo]=view.month.split('-').map(Number),first=new Date(y,mo-1,1,12),days=new Date(y,mo,0).getDate(),off=(first.getDay()+1)%7;
   let h=top('التقدّم','تطوري',gearBtn);
   h+=`<section class="card rise"><div class="ch"><button class="iconbtn" data-act="month" data-n="-1" aria-label="الشهر اللي فات">${ico('back')}</button><h2>${new Intl.DateTimeFormat('ar-EG-u-nu-latn',{month:'long',year:'numeric'}).format(first)}</h2><button class="iconbtn" data-act="month" data-n="1" aria-label="الشهر الجاي" style="transform:scaleX(-1)">${ico('back')}</button></div>
@@ -521,7 +521,7 @@ const rtBar=()=>{const p=view.rtPal;return `<div class="rtw"><div class="rtb">${
   ${p==='pal-c'?`<div class="rtp">${RTC.map(([c,n])=>`<button data-act="rt" data-v="fc:${c}" aria-label="${n}" style="background:${c}"></button>`).join('')}</div>`:''}
   ${p==='pal-h'?`<div class="rtp">${RTH.map(([c,n])=>`<button data-act="rt" data-v="hc:${c}" aria-label="${n}" style="background:${c==='transparent'?'var(--white)':c}">${c==='transparent'?'✕':''}</button>`).join('')}</div>`:''}
   ${p==='pal-t'?`<div class="rtp txt">${[['fb:h2','عنوان'],['fb:h3','عنوان فرعي'],['fb:p','عادي'],['fs:2','صغير'],['fs:5','كبير'],['fs:6','أكبر']].map(([v,l])=>`<button data-act="rt" data-v="${v}">${l}</button>`).join('')}</div>`:''}</div>`};
-const richBox=(act,o,extra='')=>`${rtBar()}<div class="inp rich" contenteditable="true" data-act="${act}" ${extra}>${o.h?o.h:esc(o.t||'').replace(/\n/g,'<br>')}</div>`;
+const richBox=(act,o,extra='')=>`${view.rt?rtBar():''}<div class="inp rich" contenteditable="true" data-act="${act}" ${extra}>${o.h?o.h:esc(o.t||'').replace(/\n/g,'<br>')}</div>`;
 function cleanHTML(html){const box=document.createElement('div');box.innerHTML=html;const out=document.createElement('div');
   const okC=v=>/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|transparent)$/i.test((v||'').trim());
   const SZ={'x-small':'.8em','small':'.9em','medium':'','large':'1.15em','x-large':'1.3em','xx-large':'1.5em','xxx-large':'1.7em'},FS={'1':'.8em','2':'.9em','3':'','4':'1.15em','5':'1.3em','6':'1.5em','7':'1.7em'};
@@ -565,9 +565,9 @@ function renderTags(){const T=allTags();
     return `<div class="ch"><h2 class="title" style="font-size:24px">${esc(s)}</h2><button class="link" data-act="itag" data-v="">الكل</button></div>
      ${kb.length?`<section class="slot"><div class="slot-h"><span>أحاديث وآيات وقصص · ${num(kb.length)}</span></div><div class="ncards">${kb.map(kbCard).join('')}</div></section>`:''}
      ${nt.length?`<section class="slot"><div class="slot-h"><span>فوايد · ${num(nt.length)}</span></div><div class="ncards">${nt.map(noteCard).join('')}</div></section>`:''}
-     ${!kb.length&&!nt.length?'<p class="empty">لسه مفيش حاجة في التصنيف ده.</p>':''}`}
-  return `<div class="ch"><p class="lead" style="flex:1">اختار تصنيف، يطلعلك كل اللي كتبته فيه.</p><button class="btn ghost sm" data-act="tagmgr">تعديل</button></div>
-   ${T.length?`<div class="tgrid">${T.map(o=>`<button class="tcell" data-act="itag" data-v="${esc(o.s)}"><b>${esc(o.s)}</b><span class="small muted">${o.kb+o.notes?num(o.kb+o.notes):'فاضي'}</span></button>`).join('')}</div>`:'<p class="empty">لسه مفيش تصنيفات.</p>'}`}
+     ${!kb.length&&!nt.length?'<p class="empty">لا توجد عناصر في هذا التصنيف.</p>':''}`}
+  return `<div class="ch"><p class="lead" style="flex:1">اختر تصنيفًا لعرض عناصره.</p><button class="btn ghost sm" data-act="tagmgr">تعديل</button></div>
+   ${T.length?`<div class="tgrid">${T.map(o=>`<button class="tcell" data-act="itag" data-v="${esc(o.s)}"><b>${esc(o.s)}</b><span class="small muted">${o.kb+o.notes?num(o.kb+o.notes):'فاضي'}</span></button>`).join('')}</div>`:'<p class="empty">لا توجد تصنيفات بعد.</p>'}`}
 /* ================= زاد ================= */
 function kbRateOnly(key,q2){return srsRate(key,q2);const today=dayKey(),r=Object.assign({box:0,reps:0},(db.kbr=db.kbr||{})[key]);
   if(q2===0){r.box=1;r.due=kbAdd(today,1)}else if(q2===1){r.box=Math.max(1,r.box);r.due=kbAdd(today,Math.max(1,Math.round(KB_INT[r.box]/2)))}else{r.box=Math.min(7,r.box+1);r.due=kbAdd(today,KB_INT[r.box])}
@@ -586,65 +586,56 @@ function sessQueue(only){const td=dayKey(),R2=db.kbr||{};
   const lim=999,neu=all.filter(x=>!(R2[kbKey(x)]||{}).reps).slice().reverse().slice(0,lim);
   const pin=only?[]:kbItems().filter(x=>x.pin===td),pk=new Set(pin.map(kbKey)),nd=due.filter(x=>!pk.has(kbKey(x))),nn=neu.filter(x=>!pk.has(kbKey(x)));
   return {pin,due:nd,neu:nn,q:[...pin,...nd,...nn].map(kbKey)}}
-function startSess(only,label){const Q=sessQueue(only);if(!Q.q.length){toast(only==='lib'?'كل المكتبة في الحفظ':only?'المجموعة فاضية':'مفيش مراجعة دلوقتي. ممتاز');return}
+function startSess(only,label){const Q=sessQueue(only);if(!Q.q.length){toast(only==='lib'?'كل عناصر المكتبة في الحفظ':only?'المجموعة فارغة':'لا توجد مراجعة الآن');return}
   view.sess={q:Q.q,i:0,open:false,t0:Date.now(),min:view.sessMin??15,stats:{n:0,ok:0},again:{},label:label||(only==='lib'?'مراجعة المكتبة':''),lib:only==='lib'};view.sub='sess';render();scrollTo(0,0)}
 function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome()}const map=new Map(kbItems().map(x=>[kbKey(x),x]));
   const el=Math.floor((Date.now()-S.t0)/60000),over=S.min&&el>=S.min;
   if(S.i>=S.q.length||S.done){const pct=S.stats.n?Math.round(S.stats.ok/S.stats.n*100):0;
-    return backTop('خلّصت الجلسة','مراجعة','sess-end')+`<section class="card rise sess-end"><div class="prog"><div><b>${num(S.stats.n)}</b><span>راجعت</span></div><div><b>${num(pct,'%')}</b><span>افتكرت</span></div><div><b>${num(Math.max(1,el))}</b><span>دقيقة</span></div></div><p class="lead" style="text-align:center">${pct>=80?'ما شاء الله، حفظك قوي':'كمّل، التكرار هو اللي بيثبّت'}</p></section>
-     <button class="btn block rise" data-act="sess-end">تمام</button>${sessQueue().q.length?`<button class="link rise" data-act="sess-go" style="align-self:center">كمّل مراجعة</button>`:''}`}
+    return backTop('انتهت الجلسة','مراجعة','sess-end')+`<section class="card rise sess-end"><div class="prog"><div><b>${num(S.stats.n)}</b><span>راجعت</span></div><div><b>${num(pct,'%')}</b><span>افتكرت</span></div><div><b>${num(Math.max(1,el))}</b><span>دقيقة</span></div></div><p class="lead" style="text-align:center">${pct>=80?'ما شاء الله، حفظك قوي':'واصل، فالتكرار يثبّت الحفظ'}</p></section>
+     <button class="btn block rise" data-act="sess-end">تم</button>${sessQueue().q.length?`<button class="link rise" data-act="sess-go" style="align-self:center">متابعة المراجعة</button>`:''}`}
   const key=S.q[S.i],x=map.get(key);if(!x){S.i++;return renderSess()}const r=(db.kbr||{})[key],isNew=!r||!r.reps;
   const words=x.text.split(/\s+/),hint=words.slice(0,Math.min(8,Math.ceil(words.length/4))).join(' ');
   const nx=[0,1,2,3].map(q=>ivLabel(srsNext(r,q).ivl));
   return `<header class="sess-top rise"><button class="iconbtn" data-act="sess-end" aria-label="إنهاء">${ico('x')}</button><div class="meter"><i style="width:${Math.round(S.i/S.q.length*100)}%"></i></div><span class="small muted"><bdi>${S.i+1}</bdi> من <bdi>${S.q.length}</bdi>${S.min?` · ${ico('clock')}<bdi>${el}</bdi> من <bdi>${S.min}</bdi> دقيقة`:''}</span></header>
-   ${over?'<p class="note-c">خلص الوقت اللي حددته. تقدر تكمّل أو تنهي.</p>':''}
+   ${over?'<p class="note-c">انتهى الوقت المحدد. يمكنك المتابعة أو الإنهاء.</p>':''}
    <section class="card sess-card rise"><div class="ch"><span class="badge ${isNew?'':'done'}">${isNew?'جديد':esc(x.type)}</span>${x.tags.length?`<span class="small muted">${esc(x.tags.slice(0,2).join(' · '))}</span>`:''}</div>
-    ${x.ti?`<h2 class="sess-ti">${esc(x.ti)}</h2>`:''}${S.open?`<div class="rv sess-txt">${richView(x)}</div>${x.ti?'':`<input class="inp" data-act="sess-ti" data-key="${esc(key)}" placeholder="حط عنوان يفكّرك بيه المرة الجاية">`}`:x.ti?`<p class="small muted">افتكر النص كله، وبعدين اكشف.</p>`:`<p class="sess-hint">${esc(hint)} …</p><p class="small muted">افتكره كله، وبعدين اكشف.</p>`}</section>
-   ${S.open?`<div class="rate4 rise">${[['نسيت',0],['صعب',1],['كويس',2],['سهل',3]].map(([l,q])=>`<button data-act="sess-rate" data-v="${q}" class="q${q}"><b>${l}</b><span>${nx[q]}</span></button>`).join('')}</div>`
-     :`<button class="btn block rise" data-act="sess-open">اكشف</button>`}`}
+    ${x.ti?`<h2 class="sess-ti">${esc(x.ti)}</h2>`:''}${S.open?`<div class="rv sess-txt">${richView(x)}</div>${x.ti?'':`<input class="inp" data-act="sess-ti" data-key="${esc(key)}" placeholder="أضف عنوانًا يذكّرك به في المرة القادمة">`}`:x.ti?`<p class="small muted">افتكر النص كله، وبعدين اكشف.</p>`:`<p class="sess-hint">${esc(hint)} …</p><p class="small muted">افتكره كله، وبعدين اكشف.</p>`}</section>
+   ${S.open?`<div class="rate4 rise">${[['نسيت',0],['صعب',1],['جيد',2],['سهل',3]].map(([l,q])=>`<button data-act="sess-rate" data-v="${q}" class="q${q}"><b>${l}</b><span>${nx[q]}</span></button>`).join('')}</div>`
+     :`<button class="btn block rise" data-act="sess-open">إظهار</button>`}`}
 function zadReviewCard(){const Q=sessQueue(),m=view.sessMin??15;
-  return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة الحفظ</span>${Q.pin.length?`<p class="small" style="margin:0">بتبدأ بالـ <bdi>${Q.pin.length}</bdi> اللي متفقين عليهم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>مستحق</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
-   <div class="chips">${[[10,'١٠ د'],[15,'١٥ د'],[30,'٣٠ د'],[0,'لحد ما أخلّص']].map(([v,l])=>`<button class="chip" data-act="sess-min" data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div>
-   ${Q.q.length||kbItems().some(inHz)?`<button class="btn block" data-act="sess-go" ${Q.q.length?'':'disabled'}>${Q.q.length?'ابدأ المراجعة':'خلّصت النهارده ✓'}</button>`:`<p class="small" style="margin:0">لسه مافيش حاجة في الحفظ. افتح أي حديث من المكتبة ودوس «ضيفه للحفظ».</p>`}
-   <button class="link" data-act="sess-lib" style="color:var(--neon);align-self:flex-start">عندك وقت؟ راجع من المكتبة ←</button></section>`}
-function pinCard(){const td=dayKey(),P=kbItems().filter(x=>x.pin===td);if(!P.length)return '';return `<section class="rise"><div class="ch"><span class="eyebrow">📌 متفقين عليه النهارده</span></div><div class="stack">${P.map(kbCard).join('')}</div></section>`}
-function renderZHome(){const S=memStats(),recent=S.all.slice(0,4);
-  return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'زاد',gearBtn)+
-  `<section class="prog card rise"><div><b>${num(S.all.length)}</b><span>في المكتبة</span></div><div><b>${num(S.mast)}</b><span>محفوظ</span></div><div><b>${num(S.streak)}</b><span>يوم مراجعة</span></div></section>`
-  +pinCard()+zadReviewCard()
-  +`<button class="card journey rise" data-act="quiz" data-key="" style="text-align:start"><span class="ic">${ico('spark')}</span><span class="t"><b>اختبار سريع</b><span class="small muted">حديث بكلمات مخفية، تكمّلها من حفظك</span></span>${ico('fwd')}</button>`
-  +(recent.length?`<section class="slot rise"><div class="slot-h"><span>أضيف مؤخرًا</span><button class="link" data-tab="lib">الكل</button></div><div class="ncards">${recent.map(kbCard).join('')}</div></section>`:`<p class="empty">ابدأ بإضافة أول حديث من زرار +</p>`)}
+  return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة الحفظ</span>${Q.pin.length?`<p class="small" style="margin:0">بتبدأ بالـ <bdi>${Q.pin.length}</bdi> اللي متفقين عليهم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>للمراجعة</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
+   <div class="chips">${[[10,'10 د'],[15,'15 د'],[30,'30 د'],[0,'بلا حد']].map(([v,l])=>`<button class="chip" data-act="sess-min" data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div>
+   ${Q.q.length||kbItems().some(inHz)?`<button class="btn block" data-act="sess-go" ${Q.q.length?'':'disabled'}>${Q.q.length?'ابدأ المراجعة':'أنهيت اليوم ✓'}</button>`:`<p class="small" style="margin:0">لا توجد عناصر في الحفظ بعد.</p>`}</section>`}
+function pinCard(){const td=dayKey(),P=kbItems().filter(x=>x.pin===td);if(!P.length)return '';return `<section class="rise"><div class="ch"><span class="eyebrow">📌 مقرّر اليوم</span></div><div class="stack">${P.map(kbCard).join('')}</div></section>`}
+function renderZHome(){const S=memStats(),R2=db.kbr||{},L=S.hz.slice().sort((a,b)=>(HZ()[kbKey(b)].d||'').localeCompare(HZ()[kbKey(a)].d||''));
+  
+  return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'الحفظ',gearBtn)+zadReviewCard()+pinCard()
+   +(L.length?`<section class="rise"><div class="ch"><span class="eyebrow">محفوظاتي · <bdi>${num(S.mast)}</bdi> محفوظ · <bdi>${num(S.learn)}</bdi> قيد الحفظ · <bdi>${num(S.neu)}</bdi> جديد</span><button class="link" data-act="quiz" data-key="">اختبار</button></div>
+     <div class="stack">${L.map(kbCard).join('')}</div></section>`
+   :`<section class="card rise"><b>ابدأ قائمة حفظك</b><p class="small muted" style="margin:0">أضف ما تريد حفظه بزر +، أو افتح أي عنصر في المكتبة واختر «أضف إلى الحفظ».</p></section>`)}
 function renderCols(){const C=db.cols||[];
   return top(`${num(C.length)} مجموعة`,'المجموعات',gearBtn)+`<div class="list rise">${C.map(c=>`<button class="row" data-act="col-open" data-id="${c.id}"><span class="t"><b>${esc(c.name)}</b><span>${num(c.items.length)} عنصر</span></span>${ico('fwd')}</button>`).join('')||'<p class="empty">جمّع الأحاديث والآيات في مجموعات، زي "ثمرات محبة الله".</p>'}</div>
    <div class="row-in rise"><input class="inp" id="colNew" placeholder="مجموعة جديدة"><button class="btn ghost sm icon" data-act="col-add" aria-label="أضف">${ico('plus')}</button></div>`}
 function renderCol(){const c=(db.cols||[]).find(x=>x.id===view.colId);if(!c){view.sub=null;return renderCols()}const O=view.colOrder;
   const its=c.items.map(k=>({k,x:colOf(k)})).filter(o=>o.x);
-  return backTop(c.name,`${num(its.length)} عنصر`,'back')+(its.length?`<button class="btn block rise" data-act="col-rev">راجع المجموعة</button>`:'')+`<div class="ch rise"><button class="btn ghost sm" data-act="col-pick">${ico('plus')} من المكتبة</button><span class="hd-act">${its.length>1?`<button class="btn ghost sm" data-act="col-order">${O?'خلّصت':'رتّب'}</button>`:''}<button class="ib dz" data-act="col-del" aria-label="امسح المجموعة">${ico('trash')}</button></span></div>
+  return backTop(c.name,`${num(its.length)} عنصر`,'back')+(its.length?`<button class="btn block rise" data-act="col-rev">مراجعة المجموعة</button>`:'')+`<div class="ch rise"><button class="btn ghost sm" data-act="col-pick">${ico('plus')} من المكتبة</button><span class="hd-act">${its.length>1?`<button class="btn ghost sm" data-act="col-order">${O?'خلّصت':'رتّب'}</button>`:''}<button class="ib dz" data-act="col-del" aria-label="امسح المجموعة">${ico('trash')}</button></span></div>
    <div class="ncards rise">${its.map((o,i)=>O?`<div class="check"><div class="t"><span>${esc(o.x.text.slice(0,70))}…</span></div>${mvBtns('col-mv',`data-key="${esc(o.k)}"`,i,its.length)}</div>`:kbCard(o.x)).join('')||'<p class="empty">ضيف من المكتبة.</p>'}</div>`}
 function openColPick(){openSheet(()=>{const c=db.cols.find(x=>x.id===view.colId),q=view.pq||'',all=kbItems().filter(x=>!q||x.text.includes(q));
-  return {head:`<span class="eyebrow">${esc(c.name)}</span><h2 class="title">اختار من المكتبة</h2>`,body:`<input class="inp" data-act="cpq" placeholder="دوّر" value="${esc(q)}"><div class="list" id="cpl">${colPickList(all,c)}</div>`,foot:'<button class="btn" data-act="close-sheet">تمام</button>'}})}
+  return {head:`<span class="eyebrow">${esc(c.name)}</span><h2 class="title">اختار من المكتبة</h2>`,body:`<input class="inp" data-act="cpq" placeholder="دوّر" value="${esc(q)}"><div class="list" id="cpl">${colPickList(all,c)}</div>`,foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
 const colPickList=(all,c)=>all.map(x=>{const k=kbKey(x),on=c.items.includes(k);return `<button class="row pk ${on?'on':''}" data-act="col-tog" data-c="${c.id}" data-key="${esc(k)}"><span class="ck">${on?ico('ok'):''}</span><span class="t"><b>${esc(x.text.slice(0,90))}${x.text.length>90?'…':''}</b><span>${esc(x.type)}</span></span></button>`}).join('')||'<p class="empty">المكتبة فاضية.</p>';
-function renderMem(){const S=memStats(),R2=db.kbr||{},L=S.hz.slice().sort((a,b)=>(HZ()[kbKey(b)].d||'').localeCompare(HZ()[kbKey(a)].d||''));
-  const st=x=>{const r=R2[kbKey(x)];return !r||!r.reps?['جديد','']:r.box>=4?['محفوظ','done']:['بتتعلمه','part']};
-  return top('اللي بتحفظه','الحفظ',gearBtn)+`<section class="card rise"><div class="prog"><div><b>${num(S.mast)}</b><span>محفوظ</span></div><div><b>${num(S.learn)}</b><span>بتتعلمه</span></div><div><b>${num(S.neu)}</b><span>جديد</span></div></div>
-   <div class="meter"><i style="width:${S.hz.length?Math.round(S.mast/S.hz.length*100):0}%"></i></div></section>
-   <div class="airow rise"><button class="btn" data-act="hz-new">${ico('plus')} حاجة جديدة للحفظ</button><button class="btn ghost" data-act="quiz" data-key="">${ico('spark')} اختبار</button></div>
-   ${L.length?`<div class="stack rise">${L.map(x=>{const [t,c]=st(x);return `<div class="hzrow">${kbCard(x)}<span class="badge ${c}">${t}</span></div>`}).join('')}</div>`
-   :`<section class="card rise"><p class="small muted" style="margin:0">ضيف هنا اللي عايز تحفظه: من المكتبة افتح أي حاجة ودوس «⭐ ضيفه للحفظ»، أو من بره بزرار «حاجة جديدة للحفظ».</p></section>`}`}
 /* quiz: hide some words, reveal by tapping, then rate */
 function quizPick(){const R2=db.kbr||{},td=dayKey(),A=kbItems().filter(x=>x.text.split(/\s+/).length>5),H=A.filter(inHz),all=H.length?H:A;if(!all.length)return null;
   const sc=x=>{const r=R2[kbKey(x)];return !r?1:r.due<=td?0:2+(r.box||0)};const s=all.slice().sort((a,b)=>sc(a)-sc(b)||Math.random()-.5);return s[Math.floor(Math.random()*Math.min(4,s.length))]}
-function openQuiz(key){const x=key?kbItems().find(y=>kbKey(y)===key):quizPick();if(!x){toast('ضيف أحاديث الأول');return}
+function openQuiz(key){const x=key?kbItems().find(y=>kbKey(y)===key):quizPick();if(!x){toast('أضف عناصر إلى الحفظ أولًا');return}
   const W=x.text.split(/(\s+)/);let n=0;const hide=W.map((w,i)=>/\S/.test(w)&&w.replace(/[^ء-ي]/g,'').length>3&&((i*7+x.text.length)%10)<3);
   view.qz={key:kbKey(x),W,hide,shown:{}};openSheet(()=>{const q=view.qz;if(!q)return {head:'',body:''};const left=q.hide.filter((h,i)=>h&&!q.shown[i]).length;
     return {head:`<span class="eyebrow">اختبار · ${esc(x.type)}</span><h2 class="title">كمّل من حفظك</h2>`,
      body:`${x.ti?`<b>${esc(x.ti)}</b>`:''}<p class="qz">${q.W.map((w,i)=>q.hide[i]&&!q.shown[i]?`<button class="qb" data-act="qz-rev" data-i="${i}">${'ـ'.repeat(Math.min(8,Math.max(3,w.length)))}</button>`:esc(w)).join('')}</p>
-      ${left?`<button class="link" data-act="qz-all" style="align-self:center">اكشف الكل</button>`:`<span class="lb">فاكر قد إيه؟</span><div class="seg">${[['0','نسيت'],['1','بالعافية'],['2','فاكر كويس']].map(([v,l])=>`<button data-act="kb-rate" data-quiz="1" data-k="${esc(q.key)}" data-v="${v}">${l}</button>`).join('')}</div>`}`,
-     foot:'<button class="btn" data-act="quiz" data-key="">واحد تاني</button>'}})}
+      ${left?`<button class="link" data-act="qz-all" style="align-self:center">إظهار الكل</button>`:`<span class="lb">إلى أي حد تتذكّره؟</span><div class="seg">${[['0','نسيت'],['1','بالعافية'],['2','فاكر كويس']].map(([v,l])=>`<button data-act="kb-rate" data-quiz="1" data-k="${esc(q.key)}" data-v="${v}">${l}</button>`).join('')}</div>`}`,
+     foot:'<button class="btn" data-act="quiz" data-key="">آخر</button>'}})}
 
 function renderIlm(){const v=view.ilm||'kb',n=kbItems().length+db.notes.length;
-  return top(`${num(n)} حاجة اتعلمتها`,APP==='zad'?'المكتبة':'علمي',gearBtn)+`<div class="seg-tabs">${[['kb','أحاديث وآيات'],['notes','الفوايد']].map(([x,l])=>`<button data-act="ilm" data-v="${x}" aria-pressed="${v===x}">${l}</button>`).join('')}</div>`
-   +(v==='notes'?renderNotes():renderKB())}
+  return top(`${num(n)} عنصر`,APP==='zad'?'المكتبة':'علمي',gearBtn)+(APP==='zad'?renderKB():`<div class="seg-tabs">${[['kb','أحاديث وآيات'],['notes','الفوايد']].map(([x,l])=>`<button data-act="ilm" data-v="${x}" aria-pressed="${v===x}">${l}</button>`).join('')}</div>`+(v==='notes'?renderNotes():renderKB()))}
 /* ---------- عنصر واحد من بنك المعرفة ---------- */
 const KBT={hadith:'حديث',aya:'آية',qissa:'قصة',sum:'ملخص'},KBT_R={'حديث':'hadith','آية':'aya','قصة':'qissa','ملخص':'sum'},KBTITLE={'حديث':'الحديث','آية':'الآية','قصة':'القصة','ملخص':'الملخص'};
 const ZTYPES=()=>db.kbTypes&&db.kbTypes.length?db.kbTypes:['فائدة','حديث','آية','قصة','بيان','ملخص'];
@@ -654,87 +645,87 @@ function kbRef(r){if(r.n){const n=db.notes.find(x=>x.id===r.n);const o=n&&{get t
   return {o,save:()=>{e.a[r.f]=arr;save()},del:()=>{e.a[r.f]=arr.filter(x=>x.id!==r.e);save()}}}
 function tagPick(tags,act,newAct,inputId){const all=[...new Set([...(db.tags||[]),...(db.noteCfg.topics||[]),...tags])];
   return `<div class="tagbox">${all.length?`<div class="tagrow">${all.map(x=>`<button class="chip" data-act="${act}" data-v="${esc(x)}" aria-pressed="${tags.includes(x)}">${esc(x)}</button>`).join('')}</div>`:''}
-    <div class="row-in"><input class="inp" id="${inputId}" placeholder="تصنيف جديد، زي: الصبر"><button class="btn ghost sm" data-act="${newAct}">أضف</button></div></div>`}
+    <div class="row-in"><input class="inp" id="${inputId}" placeholder="تصنيف جديد، زي: الصبر"><button class="btn ghost sm" data-act="${newAct}">إضافة</button></div></div>`}
 function openKBItem(r){view.kbi=r;view.fix=null;view.kbiTag=false;view.kbn=null;openSheet(()=>{const R2=kbRef(r),o=R2.o;if(!o){closeSheet();return {head:'',body:''}}
   const x=kbItems().find(y=>r.n?y.nid===r.n:r.c?y.cid===r.c:r.s?y.sid===r.s:(y.k===r.k&&y.id===r.id&&y.f===r.f&&y.eid===r.e))||{},type=x.type||o.type,tags=o.tags||[],dk=r.n||r.c||r.s?o.k:r.k;
   return {head:`<span class="eyebrow">${esc(type)} · ${fmt(dk,{weekday:'long',day:'numeric',month:'long'})}</span><h2 class="title">${KBTITLE[type]||esc(type)}</h2>`,
-   body:`<div class="airow"><button class="tg add ${inHz(kbKey(x))?'on':''}" data-act="kbi-hz" data-v="${esc(kbKey(x))}">⭐ ${inHz(kbKey(x))?'في الحفظ ✓':'ضيفه للحفظ'}</button><button class="tg add ${o.pin===dayKey()?'on':''}" data-act="kbi-pin">📌 ${o.pin===dayKey()?'متفقين عليه النهارده ✓':'ثبّته لمراجعة النهارده'}</button></div><input class="inp ti" data-act="kbi-ti" value="${esc(tiOf(o))}" placeholder="العنوان: موضوعه في جملة تفكّرك بيه">${richBox('kbi-rich',o)}<div class="airow"><button class="tg add" data-act="fix-run" data-v="kbi">${ico('spark')}صحّح وكمّل</button><button class="tg add" data-act="rv-open" data-v="kbi">${ico('pen')}اطلب تعديل</button></div>${view.fix&&view.fix.where==='kbi'?'':rvRow('kbi')}${fixBox('kbi')}
+   body:`<div class="airow"><button class="tg add ${inHz(kbKey(x))?'on':''}" data-act="kbi-hz" data-v="${esc(kbKey(x))}">⭐ ${inHz(kbKey(x))?'في الحفظ':'أضف إلى الحفظ'}</button>${inHz(kbKey(x))||o.pin===dayKey()?`<button class="tg add ${o.pin===dayKey()?'on':''}" data-act="kbi-pin">📌 ${o.pin===dayKey()?'مقرّر اليوم':'اجعله مقرّر اليوم'}</button>`:''}</div><input class="inp ti" data-act="kbi-ti" value="${esc(tiOf(o))}" placeholder="العنوان: جملة تذكّرك بالموضوع">${richBox('kbi-rich',o)}<div class="airow"><button class="tg add ${view.rt?'on':''}" data-act="rt-tog">${ico('pen')}تنسيق</button><button class="tg add" data-act="fix-run" data-v="kbi">${ico('spark')}تدقيق وإكمال</button><button class="tg add" data-act="rv-open" data-v="kbi">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='kbi'?'':rvRow('kbi')}${fixBox('kbi')}
     <div class="fld"><span class="lb">التصنيفات</span><div class="tagrow">${tags.map(s=>`<span class="tg">${esc(s)}</span>`).join('')}<button class="tg add" data-act="kbi-tagbox">${ico('tag')}${tags.length?'تعديل':'تصنيف'}</button></div>${view.kbiTag?tagPick(tags,'kbi-tag','kbi-tagnew','kbiTag'):''}</div>
     ${(db.cols||[]).length?`<div class="fld"><span class="lb">المجموعات</span><div class="tagrow">${db.cols.map(c=>`<button class="chip" data-act="col-tog" data-c="${c.id}" data-key="${esc(kbKey(x))}" aria-pressed="${c.items.includes(kbKey(x))}">${esc(c.name)}</button>`).join('')}</div></div>`:''}
     <div class="fld"><div class="ch"><span class="lb">المراجعة</span><button class="link" data-act="quiz" data-key="${esc(kbKey(x))}">اختبر نفسك</button></div><span class="small muted">${x.k?kbNext(x):''}</span></div>
-    <div class="fld"><span class="lb">المصدر</span>${r.c?`<span>${esc(o.by||'')} · ${esc(o.src||'الحلقة')}</span>`:r.s||r.n?`${srcSel('kbi-src',o.src||'')}<span class="lb" style="margin-top:6px">مين قالها؟ (اختياري)</span><input class="inp" data-act="kbi-by" value="${esc(o.by||'')}" placeholder="الاسم">`:`<button class="link" data-act="kbi-day" style="align-self:flex-start">التعليم الانفرادي · ${fmt(dk,{weekday:'long',day:'numeric',month:'long'})} ←</button>`}</div>`,
-   foot:`<button class="btn danger icon" data-act="kbi-del" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تمام</button>`}})}
+    <div class="fld"><span class="lb">المصدر</span>${r.c?`<span>${esc(o.by||'')} · ${esc(o.src||'الحلقة')}</span>`:r.s||r.n?`${srcSel('kbi-src',o.src||'')}<span class="lb" style="margin-top:6px">القائل (اختياري)</span><input class="inp" data-act="kbi-by" value="${esc(o.by||'')}" placeholder="الاسم">`:`<button class="link" data-act="kbi-day" style="align-self:flex-start">التعليم الانفرادي · ${fmt(dk,{weekday:'long',day:'numeric',month:'long'})} ←</button>`}</div>`,
+   foot:`<button class="btn danger icon" data-act="kbi-del" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تم</button>`}})}
 /* ===== ملاحظات: write fragments, AI completes them, you approve ===== */
 const CCK='waqfa.capcur';let capCurV=(()=>{try{return localStorage.getItem(CCK)}catch(e){return null}})();
 const setCapCur=v=>{capCurV=v;try{v?localStorage.setItem(CCK,v):localStorage.removeItem(CCK)}catch(e){}};
 function capOf(){db.caps=db.caps||[];if(db.cap){const t=(db.cap.t||'').trim();if((t||db.cap.items)&&!(db.gone||{}).caplegacy&&!db.caps.some(x=>x.id==='caplegacy'||((x.t||'').trim()===t&&t))){db.cap.id='caplegacy';db.caps.push(db.cap);if(!db.caps.some(x=>x.id===capCurV))setCapCur('caplegacy')}db.cap=null}
   let c=db.caps.find(x=>x.id===capCurV);if(!c){db.caps=db.caps.filter(x=>(x.t||'').trim()||(x.items||[]).length);c={id:uid('cap'),t:'',src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():'',k:dayKey(),items:null};db.caps.unshift(c);setCapCur(c.id)}return c}
 const capList=c=>{const L=(db.caps||[]).filter(x=>x.id!==c.id&&(x.t||'').trim()&&!(x.added&&!(x.items||[]).length));if(!L.length)return '';
-  return `<div class="fld"><span class="lb">ملاحظات قبل كده</span><div class="list">${L.slice(0,15).map(x=>`<div class="row"><button class="t" data-act="cap-pick" data-v="${x.id}" style="text-align:start"><b>${esc(x.src||'ملاحظات')} · ${fmt(x.k,{weekday:'long',day:'numeric',month:'long'})}</b><span>${esc((x.t||'').trim().split('\n')[0].slice(0,60))}</span></button>${x.added?`<span class="badge done">اتضاف ${num(x.added)}</span>`:(x.items||[]).length?'<span class="badge part">جاهز للمراجعة</span>':''}${xbtn('cap-del',`data-v="${x.id}"`)}</div>`).join('')}</div></div>`};
+  return `<div class="fld"><span class="lb">دروس سابقة</span><div class="list">${L.slice(0,15).map(x=>`<div class="row"><button class="t" data-act="cap-pick" data-v="${x.id}" style="text-align:start"><b>${esc(x.src||'ملاحظات')} · ${fmt(x.k,{weekday:'long',day:'numeric',month:'long'})}</b><span>${esc((x.t||'').trim().split('\n')[0].slice(0,60))}</span></button>${x.added?`<span class="badge done">اتضاف ${num(x.added)}</span>`:(x.items||[]).length?'<span class="badge part">جاهز للمراجعة</span>':''}${xbtn('cap-del',`data-v="${x.id}"`)}</div>`).join('')}</div></div>`};
 const tgtCap=()=>({key:'cap',kind:'ملاحظات من بيان',put:txt=>{const c=capOf();c.t=(c.t||'').trim()?c.t.trim()+'\n'+txt:txt;save();return '#capText'}});
-const CONF={high:['done','متأكد'],medium:['part','غالبًا'],low:['miss','اتأكد منه']};
+const CONF={high:['done','موثوق'],medium:['part','غالبًا'],low:['miss','للتحقق']};
 function openCap(){view.kbn=null;view.nd=null;view.capEdit=false;openSheet(capR)}
 function capR(){const c=capOf(),sum=c.mode==='sum';
-  if(view.capBusy)return {head:`<span class="eyebrow">ملاحظات</span><h2 class="title">${sum?'بيلخّص':'بينظّم ويصحّح'}…</h2>`,body:`<p class="lead">${sum?'بيعمل ملخص مرتب للبيان':'بيرتّب كلامك كله في أقسام، ويصحّح الإملاء، ويكمّل الآيات والأحاديث جوّه، من غير ما يشيل حاجة'}، وبيطلّع كل حديث وآية وقصة لوحدها.</p><p class="small muted">ممكن ياخد دقيقة أو اتنين. تقدر تقفل، هيكمّل لوحده ويفتحلك النتيجة لما يخلص.</p>`,foot:'<button class="btn ghost" data-act="close-sheet">اقفل وهو يكمّل</button>'};
-  if(c.items&&c.items.length&&!view.capEdit)return {head:`<span class="eyebrow">راجع قبل ما تضيف</span><h2 class="title">لقيت ${num(c.items.length)}</h2>`,
-    body:`<p class="small muted">علّم على اللي متأكد منه. اللي مكتوب عليه "اتأكد منه" راجعه في كتاب الأول.</p>${itBusy.has(c.id)?'<p class="notice">بيطلّع كل حديث وآية وقصة لوحدها… تقدر تضيف البيان دلوقتي أو تستنى.</p>':c.items.every(x=>x.doc||x.sum)?'<button class="link" data-act="cap-items" style="align-self:flex-start">✦ طلّع الأحاديث والآيات لوحدها</button>':''}${c.items.map((x,i)=>{const cf=CONF[x.confidence]||CONF.low;return `<section class="capi ${x.on?'on':''}">
+  if(view.capBusy)return {head:`<span class="eyebrow">ملاحظات</span><h2 class="title">${sum?'بيلخّص':'بينظّم ويصحّح'}…</h2>`,body:`<p class="lead">${sum?'بيعمل ملخص مرتب للبيان':'يرتّب كلامك في أقسام، ويصحّح الإملاء، ويُكمل الآيات والأحاديث، دون حذف شيء'}، ويستخرج كل آية وحديث وقصة على حدة.</p><p class="small muted">قد يستغرق دقيقة أو اثنتين. يمكنك الإغلاق، وستظهر النتيجة عند اكتمالها.</p>`,foot:'<button class="btn ghost" data-act="close-sheet">إغلاق والمتابعة في الخلفية</button>'};
+  if(c.items&&c.items.length&&!view.capEdit)return {head:`<span class="eyebrow">راجع قبل الإضافة</span><h2 class="title">${num(c.items.length)} نتائج</h2>`,
+    body:`<p class="small muted">حدّد ما تثق بصحته. وما عليه علامة «للتحقق» راجعه في مصدر موثوق أولًا.</p>${itBusy.has(c.id)?'<p class="notice">جارٍ استخراج الآيات والأحاديث… يمكنك إضافة الدرس الآن أو الانتظار.</p>':c.items.every(x=>x.doc||x.sum)?'<button class="link" data-act="cap-items" style="align-self:flex-start">✦ استخراج الآيات والأحاديث فقط</button>':''}${c.items.map((x,i)=>{const cf=CONF[x.confidence]||CONF.low;return `<section class="capi ${x.on?'on':''}">
       <div class="ch"><button class="pk-ck" data-act="cap-on" data-i="${i}" aria-label="اختار">${x.on?ico('ok'):''}</button><span class="badge ${x.sum||x.doc?'ink':cf[0]}">${x.sum?'الملخص':x.doc?'البيان مرتّب':cf[1]}</span>
        <select class="inp sm" data-act="cap-type" data-i="${i}">${[...new Set([...ZTYPES(),x.type])].map(o=>`<option ${o===x.type?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
       <input class="inp ti" data-act="cap-ti" data-i="${i}" value="${esc(x.title||'')}" placeholder="العنوان"><textarea class="inp" data-act="cap-txt" data-i="${i}">${esc(x.text||'')}</textarea>
       ${x.source?`<span class="small">${esc(x.source)}</span>`:''}${x.note?`<span class="small" style="color:var(--alert)">${esc(x.note)}</span>`:''}
-      ${!x.doc&&!x.sum&&dupOf(x.text)?`<span class="small" style="color:var(--alert)">موجود قبل كده: «${esc(tiOf(dupOf(x.text))||'')}»</span>`:''}<span class="small muted">كتبت: ${esc(x.from||'')}</span><div class="airow"><button class="tg add" data-act="rv-open" data-v="cap:${i}">${ico('pen')}اطلب تعديل</button></div>${view.fix&&view.fix.where==='cap:'+i?'':rvRow('cap:'+i)}${fixBox('cap:'+i)}</section>`}).join('')}`,
-    foot:`<button class="btn ghost" data-act="cap-drop">الغِ</button><button class="btn ghost" data-act="cap-back">رجوع</button><button class="btn" data-act="cap-add">ضيف (${num(c.items.filter(x=>x.on).length)})</button>`};
-  return {head:'<span class="eyebrow">ملاحظات</span><h2 class="title">اكتب اللي تلحقه</h2>',
+      ${!x.doc&&!x.sum&&dupOf(x.text)?`<span class="small" style="color:var(--alert)">موجود قبل كده: «${esc(tiOf(dupOf(x.text))||'')}»</span>`:''}<span class="small muted">كتبت: ${esc(x.from||'')}</span><div class="airow"><button class="tg add" data-act="rv-open" data-v="cap:${i}">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='cap:'+i?'':rvRow('cap:'+i)}${fixBox('cap:'+i)}</section>`}).join('')}`,
+    foot:`<button class="btn ghost" data-act="cap-drop">تجاهل</button><button class="btn ghost" data-act="cap-back">رجوع</button><button class="btn" data-act="cap-add">ضيف (${num(c.items.filter(x=>x.on).length)})</button>`};
+  return {head:'<span class="eyebrow">ملاحظات</span><h2 class="title">دوّن ما تسمعه</h2>',
    body:`<div class="fld"><span class="lb">المصدر</span>${srcSel('cap-src',c.src)}</div>
-    <div class="seg"><button data-act="cap-mode" data-v="tidy" aria-pressed="${!sum}">نظّم وصحّح وكمّل</button><button data-act="cap-mode" data-v="sum" aria-pressed="${sum}">لخّص</button></div>
-    <p class="small muted">${sum?'هيطلّع ملخص مختصر للبيان، والنصوص لوحدها.':'كلامك كله يفضل زي ما هو، بس مترتّب ومتصحّح، والآيات والأحاديث كاملة.'}</p>
+    <div class="seg"><button data-act="cap-mode" data-v="tidy" aria-pressed="${!sum}">ترتيب كامل</button><button data-act="cap-mode" data-v="sum" aria-pressed="${sum}">تلخيص</button></div>
+    <p class="small muted">${sum?'يكتب ملخصًا موجزًا للدرس، ويستخرج النصوص على حدة.':'يبقى كلامك كما هو، مرتّبًا ومصحّحًا، مع إكمال الآيات والأحاديث.'}</p>
     <textarea class="inp" id="capText" data-act="cap-text" style="min-height:220px" placeholder="اكتب زي ما تحب، من غير ترتيب&#10;نقط البيان، أو أطراف أحاديث وآيات&#10;مثلًا: إنما الأعمال&#10;ومن يتق الله يجعل له">${esc(c.t||'')}</textarea>
-    <div class="kbt"><div class="airow"><button class="tg add" data-act="cap-ins">${ico('pen')}اطلب تعديل</button></div>${toolsHTML('cap','data-capm="1"')}</div>${view.capIns||c.ins?`<input class="inp" id="capIns" data-act="cap-ins-t" value="${esc(c.ins||'')}" placeholder="مثلًا: قسّمه حسب الصفات، أو خلّيه نقط قصيرة">`:''}
-    ${(c.items||[]).length?`<div class="ch"><button class="link" data-act="cap-res">← ارجع للنتيجة (${num(c.items.length)})</button><button class="link danger" data-act="cap-drop">الغِ النتيجة</button></div>`:''}${(c.t||'').trim()?'<button class="link" data-act="cap-new" style="align-self:flex-start">+ ملاحظات جديدة</button>':''}${capList(c)}`,
-   foot:`<button class="btn" data-act="cap-run">${ico('spark')} ${sum?'لخّص':'نظّم وصحّح'}</button>`}}
-async function capRun(){const c=capOf(),notes=(($('#capText')||{}).value||c.t||'').trim();c.t=notes;save();if(!notes){toast('اكتب حاجة الأول');return}
-  if(!auth){toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){toast('محتاج نت. اللي كتبته متحفظ، كمّله لما النت يرجع');return}
+    <div class="kbt"><div class="airow"><button class="tg add" data-act="cap-ins">${ico('pen')}تعديل بطلب</button></div>${toolsHTML('cap','data-capm="1"')}</div>${view.capIns||c.ins?`<input class="inp" id="capIns" data-act="cap-ins-t" value="${esc(c.ins||'')}" placeholder="مثال: قسّمه حسب الصفات، أو اجعله نقاطًا قصيرة">`:''}
+    ${(c.items||[]).length?`<div class="ch"><button class="link" data-act="cap-res">← ارجع للنتيجة (${num(c.items.length)})</button><button class="link danger" data-act="cap-drop">تجاهل النتيجة</button></div>`:''}${(c.t||'').trim()?'<button class="link" data-act="cap-new" style="align-self:flex-start">+ درس جديد</button>':''}${capList(c)}`,
+   foot:`<button class="btn" data-act="cap-run">${ico('spark')} ${sum?'لخّص':'ترتيب وتدقيق'}</button>`}}
+async function capRun(){const c=capOf(),notes=(($('#capText')||{}).value||c.t||'').trim();c.t=notes;save();if(!notes){toast('اكتب شيئًا أولًا');return}
+  if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال. ما كتبته محفوظ، وتستطيع المتابعة عند عودة الاتصال');return}
   view.capBusy=true;view.capEdit=false;paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),150000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'organize',notes,mode:c.mode==='sum'?'sum':'tidy',topics:TOPS(),ins:(c.ins||'').trim()})});
-    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'خدمة الذكاء المجانية زحمة دلوقتي. كلامك متحفظ، جرّب بعد شوية');
-    if(j.docFailed&&c.mode!=='sum')toast('الترتيب ما اشتغلش المرة دي، طلّعت النصوص بس. جرّب تاني بعد شوية');
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'خدمة الذكاء الاصطناعي مزدحمة حاليًا. ما كتبته محفوظ، حاول بعد قليل');
+    if(j.docFailed&&c.mode!=='sum')toast('تعذّر الترتيب هذه المرة، واستُخرجت النصوص فقط. حاول بعد قليل');
     const sm=j.summary&&j.summary.sections&&j.summary.sections.length?[{type:'ملخص',sum:j.summary,title:j.summary.title||'ملخص البيان',text:'',confidence:'high',on:true,from:'كل ملاحظاتك'}]:[];if(sm.length)sm[0].text=capSumText(sm[0]);
     if(j.doc&&j.doc.sections&&j.doc.sections.length){const dd={type:'بيان',doc:j.doc,title:j.doc.title||'البيان',confidence:'high',on:true,from:'كل ملاحظاتك'};dd.text=docText(dd);sm.unshift(dd)}
     const cc=(db.caps||[]).find(x=>x.id===c.id);if(cc&&cc!==c){Object.assign(c,{...cc,items:c.items});db.caps[db.caps.indexOf(cc)]=c}else if(!cc){db.caps=db.caps||[];db.caps.unshift(c)}
-    c.items=[...sm,...(j.items||[]).filter(x=>x&&x.text).map(x=>({...x,type:['حديث','آية','قصة','فائدة'].includes(x.type)?x.type:'فائدة',on:x.confidence!=='low'&&!dupOf(x.text)}))];save();if(!c.items.length)toast('مالقيتش حاجة واضحة');else if(j.itemsFailed)setTimeout(()=>capItems(c.id,notes),50)}
-  catch(e){toast(e.name==='AbortError'?'الخدمة بطيئة دلوقتي. جرّب كمان شوية':e.message)}finally{clearTimeout(tm);view.capBusy=false;
-    if(sheetEl&&sheetRender===capR)paintSheet();else if((c.items||[]).length){if(!sheetEl){setCapCur(c.id);openCap()}else toast('خلص ✓ افتح + ← ملاحظات')}}}
+    c.items=[...sm,...(j.items||[]).filter(x=>x&&x.text).map(x=>({...x,type:['حديث','آية','قصة','فائدة'].includes(x.type)?x.type:'فائدة',on:x.confidence!=='low'&&!dupOf(x.text)}))];save();if(!c.items.length)toast('لم يُعثر على نص واضح');else if(j.itemsFailed)setTimeout(()=>capItems(c.id,notes),50)}
+  catch(e){toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);view.capBusy=false;
+    if(sheetEl&&sheetRender===capR)paintSheet();else if((c.items||[]).length){if(!sheetEl){setCapCur(c.id);openCap()}else toast('اكتمل. افتح + ثم «تدوين درس»')}}}
 const itBusy=new Set();
 async function capItems(id,notes){const live=()=>(db.caps||[]).find(x=>x.id===id);let c=live();if(!c||itBusy.has(id))return;notes=notes||c.t;itBusy.add(id);bgPaint();
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',headers:{},body:JSON.stringify({task:'organize',part:'items',notes,topics:TOPS()})});const j=await r.json().catch(()=>({}));c=live();if(!c)return;
-    if(!r.ok||!j.items){toast('ما لحقش يطلّع النصوص. دوس "طلّع الأحاديث" تاني بعد شوية');return}
+    if(!r.ok||!j.items){toast('تعذّر استخراج النصوص. اضغط «استخراج» بعد قليل');return}
     const have=new Set((c.items||[]).map(x=>(x.text||'').slice(0,40)));const add=j.items.filter(x=>x&&x.text&&!have.has(x.text.slice(0,40))).map(x=>({...x,type:['حديث','آية','قصة'].includes(x.type)?x.type:'قصة',on:x.confidence!=='low'&&!dupOf(x.text)}));
-    c.items=[...(c.items||[]),...add];toast(add.length?`طلّع ${add.length} لوحدهم ✓`:'مالقيتش أحاديث أو آيات')}
-  catch(e){toast('ما لحقش يطلّع النصوص. جرّب تاني بعد شوية')}finally{itBusy.delete(id);const x=live();if(x)delete x.itBusy;save();bgPaint()}}
+    c.items=[...(c.items||[]),...add];toast(add.length?`استُخرج ${add.length} عنصر`:'لم يُعثر على آيات أو أحاديث')}
+  catch(e){toast('تعذّر استخراج النصوص. حاول بعد قليل')}finally{itBusy.delete(id);const x=live();if(x)delete x.itBusy;save();bgPaint()}}
 /* ✦ صحّح وكمّل: one item, checked and completed by AI */
 async function fixRun(where){const txt=where==='kbn'?(($('#kbnText')||{}).value||'').trim():((kbRef(view.kbi).o||{}).t||'').trim();
-  if(!txt){toast('اكتب حاجة الأول');return}if(!auth){toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){toast('محتاج نت');return}
+  if(!txt){toast('اكتب شيئًا أولًا');return}if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
   if(where==='kbn')view.kbn.t=txt;view.fix={where,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'complete',notes:txt,topics:TOPS()})});
-    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items||!j.items.length)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'مقدرش يتعرّف عليه. جرّب تاني');
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items||!j.items.length)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'تعذّر التعرّف عليه. حاول مرة أخرى');
     view.fix={where,res:j.items[0]}}
-  catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة دلوقتي':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
-const rvRow=w=>view.rvOpen!==w?'':`<div class="row-in"><input class="inp" id="rvIns" placeholder="قوله عايز إيه: قصّرها، طوّلها، نظّمها في نقط، غيّر العنوان…" enterkeyhint="send"><button class="btn sm" data-act="rv-send" data-v="${w}">ابعت</button></div>`;
+  catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
+const rvRow=w=>view.rvOpen!==w?'':`<div class="row-in"><input class="inp" id="rvIns" placeholder="اكتب طلبك: اختصر، وسّع، رتّب في نقاط، غيّر العنوان…" enterkeyhint="send"><button class="btn sm" data-act="rv-send" data-v="${w}">إرسال</button></div>`;
 function rvText(w){const F=view.fix;if(F&&F.where===w&&F.res)return {t:(F.res.text||'').trim(),ti:F.res.title||'',type:F.res.type||''};if(w==='kbn'){const s=view.kbn;return {t:(($('#kbnText')||{}).value||s.t||'').trim(),ti:(($('#kbnTi')||{}).value||s.ti||'').trim(),type:s.type}}if(w==='kbi'){const o=kbRef(view.kbi).o||{};return {t:(o.t||'').trim(),ti:tiOf(o),type:o.type||''}}const x=capOf().items[+w.slice(4)]||{};return {t:(x.text||'').trim(),ti:x.title||'',type:x.type||''}}
-async function rvRun(w){const ins=(($('#rvIns')||{}).value||'').trim();if(!ins){toast('اكتب عايز إيه الأول');return}const T=rvText(w);if(!T.t){toast('مفيش نص يتعدّل');return}if(!auth){toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){toast('محتاج نت');return}
+async function rvRun(w){const ins=(($('#rvIns')||{}).value||'').trim();if(!ins){toast('اكتب طلبك أولًا');return}const T=rvText(w);if(!T.t){toast('لا يوجد نص لتعديله');return}if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
   if(w==='kbn')view.kbn.t=T.t;view.rvOpen=null;view.fix={where:w,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
   try{const r=await afetch(SB+'/functions/v1/revise',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({text:T.t,title:T.ti,type:T.type,ins})});const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.items||!j.items[0]||!j.items[0].text)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'ما عرفش يعدّل المرة دي. جرّب تاني');view.fix={where:w,res:{...j.items[0],type:T.type,source:''},rv:1}}
-  catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة دلوقتي':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
-function fixBox(where){const F=view.fix;if(!F||F.where!==where)return '';if(F.busy)return '<p class="small muted">بيراجع ويكمّل…</p>';const x=F.res,cf=CONF[x.confidence]||CONF.low;
+    if(!r.ok||!j.items||!j.items[0]||!j.items[0].text)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'تعذّر التعديل هذه المرة. حاول مرة أخرى');view.fix={where:w,res:{...j.items[0],type:T.type,source:''},rv:1}}
+  catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
+function fixBox(where){const F=view.fix;if(!F||F.where!==where)return '';if(F.busy)return '<p class="small muted">جارٍ التدقيق والإكمال…</p>';const x=F.res,cf=CONF[x.confidence]||CONF.low;
   return `<section class="capi on"><div class="ch"><span class="badge ${cf[0]}">${cf[1]}</span><span class="small muted">${esc(x.type||'')}</span></div>${x.title?`<b>${esc(x.title)}</b>`:''}<p class="rv">${esc(x.text||'')}</p>
    ${x.source?`<span class="small">${esc(x.source)}</span>`:''}${x.note?`<span class="small" style="color:var(--alert)">${esc(x.note)}</span>`:''}
-   ${rvRow(where)}<div class="ch"><button class="link" data-act="fix-x">سيبه زي ما هو</button><span class="hd-act"><button class="link" data-act="rv-open" data-v="${where}">اطلب تعديل</button><button class="btn sm" data-act="fix-use">استخدم ده</button></span></div></section>`}
-function fixUse(){const F=view.fix,x=F&&F.res;if(!x)return;if(F.where.startsWith('cap:')){const it=capOf().items[+F.where.slice(4)];if(it){it.text=(x.text||'').trim();if(x.title)it.title=x.title;if(x.source&&!it.doc&&!it.sum)it.source=x.source;it.on=true;save()}view.fix=null;paintSheet();toast('اتعدّل ✓');return}const body=(x.text||'').trim(),src=x.source?`\n(${x.source})`:'';
+   ${rvRow(where)}<div class="ch"><button class="link" data-act="fix-x">تجاهل</button><span class="hd-act"><button class="link" data-act="rv-open" data-v="${where}">تعديل بطلب</button><button class="btn sm" data-act="fix-use">اعتماد</button></span></div></section>`}
+function fixUse(){const F=view.fix,x=F&&F.res;if(!x)return;if(F.where.startsWith('cap:')){const it=capOf().items[+F.where.slice(4)];if(it){it.text=(x.text||'').trim();if(x.title)it.title=x.title;if(x.source&&!it.doc&&!it.sum)it.source=x.source;it.on=true;save()}view.fix=null;paintSheet();toast('تم التعديل');return}const body=(x.text||'').trim(),src=x.source?`\n(${x.source})`:'';
   const h=esc(body).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:'');
   if(F.where==='kbn'){const s=view.kbn;s.t=body+src;s.h=h;if(x.title)s.ti=x.title;if(['حديث','آية','قصة','فائدة'].includes(x.type)&&['حديث','آية','قصة','فائدة'].includes(s.type)&&ZTYPES().includes(x.type))s.type=x.type;if(x.tags&&x.tags.length)s.tags=[...new Set([...(s.tags||[]),...keepTags(x.tags).slice(0,2)])];keepDraft()}
   else{const r=kbRef(view.kbi);if(r.o){r.o.t=body+src;r.o.h=h;if(x.title&&(!r.o.ti||F.rv))r.o.ti=x.title;r.save()}}
-  view.fix=null;paintSheet();toast('اتعدّل ✓')}
+  view.fix=null;paintSheet();toast('تم التعديل')}
 const docText=x=>x.doc.sections.map(s=>(s.heading||'')+'\n'+(s.lines||[]).join('\n')).join('\n\n');
 const docHTML=x=>x.doc.sections.map(s=>{let h=`<h3>${esc(s.heading||'')}</h3>`,ul=[];const fl=()=>{if(ul.length){h+='<ul>'+ul.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>';ul=[]}};
   (s.lines||[]).forEach(l=>{l=String(l).trim();if(!l)return;if(/^[•\-–]\s*/.test(l)){ul.push(l.replace(/^[•\-–]\s*/,''));return}fl();h+=/^[﴿«]/.test(l)?`<blockquote>${esc(l)}</blockquote>`:`<div>${esc(l)}</div>`});fl();return h}).join('');
@@ -743,8 +734,8 @@ const nzT=t=>String(t||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[
 const coreT=t=>{t=String(t||'');const m=t.match(/«([\s\S]*)»/)||t.match(/﴿([\s\S]*)﴾/);if(m)t=m[1];t=t.replace(/صلى الله عليه وسلم|رضي الله عنه(ما|ا)?|عليه السلام/g,'');return nzT(t).replace(/^(انما)/,'')};
 function simT(a,b){if(!a||!b)return 0;if(a===b)return 1;const [s,l]=a.length<=b.length?[a,b]:[b,a];if(s.length<16)return 0;if(l.includes(s))return 1;let n=0,h=0;for(let i=0;i+10<=s.length;i+=4){n++;if(l.includes(s.slice(i,i+10)))h++}return n?h/n:0}
 function dupOf(t,skip,extra,isDoc){const z=coreT(t);if(z.length<8)return null;for(const o of [...(db.kb||[]),...db.notes,...(extra||[])]){if(!o||o.id===skip||(['بيان','ملخص'].includes(o.type)||!!o.big)!==!!isDoc)continue;const y=coreT(o.t??o.text);if(!y)continue;if(y.slice(0,60)===z.slice(0,60)||simT(z,y)>=.6)return o}return null}
-function dupAsk(b,t,skip,isDoc){if(b.dataset.dup)return false;const o=dupOf(t,skip,null,isDoc);if(!o)return false;b.dataset.dup=1;toast(`دي موجودة قبل كده: «${tiOf(o)||(o.text||"").slice(0,40)}». لو عايز تضيفها برضه دوس حفظ تاني`);return true}
-function capAdd(){const c=capOf(),all=(c.items||[]).filter(x=>x.on);if(!all.length){toast('علّم على حاجة الأول');return}db.kb=db.kb||[];const k=dayKey();
+function dupAsk(b,t,skip,isDoc){if(b.dataset.dup)return false;const o=dupOf(t,skip,null,isDoc);if(!o)return false;b.dataset.dup=1;toast(`موجود مسبقًا: «${tiOf(o)||(o.text||"").slice(0,40)}». اضغط «حفظ» مرة أخرى للإضافة على أي حال`);return true}
+function capAdd(){const c=capOf(),all=(c.items||[]).filter(x=>x.on);if(!all.length){toast('اختر عنصرًا واحدًا على الأقل');return}db.kb=db.kb||[];const k=dayKey();
   const took=[],sel=all.filter(x=>{if(x.doc||x.sum){if(dupOf(x.text,null,took,1))return false;took.push({t:x.text,big:1});return true}if(!(x.text||'').trim()||dupOf(x.text,null,took))return false;took.push({t:x.text});return true}),dup=all.length-sel.length;
   sel.forEach(x=>{if(x.type&&db.kbTypes&&db.kbTypes.length&&!db.kbTypes.includes(x.type))db.kbTypes.push(x.type);
     if(x.doc&&x.text===docText(x)){db.kb.push({id:uid('kb'),k,type:x.type||'بيان',ti:x.title,t:x.text,h:docHTML(x),tags:[],src:c.src||''});return}
@@ -752,19 +743,19 @@ function capAdd(){const c=capOf(),all=(c.items||[]).filter(x=>x.on);if(!all.leng
     if(x.type==='فائدة'){db.notes.push({id:uid('n'),k,mosque:curMosque(),text:(x.text||'').trim(),ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),src:c.src||'',topics:keepTags(x.tags).slice(0,3)});return}
     const tx=(x.text||'').trim()+(x.source?`\n(${x.source})`:'');db.kb.push({id:uid('kb'),k,type:x.type,ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),t:tx,
     h:esc((x.text||'').trim()).replace(/\n/g,'<br>')+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:keepTags(x.tags).slice(0,3),src:c.src||''})});
-  c.items=null;c.added=(c.added||0)+sel.length;setCapCur(null);db.caps=(db.caps||[]).slice(0,30);save();closeSheet();toast(sel.length?`اتضاف ${num(sel.length)} لعلمي ✓${dup?` · ${num(dup)} كانوا موجودين قبل كده`:''}`:'كله موجود قبل كده، مافيش حاجة اتكررت')}
+  c.items=null;c.added=(c.added||0)+sel.length;setCapCur(null);db.caps=(db.caps||[]).slice(0,30);save();closeSheet();toast(sel.length?`أُضيف ${num(sel.length)} إلى المكتبة${dup?` · ${num(dup)} موجود مسبقًا`:''}`:'كل العناصر موجودة مسبقًا، ولم يُكرَّر شيء')}
 const typeCount=t=>t==='فائدة'?db.notes.length:(db.kb||[]).filter(x=>x.type===t).length;
 function openTypeMgr(){openSheet(()=>({head:'<span class="eyebrow">زاد</span><h2 class="title">الأنواع</h2>',
-  body:`<p class="small muted">النوع اللي فيه حاجات مش بيتمسح، غيّر اسمه أو انقل حاجاته الأول.</p><div class="list">${ZTYPES().map(t=>`<div class="row"><span class="t"><b>${esc(t)}</b><span>${typeCount(t)?num(typeCount(t)):'فاضي'}</span></span>${t==='فائدة'?'':`<button class="link" data-act="ty-ren" data-v="${esc(t)}">اسم</button><button class="link" data-act="ty-del" data-v="${esc(t)}" style="color:var(--alert)">امسح</button>`}</div>`).join('')}</div>
+  body:`<p class="small muted">لا يُحذف نوع يحتوي على عناصر؛ انقلها أو غيّر اسمه أولًا.</p><div class="list">${ZTYPES().map(t=>`<div class="row"><span class="t"><b>${esc(t)}</b><span>${typeCount(t)?num(typeCount(t)):'فاضي'}</span></span>${t==='فائدة'?'':`<button class="link" data-act="ty-ren" data-v="${esc(t)}">اسم</button><button class="link" data-act="ty-del" data-v="${esc(t)}" style="color:var(--alert)">حذف</button>`}</div>`).join('')}</div>
   <div class="row-in"><input class="inp" id="tyNew" placeholder="نوع جديد، مثلًا: معجزات"><button class="btn ghost sm icon" data-act="ty-add" aria-label="أضف">${ico('plus')}</button></div>`,
-  foot:'<button class="btn" data-act="ty-done">تمام</button>'}))}
+  foot:'<button class="btn" data-act="ty-done">تم</button>'}))}
 function openKBNew(type,text,prev){view.kbi=null;view.fix=null;view.nd=null;view.kbn=prev?{...prev,type}:{type,t:text||'',tags:[],src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():''};view.kbiTag=false;keepDraft();
-  openSheet(()=>{const s=view.kbn;if(!s)return {head:'',body:''};return {head:`<span class="eyebrow">إضافة لعلمي</span><h2 class="title">${{'حديث':'حديث جديد','آية':'آية جديدة','قصة':'قصة جديدة','ملخص':'ملخص درس أو كتاب'}[s.type]||(s.type+' جديد')}</h2>`,
-   body:`<button class="capbtn" data-act="cap-open">${ico('pen')}<span><b>ملاحظات</b><small>من بيان أو تعليم أو مذاكرة: اكتب بعشوائية، وهو يرتّبها ويطلّع الأحاديث والآيات</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>${addSeg('kbn-mode',KBT_R[s.type])}<div class="airow"><button class="tg add ${s.hz?'on':''}" data-act="kbn-hz">⭐ ${s.hz?'هيتضاف للحفظ ✓':'ضيفه للحفظ كمان'}</button></div><input class="inp ti" id="kbnTi" data-act="kbn-ti" value="${esc(s.ti||'')}" placeholder="العنوان: موضوعه في جملة تفكّرك بيه"><textarea class="inp" id="kbnText" data-act="kbn-text" placeholder="${{'حديث':'نص الحديث، وراويه لو تعرفه','آية':'الآية، واسم السورة ورقمها','قصة':'القصة باختصار، ومن أي كتاب','ملخص':'اسم الدرس أو الكتاب، وأهم النقاط'}[s.type]||''}" style="min-height:140px">${esc(s.t)}</textarea>
-    <div class="kbt"><div class="airow"><button class="tg add" data-act="fix-run" data-v="kbn">${ico('spark')}صحّح وكمّل</button><button class="tg add" data-act="rv-open" data-v="kbn">${ico('pen')}اطلب تعديل</button></div>${toolsHTML('kbn','data-kbn="1"')}</div>${view.fix&&view.fix.where==='kbn'?'':rvRow('kbn')}${fixBox('kbn')}
+  openSheet(()=>{const s=view.kbn;if(!s)return {head:'',body:''};return {head:`<span class="eyebrow">إضافة إلى المكتبة</span><h2 class="title">${{'حديث':'حديث جديد','آية':'آية جديدة','قصة':'قصة جديدة','ملخص':'ملخص درس أو كتاب'}[s.type]||(s.type+' جديد')}</h2>`,
+   body:`<button class="caprow" data-act="cap-open">${ico('pen')}<span><b>تدوين درس</b><small>اكتب ما تسمعه كما هو، ويُرتَّب وتُستخرج منه الآيات والأحاديث</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>${addSeg('kbn-mode',KBT_R[s.type])}<div class="airow"><button class="tg add ${s.hz?'on':''}" data-act="kbn-hz">⭐ ${s.hz?'سيُضاف إلى الحفظ':'أضف إلى الحفظ أيضًا'}</button></div><input class="inp ti" id="kbnTi" data-act="kbn-ti" value="${esc(s.ti||'')}" placeholder="العنوان: جملة تذكّرك بالموضوع"><textarea class="inp" id="kbnText" data-act="kbn-text" placeholder="${{'حديث':'نص الحديث، وراويه إن عرفته','آية':'الآية، واسم السورة ورقمها','قصة':'القصة باختصار، ومن أي كتاب','ملخص':'اسم الدرس أو الكتاب، وأهم النقاط'}[s.type]||''}" style="min-height:140px">${esc(s.t)}</textarea>
+    <div class="kbt"><div class="airow"><button class="tg add" data-act="fix-run" data-v="kbn">${ico('spark')}تدقيق وإكمال</button><button class="tg add" data-act="rv-open" data-v="kbn">${ico('pen')}تعديل بطلب</button></div>${toolsHTML('kbn','data-kbn="1"')}</div>${view.fix&&view.fix.where==='kbn'?'':rvRow('kbn')}${fixBox('kbn')}
     <div class="fld"><span class="lb">التصنيفات</span><div class="tagrow">${(s.tags||[]).map(x=>`<span class="tg">${esc(x)}</span>`).join('')}<button class="tg add" data-act="kbi-tagbox">${ico('tag')}${(s.tags||[]).length?'تعديل':'تصنيف'}</button></div>${view.kbiTag?tagPick(s.tags||[],'kbi-tag','kbi-tagnew','kbiTag'):''}</div>
-    <div class="fld"><span class="lb">سمعته فين؟ (اختياري)</span>${srcSel('kbn-srcsel',s.src)}</div><div class="fld"><span class="lb">مين قالها؟ (اختياري)</span><input class="inp" data-act="kbn-by" value="${esc(s.by||'')}" placeholder="الاسم"></div>`,
-   foot:'<button class="btn" data-act="kbn-save">احفظ</button>'}});
+    <div class="fld"><span class="lb">المصدر (اختياري)</span>${srcSel('kbn-srcsel',s.src)}</div><div class="fld"><span class="lb">القائل (اختياري)</span><input class="inp" data-act="kbn-by" value="${esc(s.by||'')}" placeholder="الاسم"></div>`,
+   foot:'<button class="btn" data-act="kbn-save">حفظ</button>'}});
   setTimeout(()=>{const el=$('#kbnText');el&&!el.value&&el.focus()},350)}
 function renderNotes(){const v=view.nview||'days';
   return `
@@ -773,7 +764,7 @@ function renderNotes(){const v=view.nview||'days';
    <div class="seg-tabs">${[['days','بالأيام'],['topic','بالموضوع'],['src','بالمصدر'],['star','المميّزة']].map(([x,l])=>`<button data-act="nview" data-v="${x}" aria-pressed="${v===x}">${l}</button>`).join('')}</div>
    <div id="nlist">${notesList()}</div>`}
 function notesList(){const q=view.nq.trim(),v=view.nview||'days',L=db.notes.filter(n=>!q||n.text.includes(q)||(n.by||'').includes(q)||noteMeta(n).some(x=>x.includes(q))).slice().reverse();
-  if(!L.length)return `<p class="empty">${q?'مفيش نتايج.':'لسه مفيش فوايد. اضغط "فائدة جديدة"، أو + من تحت من أي شاشة.'}</p>`;
+  if(!L.length)return `<p class="empty">${q?'لا توجد نتائج.':'لسه مفيش فوايد. اضغط "فائدة جديدة"، أو + من تحت من أي شاشة.'}</p>`;
   const G=new Map(),add=(key,n)=>{if(!G.has(key))G.set(key,[]);G.get(key).push(n)};
   if(v==='days')L.forEach(n=>add(n.k||'',n));
   if(v==='topic')L.forEach(n=>((n.topics||[]).length?n.topics:['من غير موضوع']).forEach(x=>add(x,n)));
@@ -801,29 +792,29 @@ function openNote(id,quick){const n=id&&db.notes.find(x=>x.id===id);
   let dr=!n&&draftNote();if(dr&&dr.kind==='kbn'){if(APP==='zad')return openKBNew(dr.v.type,dr.v.t,dr.v);dr=null}
   view.nd=n?{id,text:n.text,h:n.h||'',src:n.src||'',topics:[...(n.topics||[])],by:n.by||'',star:!!n.star,mode:'note'}:dr?{...dr.v,quick:!!quick,restored:true}:{text:'',src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():'',topics:[],by:'',star:false,mode:'note',quick:!!quick};if(APP!=='zad'&&!n)view.nd.mode='plan';view.ndTop=false;
   openSheet(()=>{const s=view.nd,cfg=db.noteCfg,chips=(arr,act,on)=>`<div class="chips">${arr.map(o=>`<button class="chip" data-act="${act}" data-v="${esc(o)}" aria-pressed="${on(o)}">${esc(o)}</button>`).join('')}</div>`;
-    return {head:`<span class="eyebrow">${n?fmt(n.k,{weekday:'long',day:'numeric',month:'long'})+(n.mosque?' · '+esc(n.mosque):''):'إضافة'}</span><h2 class="title">${n?'الفائدة':s.mode==='plan'?'خطوة في خطة النهارده':'فائدة جديدة'}</h2>`,
+    return {head:`<span class="eyebrow">${n?fmt(n.k,{weekday:'long',day:'numeric',month:'long'})+(n.mosque?' · '+esc(n.mosque):''):'إضافة'}</span><h2 class="title">${n?'الفائدة':s.mode==='plan'?'خطوة في خطة اليوم':'فائدة جديدة'}</h2>`,
      body:(s.quick?`${addSeg('nd-mode',s.mode)}`:'')
-      +(s.id||APP!=='zad'?'':`<button class="capbtn" data-act="cap-open">${ico('pen')}<span><b>ملاحظات</b><small>من بيان أو تعليم أو مذاكرة: اكتب بعشوائية، وهو يرتّبها ويطلّع الأحاديث والآيات</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>`)+(s.restored?`<div class="ch small"><span class="muted">رجّعنالك اللي كنت كاتبه</span><button class="link" data-act="nd-clear">جديد</button></div>`:'')+(s.id?richBox('nd-rich',{t:s.text,h:s.h}):`<textarea class="inp" data-act="nd-text" id="ndText" placeholder="${s.mode==='plan'?'الخطوة':'الفائدة أو الرسالة اللي جاتلك'}" style="min-height:130px">${esc(s.text)}</textarea>`)
+      +(s.id||APP!=='zad'?'':`<button class="caprow" data-act="cap-open">${ico('pen')}<span><b>تدوين درس</b><small>اكتب ما تسمعه كما هو، ويُرتَّب وتُستخرج منه الآيات والأحاديث</small></span>${(db.caps||[]).some(x=>x.id===capCurV&&(x.t||'').trim())?'<span class="badge part">مسودة</span>':''}</button>`)+(s.restored?`<div class="ch small"><span class="muted">استعدنا ما كنت تكتبه</span><button class="link" data-act="nd-clear">جديد</button></div>`:'')+(s.id?richBox('nd-rich',{t:s.text,h:s.h}):`<textarea class="inp" data-act="nd-text" id="ndText" placeholder="${s.mode==='plan'?'الخطوة':'الفائدة أو الرسالة اللي جاتلك'}" style="min-height:130px">${esc(s.text)}</textarea>`)
       +(s.mode==='note'?`<div class="fld"><span class="lb">المصدر</span>${srcSel('nd-srcsel',s.src)}</div>
        <div class="fld"><span class="lb">الموضوع</span><div class="tagrow">${s.topics.map(o=>`<span class="tg">${esc(o)}</span>`).join('')}<button class="tg add" data-act="nd-topbox">${ico('tag')}${s.topics.length?'تعديل':'اختار موضوع'}</button></div>${view.ndTop?`<div class="tagbox">${chips(cfg.topics,'nd-top',o=>s.topics.includes(o))}</div>`:''}</div>
-       <div class="fld"><span class="lb">مين قالها؟ (اختياري)</span><input class="inp" data-act="nd-by" value="${esc(s.by)}" placeholder="الاسم"></div>
+       <div class="fld"><span class="lb">القائل (اختياري)</span><input class="inp" data-act="nd-by" value="${esc(s.by)}" placeholder="الاسم"></div>
        <button class="chip" data-act="nd-star" aria-pressed="${s.star}" style="align-self:flex-start">${s.star?'★ مميّزة':'☆ ميّزها'}</button>
        <button class="link" data-act="ncfg" style="align-self:flex-start">+ مصدر أو موضوع</button>
-       ${n?'<button class="btn ghost" data-act="nd-plan">+ خطة بكرة</button>':''}`:''),
-     foot:n?'<button class="btn danger icon" data-act="nd-del" aria-label="امسح">'+ico('trash')+'</button><button class="btn" data-act="nd-save">تمام</button>':'<button class="btn" data-act="nd-save">احفظ</button>'}});
+       ${n?'<button class="btn ghost" data-act="nd-plan">+ خطة الغد</button>':''}`:''),
+     foot:n?'<button class="btn danger icon" data-act="nd-del" aria-label="امسح">'+ico('trash')+'</button><button class="btn" data-act="nd-save">تم</button>':'<button class="btn" data-act="nd-save">حفظ</button>'}});
   if(!n)setTimeout(()=>{const x=$('#ndText');x&&x.focus()},350)}
 function openTagMgr(){view.tagEdit='';openSheet(()=>{const T=allTags();
   return {head:'<span class="eyebrow">علمي</span><h2 class="title">المواضيع والتصنيفات</h2>',
    body:`<p class="small muted">اسم موجود = دمج.</p>
-    <div class="list">${T.map(o=>view.tagEdit===o.s?`<div class="tagbox"><input class="inp" id="tagRen" value="${esc(o.s)}"><div class="row-in"><button class="btn sm" data-act="tag-ren" data-v="${esc(o.s)}">احفظ</button><button class="btn ghost sm" data-act="tag-edit" data-v="">إلغاء</button><button class="btn danger sm" data-act="tag-del" data-v="${esc(o.s)}">امسح</button></div></div>`
+    <div class="list">${T.map(o=>view.tagEdit===o.s?`<div class="tagbox"><input class="inp" id="tagRen" value="${esc(o.s)}"><div class="row-in"><button class="btn sm" data-act="tag-ren" data-v="${esc(o.s)}">حفظ</button><button class="btn ghost sm" data-act="tag-edit" data-v="">إلغاء</button><button class="btn danger sm" data-act="tag-del" data-v="${esc(o.s)}">حذف</button></div></div>`
       :`<button class="row" data-act="tag-edit" data-v="${esc(o.s)}"><span class="t"><b>${esc(o.s)}</b><span>${o.notes?`${num(o.notes)} فائدة`:''}${o.notes&&o.kb?' · ':''}${o.kb?`${num(o.kb)} من الأحاديث والآيات`:''}${!o.notes&&!o.kb?'فاضي':''}</span></span><span class="small muted">تعديل</span></button>`).join('')}</div>
-    <div class="row-in"><input class="inp" id="tagAdd" placeholder="موضوع جديد"><button class="btn ghost sm" data-act="tag-add">أضف</button></div>`,
-   foot:'<button class="btn" data-act="close-sheet">تمام</button>'}})}
-function openNoteCfg(){const back=view.nd&&sheetEl&&!view.cfgRet?view.nd:null;openSheet(()=>{const sec=(key,l)=>`<div class="fld"><span class="lb">${l}</span><div class="chips">${db.noteCfg[key].map((o,i)=>`<span class="tag">${esc(o)}${xbtn('cfg-del',`data-v="${key}" data-i="${i}"`)}</span>`).join('')}</div><div class="row-in"><input class="inp" id="cfg-${key}" placeholder="أضف"><button class="btn ghost sm" data-act="cfg-add" data-v="${key}">أضف</button></div></div>`;
-  return {head:'<span class="eyebrow">طلعت بإيه</span><h2 class="title">المصادر والمواضيع</h2>',body:sec('srcs','المصادر')+sec('topics','المواضيع')+(back?'':'<button class="btn ghost" data-act="tagmgr">دمج وتسمية</button>'),foot:`<button class="btn" data-act="${back||view.cfgRet?'cfg-back':'close-sheet'}">تمام</button>`}})}
+    <div class="row-in"><input class="inp" id="tagAdd" placeholder="موضوع جديد"><button class="btn ghost sm" data-act="tag-add">إضافة</button></div>`,
+   foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
+function openNoteCfg(){const back=view.nd&&sheetEl&&!view.cfgRet?view.nd:null;openSheet(()=>{const sec=(key,l)=>`<div class="fld"><span class="lb">${l}</span><div class="chips">${db.noteCfg[key].map((o,i)=>`<span class="tag">${esc(o)}${xbtn('cfg-del',`data-v="${key}" data-i="${i}"`)}</span>`).join('')}</div><div class="row-in"><input class="inp" id="cfg-${key}" placeholder="أضف"><button class="btn ghost sm" data-act="cfg-add" data-v="${key}">إضافة</button></div></div>`;
+  return {head:'<span class="eyebrow">طلعت بإيه</span><h2 class="title">المصادر والمواضيع</h2>',body:sec('srcs','المصادر')+sec('topics','المواضيع')+(back?'':'<button class="btn ghost" data-act="tagmgr">دمج وتسمية</button>'),foot:`<button class="btn" data-act="${back||view.cfgRet?'cfg-back':'close-sheet'}">تم</button>`}})}
 function fawaidCard(k){const pool=db.notes.filter(n=>n.k!==dayKey());if(!pool.length)return '';let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;
   const st=pool.filter(n=>n.star),P=st.length&&!((view.fseed||0)%2)?st:pool,n=P[(h+(view.fseed||0))%P.length];
-  return `<section class="card fcard rise"><div class="ch"><span class="eyebrow">فائدة من اللي فات</span><button class="link" data-act="fseed">غيّرها</button></div><p class="ftext">${esc(n.text)}</p><span class="small muted">${noteMeta(n).map(esc).join(' · ')}${n.k?' · '+fmt(n.k,{day:'numeric',month:'long'}):''}</span></section>`}
+  return `<section class="card fcard rise"><div class="ch"><span class="eyebrow">فائدة من اللي فات</span><button class="link" data-act="fseed">تغيير</button></div><p class="ftext">${esc(n.text)}</p><span class="small muted">${noteMeta(n).map(esc).join(' · ')}${n.k?' · '+fmt(n.k,{day:'numeric',month:'long'}):''}</span></section>`}
 
 /* ---------- schedule (جدول اليوم) ---------- */
 const an=a=>(ANCH.find(x=>x[0]===a)||['',''])[1];
@@ -841,7 +832,7 @@ function renderSched(){const k=keyOf(new Date()),s=schedNow(),L=schedList(k);
   let h=backTop('جدول اليوم','برنامج الخروج')+`<section class="card"><div class="fld"><span class="lb">يظهر فوق في يومك</span><div class="seg">${[['1','يظهر'],['0','مخفي']].map(([v,l])=>`<button data-act="sc-on" data-v="${v}" aria-pressed="${db.sched.on===(v==='1')}">${l}</button>`).join('')}</div></div>
    <p class="lead">اضغط أي عمل تعدّله.</p></section>`;
   h+=`<div class="list">${L.map(it=>`<button class="row ${s&&s.cur&&s.cur.i===it.i?'cur':''}" data-act="sc-open" data-i="${it.i}"><span class="tmc"><b>${hm(it.start)}</b>${it.dur?`<span>${hm(it.start+it.dur)}</span>`:''}</span><span class="t"><b>${esc(it.name)}</b><span>${anchorText(it)}${it.link&&byId(it.link)?' · مربوط بـ'+esc(byId(it.link).name):''}</span></span>${s&&s.cur&&s.cur.i===it.i?'<span class="badge done">دلوقتي</span>':''}</button>`).join('')}</div>
-   <div class="row-in"><button class="btn" data-act="sc-add">+ أضف عمل</button><button class="btn ghost" data-act="sc-reset">${view.scReset?'متأكد؟':'رجّع الأصلي'}</button></div>`;return h}
+   <div class="row-in"><button class="btn" data-act="sc-add">+ إضافة عمل</button><button class="btn ghost" data-act="sc-reset">${view.scReset?'متأكد؟':'رجّع الأصلي'}</button></div>`;return h}
 function openSchedItem(i){openSheet(()=>{const it=db.sched.items[i];if(!it){closeSheet();return {head:'',body:''}}const P=timesFor(keyOf(new Date())),st=schedStart(it,P),lk=it.link&&byId(it.link);
   return {head:`<span class="eyebrow">جدول اليوم · النهارده ${hm(st)}</span><h2 class="title">${esc(it.name)}</h2>`,
    body:`<div class="fld"><span class="lb">الاسم</span><input class="inp" data-act="sc-name" data-i="${i}" value="${esc(it.name)}"></div>
@@ -851,13 +842,13 @@ function openSchedItem(i){openSheet(()=>{const it=db.sched.items[i];if(!it){clos
     <div class="fld"><span class="lb">المدة بالدقايق</span><input class="inp" type="number" inputmode="numeric" data-act="sc-dur" data-i="${i}" value="${it.dur||''}" placeholder="لحد العمل اللي بعده"></div>
     <div class="fld"><span class="lb">مربوط بعمل في يومك</span><select class="inp" data-act="sc-link" data-i="${i}"><option value="">مفيش</option>${db.deeds.map(d=>`<option value="${d.id}"${it.link===d.id?' selected':''}>${esc(d.name)}</option>`).join('')}</select><span class="small muted">تسجّله من الجدول على طول.</span></div>
     ${lk?`<button class="btn ghost" data-act="sc-deed" data-v="${it.link}">سجّل ${esc(lk.name)}</button>`:''}`,
-   foot:`<button class="btn danger icon" data-act="sc-del" data-i="${i}" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تمام</button>`}})}
+   foot:`<button class="btn danger icon" data-act="sc-del" data-i="${i}" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تم</button>`}})}
 
 /* ---------- cloud sync (Supabase) ---------- */
 let auth=null;try{auth=JSON.parse(localStorage.getItem(AK)||'null')}catch(e){}
 const sync={state:'idle',msg:'',busy:false};
 const saveAuth=()=>{try{auth?localStorage.setItem(AK,JSON.stringify(auth)):localStorage.removeItem(AK)}catch(e){}};
-const errAr=m=>/Invalid login/i.test(m)?'الإيميل أو الباسورد غلط.':/not confirmed/i.test(m)?'لسه ما أكّدتش الإيميل. افتح الإيميل اللي وصلك واضغط على اللينك، وبعدين ارجع اضغط دخول.':/already registered|duplicate key|users_email/i.test(m)?'الإيميل ده عنده حساب. اضغط "دخول".':/rate limit|too many/i.test(m)?'محاولات كتير. استنى شوية وجرّب تاني.':/password/i.test(m)?'الباسورد لازم ٦ حروف على الأقل.':/fetch|network/i.test(m)?'مفيش نت دلوقتي.':'حصلت مشكلة: '+m;
+const errAr=m=>/Invalid login/i.test(m)?'الإيميل أو الباسورد غلط.':/not confirmed/i.test(m)?'لم يُؤكَّد البريد بعد. افتح الرسالة واضغط الرابط، ثم عُد واضغط «دخول».':/already registered|duplicate key|users_email/i.test(m)?'هذا البريد مسجّل بالفعل. اضغط "دخول".':/rate limit|too many/i.test(m)?'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.':/password/i.test(m)?'الباسورد لازم ٦ حروف على الأقل.':/fetch|network/i.test(m)?'لا يوجد اتصال بالإنترنت.':'حصلت مشكلة: '+m;
 async function sbAuth(path,body){const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.error_description||j.message||('HTTP '+r.status)),{status:r.status});return j}
 function setSession(j){auth={at:j.access_token,rt:j.refresh_token,exp:Date.now()+((j.expires_in||3600)-60)*1000,email:(j.user&&j.user.email)||(auth&&auth.email),uid:(j.user&&j.user.id)||(auth&&auth.uid)};saveAuth()}
 const storedAuth=()=>{try{return JSON.parse(localStorage.getItem(AK)||'null')}catch(e){return null}};
@@ -873,7 +864,7 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
   for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){if(!la[id]||JSON.stringify(lb[id]).length>JSON.stringify(la[id]).length)la[id]=lb[id]}}
   normNotes(m);return m}
-const cloudState=()=>!auth?['miss','مش محفوظ أونلاين']:sync.busy?['','بيحفظ…']:!navigator.onLine?['part','من غير نت']:sync.state==='error'?['miss','مشكلة في الحفظ']:db.meta.dirty?['part','لسه ما اتحفظش']:['done','✓ محفوظ'];
+const cloudState=()=>!auth?['miss','غير متزامن']:sync.busy?['','بيحفظ…']:!navigator.onLine?['part','من غير نت']:sync.state==='error'?['miss','مشكلة في الحفظ']:db.meta.dirty?['part','لم يُحفظ بعد']:['done','✓ محفوظ'];
 const cloudChip=()=>{const [c,l]=cloudState();return `<span class="badge ${c}" data-cloud>${l}</span>`};
 function paintCloud(){document.querySelectorAll('[data-cloud]').forEach(el=>el.outerHTML=cloudChip())}
 function timeAgo(iso){const m=Math.round((Date.now()-Date.parse(iso))/60000);return m<1?'من شوية':m<60?`من ${num(m)} دقيقة`:m<1440?`من ${num(Math.round(m/60))} ساعة`:fmt(keyOf(new Date(iso)),{day:'numeric',month:'long'})}
@@ -919,26 +910,26 @@ async function circleSync(){if(!auth||!db.circle||cBusy||!navigator.onLine)retur
 async function circleCall(fn,arg){const r=await afetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{},body:JSON.stringify(arg)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'HTTP '+r.status);return j}
 async function circleMembers(){if(!db.circle||!auth)return;try{view.cmem=await rest(`circle_members?circle_id=eq.${db.circle.id}&select=email,user_id,joined_at&order=joined_at`);if(view.sub==='settings')render()}catch(e){}}
 function circleCard(){if(!auth)return `<section class="card"><h2>الحلقة</h2><p class="small muted">سجّل دخول الأول، وبعدين تقدر تذاكر مع صاحبك.</p></section>`;
-  const C=db.circle;if(!C)return `<section class="card"><h2>الحلقة</h2><p class="small muted">كل حاجة أي حد يضيفها بتظهر عند الكل، والمراجعة فردية.</p>
-   <div class="row-in"><input class="inp" id="cName" placeholder="اسم الحلقة"><button class="btn sm" data-act="c-new">اعمل حلقة</button></div>
-   <div class="row-in"><input class="inp" id="cCode" placeholder="كود من صاحبك" style="text-transform:uppercase" dir="ltr"><button class="btn ghost sm" data-act="c-join">ادخل</button></div></section>`;
+  const C=db.circle;if(!C)return `<section class="card"><h2>الحلقة</h2><p class="small muted">ما يضيفه أي عضو يظهر للجميع، والمراجعة لكلٍّ على حدة.</p>
+   <div class="row-in"><input class="inp" id="cName" placeholder="اسم الحلقة"><button class="btn sm" data-act="c-new">إنشاء رفقة</button></div>
+   <div class="row-in"><input class="inp" id="cCode" placeholder="كود من صاحبك" style="text-transform:uppercase" dir="ltr"><button class="btn ghost sm" data-act="c-join">دخول</button></div></section>`;
   if(!view.cmem)circleMembers();
   return `<section class="card"><div class="ch"><h2>${esc(C.name)}</h2><span class="badge done">حلقة</span></div>
-   <div class="ch"><span class="small muted">الكود</span><b dir="ltr" style="font-size:22px;letter-spacing:3px">${esc(C.code)}</b><button class="btn ghost sm" data-act="c-share">ابعته</button></div>
+   <div class="ch"><span class="small muted">الكود</span><b dir="ltr" style="font-size:22px;letter-spacing:3px">${esc(C.code)}</b><button class="btn ghost sm" data-act="c-share">إرسال</button></div>
    ${(view.cmem||[]).map(m=>`<div class="ch small"><span>${esc((m.email||'').split('@')[0])}${m.user_id===auth.uid?' (انت)':''}</span><span class="muted">${fmt(m.joined_at.slice(0,10),{day:'numeric',month:'short'})}</span></div>`).join('')}
-   ${C.owner?`<button class="link danger" data-act="c-leave" style="align-self:flex-start">اقفل الحلقة عندي</button>`:''}</section>`}
-async function doLogin(signup){const email=$('#acc-email').value.trim(),password=$('#acc-pass').value;view.accE=email;view.accP=password;if(!email||password.length<6){toast('اكتب الإيميل وباسورد ٦ حروف على الأقل');return}
+   ${C.owner?`<button class="link danger" data-act="c-leave" style="align-self:flex-start">مغادرة الرفقة</button>`:''}</section>`}
+async function doLogin(signup){const email=$('#acc-email').value.trim(),password=$('#acc-pass').value;view.accE=email;view.accP=password;if(!email||password.length<6){toast('أدخل البريد الإلكتروني وكلمة مرور من 6 أحرف على الأقل');return}
   sync.msg='';toast(signup?'بنعمل الحساب…':'بندخّلك…');
   try{let j=await sbAuth(signup?'signup?redirect_to='+encodeURIComponent(location.origin+location.pathname):'token?grant_type=password',{email,password});if(signup&&!j.access_token)j=await sbAuth('token?grant_type=password',{email,password}).catch(()=>j);
-    if(j.access_token){view.accE=view.accP='';setSession(j);db.meta.syncedAt=null;db.meta.base=null;toast('أهلًا بيك. بنحفظ بياناتك…');await syncNow();toast('بياناتك اتحفظت أونلاين ✓')}
-    else sync.msg=`بعتنالك إيميل تأكيد على ${email}. افتحه واضغط على اللينك (لو فتح صفحة مش شغالة تجاهلها)، وبعدين ارجع هنا واضغط "دخول".`}
-  catch(e){sync.msg=!signup&&/Invalid login/i.test(e.message)?'الإيميل أو الباسورد غلط. لو أول مرة تدخل، دوس "حساب جديد".':errAr(e.message)}render()}
+    if(j.access_token){view.accE=view.accP='';setSession(j);db.meta.syncedAt=null;db.meta.base=null;toast('أهلًا بك. جارٍ حفظ بياناتك…');await syncNow();toast('تم حفظ بياناتك على الإنترنت')}
+    else sync.msg=`بعتنالك إيميل تأكيد على ${email}. افتح الرسالة واضغط الرابط (إن فتح صفحة لا تعمل فتجاهلها)، ثم عُد واضغط "دخول".`}
+  catch(e){sync.msg=!signup&&/Invalid login/i.test(e.message)?'البريد أو كلمة المرور غير صحيحة. إن كانت هذه أول مرة، اضغط "حساب جديد".':errAr(e.message)}render()}
 function accountCard(){if(!auth)return `<section class="card"><h2>احفظ بياناتك أونلاين</h2><p class="lead">سجّل بإيميلك، وبياناتك تتحفظ أونلاين وتلاقيها من أي موبايل.</p>
    <input class="inp" type="email" id="acc-email" placeholder="الإيميل" autocomplete="email" dir="ltr" value="${esc(view.accE||'')}"><input class="inp" type="password" id="acc-pass" placeholder="الباسورد (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr" value="${esc(view.accP||'')}">
-   ${sync.msg?`<div class="notice"><span>${esc(sync.msg)}</span></div>`:''}<div class="row-in"><button class="btn" data-act="acc-login">دخول</button><button class="btn ghost" data-act="acc-signup">حساب جديد</button></div></section>`;
+   ${sync.msg?`<div class="notice"><span>${esc(sync.msg)}</span></div>`:''}<div class="row-in"><button class="btn" data-act="acc-login">دخول</button><button class="btn ghost" data-act="acc-signup">إنشاء حساب</button></div></section>`;
   return `<section class="card"><div class="ch"><h2>الحفظ أونلاين</h2>${cloudChip()}</div><p class="lead"><bdi dir="ltr">${esc(auth.email||'')}</bdi>${db.meta.syncedAt?` · آخر حفظ ${timeAgo(db.meta.syncedAt)}`:''}</p>
    <p class="small muted">بيتحفظ لوحده، ونسخة كاملة كل نص ساعة.</p>${sync.msg?`<div class="notice"><span>${esc(sync.msg)}</span></div>`:''}
-   <div class="row-in"><button class="btn" data-act="acc-sync">احفظ دلوقتي</button><button class="btn ghost" data-act="acc-logout">${view.logoutAsk?'متأكد؟':'خروج من الحساب'}</button></div></section>`}
+   <div class="row-in"><button class="btn" data-act="acc-sync">حفظ الآن</button><button class="btn ghost" data-act="acc-logout">${view.logoutAsk?'متأكد؟':'خروج من الحساب'}</button></div></section>`}
 function shrinkImage(file,max=1800){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.85).split(',')[1])};img.onerror=rej;img.src=url})}
 function toolsHTML(key,A){const busy=view.aiBusy&&view.aiBusy.key===key,isRec=rec&&rec.key===key;
@@ -957,55 +948,55 @@ async function toWav16k(ab){const AC=window.AudioContext||window.webkitAudioCont
   const r=await off.startRendering(),ch=r.getChannelData(0),buf=new ArrayBuffer(44+ch.length*2),v=new DataView(buf),ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   ws(0,'RIFF');v.setUint32(4,36+ch.length*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,ch.length*2,true);
   for(let i=0;i<ch.length;i++){const s=Math.max(-1,Math.min(1,ch[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}return new Blob([buf],{type:'audio/wav'})}
-async function sendAI(payload,T,label){if(!auth){toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){toast('محتاج نت');return}
+async function sendAI(payload,T,label){if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
   view.aiBusy={key:T.key,label};paintKB();
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),130000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({...payload,kind:T.kind})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error==='no_key'?'لسه مفتاح Gemini ما اتحطّش في Supabase':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='key'?'مفتاح Gemini فيه مشكلة':j.error==='too_big'?'التسجيل طويل. خليه أقل من دقيقتين':j.error==='model'?'الخدمة زحمة دلوقتي. جرّب كمان دقيقة':'حصلت مشكلة. جرّب تاني');
-    const txt=(j.text||'').trim();if(!txt||txt==='لا يوجد نص')throw new Error(payload.image?'مش لاقي نص واضح. قرّب الكاميرا وخلّي الإضاءة كويسة':'مسمعتش كلام واضح. جرّب تاني');
+    if(!r.ok)throw new Error(j.error==='no_key'?'لسه مفتاح Gemini ما اتحطّش في Supabase':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='key'?'مفتاح Gemini فيه مشكلة':j.error==='too_big'?'التسجيل طويل. اجعله أقل من دقيقتين':j.error==='model'?'الخدمة مزدحمة حاليًا. حاول بعد دقيقة':'حصلت مشكلة. جرّب تاني');
+    const txt=(j.text||'').trim();if(!txt||txt==='لا يوجد نص')throw new Error(payload.image?'لم يُعثر على نص واضح. قرّب الكاميرا وحسّن الإضاءة':'مسمعتش كلام واضح. جرّب تاني');
     const sel=T.put(txt);view.aiBusy=null;paintKB();const el=document.querySelector(sel);if(el)el.scrollIntoView({block:'center'})
-    toast('اتكتب ✓ راجعه وعدّل لو محتاج')}
-  catch(err){view.aiBusy=null;paintKB();toast(err.name==='AbortError'?'الخدمة بطيئة دلوقتي. جرّب كمان شوية':err.message||'حصلت مشكلة')}finally{clearTimeout(tm)}}
-async function ocrImage(file,T){try{const image=await shrinkImage(file);await sendAI({image,mime:'image/jpeg'},T,'بيقرا الصفحة…')}catch(e){toast('مقدرناش نفتح الصورة')}}
+    toast('تم التفريغ. راجعه وعدّل ما يلزم')}
+  catch(err){view.aiBusy=null;paintKB();toast(err.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':err.message||'حدث خطأ غير متوقع')}finally{clearTimeout(tm)}}
+async function ocrImage(file,T){try{const image=await shrinkImage(file);await sendAI({image,mime:'image/jpeg'},T,'بيقرا الصفحة…')}catch(e){toast('تعذّر فتح الصورة')}}
 async function toggleMic(T){const key=T.key;if(rec&&rec.key===key){rec.mr.stop();return}if(rec)return;
-  if(!auth){toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){toast('محتاج نت');return}
-  if(!navigator.mediaDevices||!window.MediaRecorder){toast('استخدم مايك الكيبورد');return}
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('اسمح بالمايك من الإعدادات');return}
+  if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast('استخدم ميكروفون لوحة المفاتيح');return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('اسمح باستخدام الميكروفون من الإعدادات');return}
   const mime=['audio/mp4','audio/webm','audio/ogg'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
   const mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)chunks.push(ev.data)};
   rec={key,mr,start:Date.now()};buzz();
   rec.tick=setInterval(()=>{if(!rec)return;const s=Math.floor((Date.now()-rec.start)/1000),el=document.querySelector('[data-rect]');if(el)el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(s>=120)rec.mr.stop()},300);
   mr.onstop=async()=>{stream.getTracks().forEach(x=>x.stop());clearInterval(rec.tick);const dur=Date.now()-rec.start;rec=null;buzz();
-    const blob=new Blob(chunks,{type:(mr.mimeType||mime||'audio/mp4').split(';')[0]});if(dur<1200||blob.size<1500){toast('التسجيل قصير');paintKB();return}
+    const blob=new Blob(chunks,{type:(mr.mimeType||mime||'audio/mp4').split(';')[0]});if(dur<1200||blob.size<1500){toast('التسجيل قصير جدًا');paintKB();return}
     let out=blob;try{out=await toWav16k(await blob.arrayBuffer())}catch(e){out=blob}
     await sendAI({audio:await blobB64(out),mime:out.type||'audio/mp4'},T,'بيكتب كلامك…')};
   mr.start(1000);paintKB()}
-function useLocation(){if(!navigator.geolocation){toast('الموقع مش متاح هنا');return}toast('بنجيب موقعك…');
-  navigator.geolocation.getCurrentPosition(p=>{db.settings.loc={lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4),at:dayKey()};db.settings.useLoc=true;save();render();toast('المواقيت بقت على موقعك ✓')},
-   ()=>toast('اسمح بالموقع من الإعدادات'),{timeout:15000,maximumAge:3600e3})}
+function useLocation(){if(!navigator.geolocation){toast('الموقع غير متاح هنا');return}toast('جارٍ تحديد موقعك…');
+  navigator.geolocation.getCurrentPosition(p=>{db.settings.loc={lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4),at:dayKey()};db.settings.useLoc=true;save();render();toast('تم ضبط المواقيت على موقعك')},
+   ()=>toast('اسمح بالوصول إلى الموقع من الإعدادات'),{timeout:15000,maximumAge:3600e3})}
 
 /* ---------- zad ---------- */
-function renderZad(){if(view.zad==='kb')view.zad='goals';const z=view.zad;let h=top('زادي',{goals:'أهدافي',duas:'أدعيتي',faults:'تزكية'}[z],gearBtn)+`<div class="seg-tabs">${[['goals','أهدافي'],['duas','أدعيتي'],['faults','تزكية']].map(([v,t])=>`<button data-act="zad" data-v="${v}" aria-pressed="${z===v}">${t}</button>`).join('')}</div>`;
+function renderZad(){if(view.zad==='kb')view.zad='goals';const z=view.zad;let h=top('أهدافي',{goals:'الأهداف',duas:'الأدعية',faults:'التزكية'}[z],gearBtn)+`<div class="seg-tabs">${[['goals','الأهداف'],['duas','الأدعية'],['faults','التزكية']].map(([v,t])=>`<button data-act="zad" data-v="${v}" aria-pressed="${z===v}">${t}</button>`).join('')}</div>`;
   return h+(z==='goals'?renderGoals():z==='duas'?renderDuas():renderFaults())}
 const metricVal=(m,j,s)=>m==='people'?db.people.filter(p=>p.j===j.id).length:s[m];
 const mvBtns=(act,attrs,i,len)=>`<span class="mv"><button data-act="${act}" ${attrs} data-n="-1" ${i?'':'disabled'} aria-label="لفوق">${ico('up')}</button><button data-act="${act}" ${attrs} data-n="1" ${i<len-1?'':'disabled'} aria-label="لتحت">${ico('down')}</button></span>`;
 function renderGoals(){const j=activeJ(),gt=view.gtype||(j?j.type:'d40'),s=j&&j.type===gt?jStats(j):null,G=db.goals[gt],O=view.gOrder;
-  if(O)return `<div class="ordbar rise"><span>رتّب بالأسهم</span><button class="btn sm" data-act="g-order">خلّصت</button></div>`+db.gsecs.map((sec,si)=>`<section class="card rise"><div class="ch"><h2>${esc(sec.name)}</h2>${mvBtns('gsec-mv',`data-id="${sec.id}"`,si,db.gsecs.length)}</div>${sec.items.map((g,i)=>`<div class="check"><div class="t"><span>${esc(g.text)}</span></div>${mvBtns('goal-mv',`data-w="s:${sec.id}" data-id="${g.id}"`,i,sec.items.length)}</div>`).join('')}</section>`).join('')
+  if(O)return `<div class="ordbar rise"><span>رتّب بالأسهم</span><button class="btn sm" data-act="g-order">انتهيت</button></div>`+db.gsecs.map((sec,si)=>`<section class="card rise"><div class="ch"><h2>${esc(sec.name)}</h2>${mvBtns('gsec-mv',`data-id="${sec.id}"`,si,db.gsecs.length)}</div>${sec.items.map((g,i)=>`<div class="check"><div class="t"><span>${esc(g.text)}</span></div>${mvBtns('goal-mv',`data-w="s:${sec.id}" data-id="${g.id}"`,i,sec.items.length)}</div>`).join('')}</section>`).join('')
     +`<section class="card rise"><div class="ch"><h2>أرقام الخروج</h2></div>${G.map((g,i)=>`<div class="check"><div class="t"><span>${esc(g.text)}</span></div>${mvBtns('goal-mv',`data-w="j:${gt}" data-id="${g.id}"`,i,G.length)}</div>`).join('')}</section>`;
-  let h=`<div class="ordbar rise"><span class="small muted">عايز تغيّر الترتيب؟</span><button class="btn ghost sm" data-act="g-order">رتّب</button></div><section class="card rise"><h2>أرقام الخروج</h2><div class="chips">${Object.entries(JTYPES).map(([id,t])=>`<button class="chip" data-act="gtype" data-v="${id}" aria-pressed="${gt===id}">${t.label}</button>`).join('')}</div>
+  let h=`<div class="ordbar rise"><span class="small muted">تغيير الترتيب</span><button class="btn ghost sm" data-act="g-order">ترتيب</button></div><section class="card rise"><h2>أرقام الخروج</h2><div class="chips">${Object.entries(JTYPES).map(([id,t])=>`<button class="chip" data-act="gtype" data-v="${id}" aria-pressed="${gt===id}">${t.label}</button>`).join('')}</div>
    ${G.map(g=>{const v=s?metricVal(g.metric,j,s):null;return `<div class="check"><div class="t"><span>${esc(g.text)}</span>${v==null?'<span class="small muted">بيتحسب لما تبدأ الخروج ده</span>':`<span class="small muted">${num(v)} من ${num(g.target)}</span><div class="meter"><i style="width:${Math.min(100,v/g.target*100)}%"></i></div>`}</div>${xbtn('goal-del',`data-w="j:${gt}" data-id="${g.id}"`)}</div>`}).join('')}
-   <div class="row-in"><input class="inp" id="gj-text" placeholder="هدف جديد"></div><div class="row-in"><select class="inp" id="gj-m">${METRICS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select><input class="inp" type="number" inputmode="numeric" id="gj-t" placeholder="الرقم" style="flex:0 0 90px"><button class="btn sm" data-act="goal-add" data-w="j:${gt}">أضف</button></div></section>`;
-  db.gsecs.forEach(sec=>{const d=sec.items.filter(x=>x.done).length;h+=`<section class="card rise"><div class="ch"><h2>${esc(sec.name)}</h2>${xbtn('gsec-del',`data-id="${sec.id}"`,'امسح القسم')}</div>${sec.items.map(g=>`<div class="check ${g.done?'done':''}">${tick('goal-done',`data-w="s:${sec.id}" data-id="${g.id}"`,g.done)}<div class="t"><span>${esc(g.text)}</span></div>${xbtn('goal-del',`data-w="s:${sec.id}" data-id="${g.id}"`)}</div>`).join('')||'<p class="lead">لسه فاضي.</p>'}
-   <div class="row-in"><input class="inp" id="g-${sec.id}" placeholder="هدف جديد"><button class="btn sm" data-act="goal-add" data-w="s:${sec.id}">أضف</button></div></section>`});
-  return h+`<div class="row-in"><input class="inp" id="gsec-new" placeholder="قسم جديد"><button class="btn ghost sm" data-act="gsec-add">أضف قسم</button></div>`}
+   <div class="row-in"><input class="inp" id="gj-text" placeholder="هدف جديد"></div><div class="row-in"><select class="inp" id="gj-m">${METRICS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select><input class="inp" type="number" inputmode="numeric" id="gj-t" placeholder="الرقم" style="flex:0 0 90px"><button class="btn sm" data-act="goal-add" data-w="j:${gt}">إضافة</button></div></section>`;
+  db.gsecs.forEach(sec=>{const d=sec.items.filter(x=>x.done).length;h+=`<section class="card rise"><div class="ch"><h2>${esc(sec.name)}</h2>${xbtn('gsec-del',`data-id="${sec.id}"`,'امسح القسم')}</div>${sec.items.map(g=>`<div class="check ${g.done?'done':''}">${tick('goal-done',`data-w="s:${sec.id}" data-id="${g.id}"`,g.done)}<div class="t"><span>${esc(g.text)}</span></div>${xbtn('goal-del',`data-w="s:${sec.id}" data-id="${g.id}"`)}</div>`).join('')||'<p class="lead">فارغ.</p>'}
+   <div class="row-in"><input class="inp" id="g-${sec.id}" placeholder="هدف جديد"><button class="btn sm" data-act="goal-add" data-w="s:${sec.id}">إضافة</button></div></section>`});
+  return h+`<div class="row-in"><input class="inp" id="gsec-new" placeholder="قسم جديد"><button class="btn ghost sm" data-act="gsec-add">إضافة قسم</button></div>`}
 /* tags, like Google Keep: several per entry, filter by any of them */
 function tagRow(o,A,key){const tg=o.tags||[],open=view.tagFor===key;
   let h=`<div class="tagrow">${tg.map(x=>`<span class="tg">${esc(x)}</span>`).join('')}<button class="tg add" data-act="tag-open" data-key="${esc(key)}">${ico('tag')}${tg.length?'تعديل':'تصنيف'}</button></div>`;
   if(open){const all=[...new Set([...(db.tags||[]),...(db.noteCfg.topics||[]),...tg])];
-    h+=`<div class="tagbox">${all.length?`<div class="tagrow">${all.map(x=>`<button class="chip" data-act="tag-tog" ${A} data-e="${o.id}" data-v="${esc(x)}" aria-pressed="${tg.includes(x)}">${esc(x)}</button>`).join('')}</div>`:'<p class="small muted">لسه معندكش تصنيفات. اكتب أول واحد.</p>'}
-      <div class="row-in"><input class="inp" id="tagnew" placeholder="تصنيف جديد، زي: الصبر"><button class="btn ghost sm" data-act="tag-new" ${A} data-e="${o.id}">أضف</button></div>
-      <button class="link" data-act="tag-open" data-key="" style="align-self:flex-start">تمام</button></div>`}
+    h+=`<div class="tagbox">${all.length?`<div class="tagrow">${all.map(x=>`<button class="chip" data-act="tag-tog" ${A} data-e="${o.id}" data-v="${esc(x)}" aria-pressed="${tg.includes(x)}">${esc(x)}</button>`).join('')}</div>`:'<p class="small muted">لا توجد تصنيفات بعد. أضف أول تصنيف.</p>'}
+      <div class="row-in"><input class="inp" id="tagnew" placeholder="تصنيف جديد، زي: الصبر"><button class="btn ghost sm" data-act="tag-new" ${A} data-e="${o.id}">إضافة</button></div>
+      <button class="link" data-act="tag-open" data-key="" style="align-self:flex-start">تم</button></div>`}
   return h}
 function setTag(d,fid,eid,tag,on){const e=E(d.id);e.a=e.a||{};const arr=kbArr(e.a[fid]),o=arr.find(x=>x.id===eid);if(!o)return;
   o.tags=(o.tags||[]).filter(x=>x!==tag);if(on)o.tags.push(tag);db.tags=db.tags||[];if(!db.tags.includes(tag))db.tags.push(tag);e.a[fid]=arr;save()}
@@ -1044,23 +1035,22 @@ function reviewCard(){if(view.day!==dayKey())return '';const td=kbToday();if(!td
   let h=`<section class="card rise"><div class="ch"><h2>مراجعة اليوم</h2><span class="badge ${cur?'':'done'}">${num(dn)} من ${num(keys.length)}</span></div>`;
   if(cur){const x=map.get(cur),w=x.text.split(/\s+/),cue=x.ti||(w.slice(0,3).join(' ')+(w.length>3?' …':'')),open=view.kbRev===cur;
     h+=`<div class="ch"><span class="badge done">${esc(x.type)}</span><span class="small muted">كتبته ${fmt(x.k,{weekday:'long',day:'numeric',month:'long'})}</span></div>`;
-    h+=open?`${x.ti?`<b>${esc(x.ti)}</b>`:''}<p class="ftext rv">${richView(x)}</p><span class="lb">فاكر قد إيه؟</span><div class="seg">${[['0','نسيت'],['1','بالعافية'],['2','فاكر كويس']].map(([v,l])=>`<button data-act="kb-rate" data-v="${v}" data-k="${esc(cur)}">${l}</button>`).join('')}</div>`
-      :`<p class="small muted">حاول تفتكره كله الأول، وبعدين اكشفه:</p><p class="ftext" style="font-weight:700">${esc(cue)}</p><button class="btn" data-act="kb-reveal" data-k="${esc(cur)}">اكشف</button>`}
-  else h+=`<p class="lead">خلّصت مراجعة النهارده ✓</p><button class="btn ghost" data-act="kb-more">كمان واحدة</button>`;
+    h+=open?`${x.ti?`<b>${esc(x.ti)}</b>`:''}<p class="ftext rv">${richView(x)}</p><span class="lb">إلى أي حد تتذكّره؟</span><div class="seg">${[['0','نسيت'],['1','بالعافية'],['2','فاكر كويس']].map(([v,l])=>`<button data-act="kb-rate" data-v="${v}" data-k="${esc(cur)}">${l}</button>`).join('')}</div>`
+      :`<p class="small muted">حاول تفتكره كله الأول، وبعدين اكشفه:</p><p class="ftext" style="font-weight:700">${esc(cue)}</p><button class="btn" data-act="kb-reveal" data-k="${esc(cur)}">إظهار</button>`}
+  else h+=`<p class="lead">أنهيت مراجعة اليوم ✓</p><button class="btn ghost" data-act="kb-more">واحدة أخرى</button>`;
   return h+'</section>'}
-const kbNext=x=>{const s=(db.kbr||{})[kbKey(x)];if(!s)return 'لسه ماتراجعش';const d=diffDays(dayKey(),s.due);return d<=0?'عليه مراجعة':`المراجعة الجاية بعد ${num(d)} يوم`};
+const kbNext=x=>{const s=(db.kbr||{})[kbKey(x)];if(!s)return 'لم يُراجَع بعد';const d=diffDays(dayKey(),s.due);return d<=0?'للمراجعة':`المراجعة الجاية بعد ${num(d)} يوم`};
 function kbList(){const all=kbItems(),q=(view.kbq||'').trim(),sel=view.kbtags||[],L=all.filter(x=>(!view.kbt||x.type===view.kbt)&&sel.every(s=>x.tags.includes(s))&&(!q||x.text.includes(q)||x.tags.some(s=>s.includes(q))));
-  if(!L.length)return `<p class="empty">${all.length?'مفيش نتايج.':'لسه مكتبتش حاجة. اكتب حديث اليوم وآيته وقصته في "التعليم الانفرادي"، أو ضيفهم من زرار + اللي تحت.'}</p>`;
+  if(!L.length)return `<p class="empty">${all.length?'لا توجد نتائج.':'لسه مكتبتش حاجة. اكتب حديث اليوم وآيته وقصته في "التعليم الانفرادي"، أو ضيفهم من زرار + اللي تحت.'}</p>`;
   const G=new Map();L.forEach(x=>{if(!G.has(x.k))G.set(x.k,[]);G.get(x.k).push(x)});
   return [...G].map(([k,arr])=>`<section class="slot"><div class="slot-h"><span>${fmt(k,{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="ncards">${arr.map(kbCard).join('')}</div></section>`).join('')}
 function renderKB(){const all=kbItems(),types=[...new Set(ZTYPES().concat(all.map(x=>x.type)))],cnt=t2=>all.filter(x=>x.type===t2).length;
   let h=`
    <div class="stats">${types.map(t2=>`<button class="stat" data-act="kbt" data-v="${esc(t2)}" style="text-align:start;${view.kbt===t2?'outline:2px solid var(--forest)':''}"><b>${num(cnt(t2))}</b><span>${esc(t2==='آية'?'آيات':t2==='حديث'?'أحاديث':t2==='قصة'?'قصص':t2)}</span></button>`).join('')}</div>`;
-  if(all.length){const pick=view.kbPick!=null&&all[view.kbPick%all.length];
-    h+=`<section class="card fcard"><div class="ch"><span class="eyebrow">راجع واحدة</span><button class="link" data-act="kb-rand">${pick?'غيرها':'طلّع واحدة عشوائية'}</button></div>${pick?`<span class="badge done" style="align-self:flex-start">${esc(pick.type)}</span><p class="ftext">${esc(pick.text)}</p><span class="small muted">${fmt(pick.k,{weekday:'long',day:'numeric',month:'long'})}</span>`:'<p class="lead">حاجة عشوائية من اللي كتبته.</p>'}</section>`}
-  return h+`<input class="inp" type="search" data-act="kbq" value="${esc(view.kbq||'')}" placeholder="دوّر في بنك المعرفة">${(()=>{const u=new Set(all.flatMap(x=>x.tags)),ord=[...(db.tags||[]),...(db.noteCfg.topics||[])],used=[...new Set([...ord.filter(x=>u.has(x)),...u])];return used.length?`<div class="tagf"><div class="ch"><span class="small muted">التصنيفات</span><button class="link" data-act="tagmgr">تعديل</button></div><div class="tgrid">${used.map(s=>`<button class="chip" data-act="kbtag" data-v="${esc(s)}" aria-pressed="${(view.kbtags||[]).includes(s)}">${esc(s)}</button>`).join('')}</div></div>`:''})()}<div id="kblist">${kbList()}</div>`}
-function renderDuas(){const sec=(k,t)=>{const L=db.duas.filter(x=>x.k===k);return `<section class="slot rise"><div class="slot-h"><span>${t}${L.length?` · <bdi>${L.length}</bdi>`:''}</span></div>${L.length?`<div class="ncards">${L.map(x=>`<div class="ncard dcard"><p>${esc(x.text)}</p><div class="dc-f"><button class="ib dz sm" data-act="dua-del" data-id="${x.id}" aria-label="امسح">${ico('trash')}</button></div></div>`).join('')}</div>`:'<p class="empty">لسه فاضية.</p>'}</section>`};
-  return sec('mine','أدعيتي')+sec('mathur','أدعية مأثورة')+`<section class="card rise"><h2>دعاء جديد</h2><textarea class="inp" id="duaText" placeholder="اكتب الدعاء"></textarea><div class="seg" id="duaKind">${[['mine','من أدعيتي'],['mathur','مأثور']].map(([v,t],i)=>`<button data-act="dkind" data-v="${v}" aria-pressed="${(view.dkind||'mine')===v}">${t}</button>`).join('')}</div><button class="btn block" data-act="dua-add">أضف الدعاء</button></section>`}
+  if(all.length&&APP==='zad')h+=`<button class="btn ghost block" data-act="sess-lib">${ico('spark')} مراجعة حرّة من المكتبة</button>`;
+  return h+`<input class="inp" type="search" data-act="kbq" value="${esc(view.kbq||'')}" placeholder="ابحث في المكتبة">${(()=>{const u=new Set(all.flatMap(x=>x.tags)),ord=[...(db.tags||[]),...(db.noteCfg.topics||[])],used=[...new Set([...ord.filter(x=>u.has(x)),...u])];return used.length?`<div class="tagf"><div class="ch"><span class="small muted">التصنيفات</span><button class="link" data-act="tagmgr">تعديل</button></div><div class="tgrid">${used.map(s=>`<button class="chip" data-act="kbtag" data-v="${esc(s)}" aria-pressed="${(view.kbtags||[]).includes(s)}">${esc(s)}</button>`).join('')}</div></div>`:''})()}<div id="kblist">${kbList()}</div>`}
+function renderDuas(){const sec=(k,t)=>{const L=db.duas.filter(x=>x.k===k);return `<section class="slot rise"><div class="slot-h"><span>${t}${L.length?` · <bdi>${L.length}</bdi>`:''}</span></div>${L.length?`<div class="ncards">${L.map(x=>`<div class="ncard dcard"><p>${esc(x.text)}</p><div class="dc-f"><button class="ib dz sm" data-act="dua-del" data-id="${x.id}" aria-label="امسح">${ico('trash')}</button></div></div>`).join('')}</div>`:'<p class="empty">فارغة.</p>'}</section>`};
+  return sec('mine','أدعيتي')+sec('mathur','أدعية مأثورة')+`<section class="card rise"><h2>دعاء جديد</h2><textarea class="inp" id="duaText" placeholder="اكتب الدعاء"></textarea><div class="seg" id="duaKind">${[['mine','من أدعيتي'],['mathur','مأثور']].map(([v,t],i)=>`<button data-act="dkind" data-v="${v}" aria-pressed="${(view.dkind||'mine')===v}">${t}</button>`).join('')}</div><button class="btn block" data-act="dua-add">إضافة الدعاء</button></section>`}
 const fStage=f=>{const s=f.stg||[];return s.length?s[s.length-1][1]:0};
 const fStageAt=f=>{const s=f.stg||[];return s.length?s[s.length-1][0]:null};
 function fRange(id,from,to){let fa=0,wi=0;for(const k in db.logs){if(k<from||k>to)continue;const tz=db.logs[k].tazkiya;fa+=Number((ans(tz,'f')||{})[id]||0);wi+=Number((ans(tz,'fw')||{})[id]||0)}return {fa,wi}}
@@ -1074,25 +1064,25 @@ function fGrad(f){const s=f.stg||[];if(fStage(f)<5)return false;let i=s.length-1
 function fStreak(id){const td=dayKey();let n=0;const ks=Object.keys(db.logs).filter(k=>db.logs[k].tazkiya).sort();if(!ks.length)return 0;
   for(let k=td;k>=ks[0]&&n<400;k=shift(k,-1)){if(Number((ans((db.logs[k]||{}).tazkiya,'f')||{})[id]||0)>0)break;n++}return n}
 function fRel(f){const keys=[vName(f),f.name].filter(Boolean);return {kb:kbItems().filter(x=>x.tags.some(s=>keys.includes(s))),nt:db.notes.filter(n=>(n.topics||[]).some(s=>keys.includes(s))).slice().reverse()}}
-async function suggestFault(id,auto){let f=db.faults.find(x=>x.id===id);if(!f)return;if(!auth){if(!auto)toast('سجّل دخول الأول من ⚙︎');return}if(!navigator.onLine){if(!auto)toast('محتاج نت');return}
+async function suggestFault(id,auto){let f=db.faults.find(x=>x.id===id);if(!f)return;if(!auth){if(!auto)toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){if(!auto)toast('لا يوجد اتصال بالإنترنت');return}
   view.fSug=id;if(sheetEl)paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),100000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'tazkiya',virtue:f.virtue||'',fault:f.name||''})});
-    const j=await r.json().catch(()=>({}));f=db.faults.find(x=>x.id===id)||f;if(!r.ok||!j.plan)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'الخدمة زحمة دلوقتي. جرّب كمان شوية');
+    const j=await r.json().catch(()=>({}));f=db.faults.find(x=>x.id===id)||f;if(!r.ok||!j.plan)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'الخدمة مزدحمة حاليًا. حاول بعد قليل');
     const P=j.plan,s=x=>String(x||'').trim();if(!f.virtue&&s(P.virtue))f.virtue=s(P.virtue);if(!f.name&&s(P.fault))f.name=s(P.fault);
     f.rules=f.rules||[];(P.rules||[]).forEach(x=>{const ra=s(x.if||x.a),rb=s(x.then||x.b);if(ra&&rb&&!f.rules.some(y=>y.a===ra))f.rules.push({id:uid('r'),a:ra,b:rb})});
-    ['drill','signs','when','kaff'].forEach(k=>{if(!s(f[k])&&s(P[k]))f[k]=s(P[k])});save();toast('اقترحت عليك ✓ عدّل اللي مش مناسبك')}
-  catch(e){toast(e.name==='AbortError'?'الخدمة بطيئة دلوقتي. جرّب كمان شوية':e.message||'حصلت مشكلة')}
+    ['drill','signs','when','kaff'].forEach(k=>{if(!s(f[k])&&s(P[k]))f[k]=s(P[k])});save();toast('هذه مقترحات، عدّل ما لا يناسبك')}
+  catch(e){toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message||'حدث خطأ غير متوقع')}
   finally{clearTimeout(tm);view.fSug=null;if(sheetEl)paintSheet();else render()}}
 function openFQ(){openSheet(()=>{const td=dayKey(),c=ans((db.logs[td]||{}).tazkiya,'f')||{},L=[...db.faults.filter(f=>f.mode==='focus'&&f.name),...db.faults.filter(f=>f.mode==='watch'&&f.name)];
   const W=!!view.fqWin,cw=ans((db.logs[td]||{}).tazkiya,'fw')||{};
-  return {head:W?'عملت عكس عيب':'وقعت في عيب',body:`<div class="seg"><button data-act="fq-mode" data-v="" aria-pressed="${!W}">وقعت فيه</button><button data-act="fq-mode" data-v="1" aria-pressed="${W}">عملت عكسه ✓</button></div><p class="small muted">${W?'مثلًا: دافعت عن حد اتكلموا عليه. اختار العيب اللي غلبته.':'اختار العيب، ويتعدّ في مراجعة النهارده لوحده.'}</p><textarea class="inp" id="fqText" placeholder="${W?'عملت إيه؟ (اختياري)':'حصل إيه؟ (اختياري)'}" style="min-height:70px"></textarea>
+  return {head:W?'غلبتُ عيبًا':'وقعتُ في عيب',body:`<div class="seg"><button data-act="fq-mode" data-v="" aria-pressed="${!W}">وقعتُ فيه</button><button data-act="fq-mode" data-v="1" aria-pressed="${W}">غلبتُه</button></div><p class="small muted">${W?'مثال: دافعتَ عن شخص اغتابه أحد. اختر العيب الذي غلبتَه.':'اختر العيب، وسيُحتسب في محاسبة اليوم تلقائيًا.'}</p><textarea class="inp" id="fqText" placeholder="${W?'ماذا فعلت؟ (اختياري)':'ماذا حدث؟ (اختياري)'}" style="min-height:70px"></textarea>
   <div class="list">${L.map(f=>{const n=Number((W?cw:c)[f.id]||0);return `<div class="row-in"><button class="row" style="flex:1" data-act="fq" data-id="${f.id}"><span class="t"><b>${esc(f.name)}</b>${W&&f.virtue?`<span>عملت ${esc(f.virtue)}</span>`:''}</span>${n?`<span class="badge ${W?'done':''}">${num(n)} النهارده</span>`:''}${ico('plus')}</button>${n?`<button class="btn ghost sm icon" data-act="fq-dec" data-id="${f.id}" aria-label="شيل مرة">−</button>`:''}</div>`}).join('')}</div>
-  <div class="row-in"><input class="inp" id="fqNew" placeholder="عيب مش في القايمة"><button class="btn ghost sm icon" data-act="fq-new" aria-label="أضف">${ico('plus')}</button></div>`}})}
-function fqLog(f){const W=!!view.fqWin,K=W?'fw':'f',td=dayKey(),e=E('tazkiya',td),o=e.a[K]||(e.a[K]={});o[f.id]=Number(o[f.id]||0)+1;const tx=(($('#fqText')||{}).value||'').trim();if(tx){f.log=f.log||[];f.log.push({id:uid('l'),k:td,kind:W?'win':'',what:tx,felt:'',next:''})}buzz();save();closeSheet();render();toast(`${W?'ما شاء الله ✓ ':'اتسجّل: '}${f.name} · ${num(o[f.id])} مرة النهارده`)}
+  <div class="row-in"><input class="inp" id="fqNew" placeholder="عيب غير موجود في القائمة"><button class="btn ghost sm icon" data-act="fq-new" aria-label="أضف">${ico('plus')}</button></div>`}})}
+function fqLog(f){const W=!!view.fqWin,K=W?'fw':'f',td=dayKey(),e=E('tazkiya',td),o=e.a[K]||(e.a[K]={});o[f.id]=Number(o[f.id]||0)+1;const tx=(($('#fqText')||{}).value||'').trim();if(tx){f.log=f.log||[];f.log.push({id:uid('l'),k:td,kind:W?'win':'',what:tx,felt:'',next:''})}buzz();save();closeSheet();render();toast(`${W?'بارك الله فيك · ':'تم التسجيل · '}${f.name} · ${num(o[f.id])} اليوم`)}
 function renderFaults(){const td=dayKey(),foc=db.faults.filter(f=>f.mode==='focus');
   let h='';const due=foc.filter(f=>!fStageAt(f)||diffDays(fStageAt(f),td)>=7);
   if(due.length)h+=`<section class="note-c rise"><b>وقفة الأسبوع</b><span>حدّد مرحلتك في ${due.map(f=>`<button class="link" data-act="fault" data-id="${f.id}">${esc(vName(f))}</button>`).join('، ')}</span></section>`;
-  foc.filter(fGrad).forEach(f=>{h+=`<section class="note-c rise"><b>${esc(vName(f))} ثابت معاك من أسبوعين</b><button class="link" data-act="f-mode" data-id="${f.id}" data-v="watch">طلّعه</button></section>`});
+  foc.filter(fGrad).forEach(f=>{h+=`<section class="note-c rise"><b>${esc(vName(f))} ثابت معاك من أسبوعين</b><button class="link" data-act="f-mode" data-id="${f.id}" data-v="watch">استخراج</button></section>`});
   h+=`<section class="slot rise"><div class="slot-h"><span>تركيز</span></div>${foc.length?foc.map(f=>{const r=fRange(f.id,shift(td,-6),td),tot=r.fa+r.wi,st=fStage(f);
     return `<button class="card fcard2" data-act="fault" data-id="${f.id}"><div class="ch"><b class="vt">${esc(vName(f))}</b>${stgDots(st)}</div>${f.name&&f.virtue?`<span class="small muted">ضد ${esc(f.name)}</span>`:''}
       <div class="ch small"><span>✓ <bdi>${r.wi}</bdi>  ·  ✕ <bdi>${r.fa}</bdi></span>${tot?`<b class="pc ${r.wi/tot>=.7?'hi':r.wi/tot>=.4?'md':'lo'}">${num(Math.round(r.wi/tot*100),'%')}</b>`:''}</div>${wkBars(f.id,true)}</button>`}).join(''):'<p class="empty">اختار خُلق أو اتنين من تحت وخلّيهم تركيز.</p>'}</section>`;
@@ -1111,7 +1101,7 @@ function openFault(id){openSheet(()=>{const f=db.faults.find(x=>x.id===id);if(!f
     <section class="tgb"><div class="ch"><span class="eyebrow">ترغيب${items.length?` · <bdi>${items.length}</bdi>`:''}</span><span class="hd-act"><button class="ib lt" data-act="f-pick" data-id="${f.id}" aria-label="اختار من علمي">${ico('book')}</button><button class="ib lt" data-act="f-kb" data-id="${f.id}" data-v="حديث" aria-label="أضف جديد">${ico('plus')}</button></span></div>
       ${items.length?`<div class="tgb-l">${items.join('')}</div>`:`<p class="small" style="color:rgba(255,255,255,.7)">ضيف أو اختار من علمي</p>`}</section>
     <div class="fld"><div class="ch"><span class="lb">لو… هعمل…</span><span class="hd-act">${view.fSug===f.id?'<span class="busytxt">بيفكّر…</span>':`<button class="ib" data-act="f-sug" data-id="${f.id}" aria-label="اقترح عليّ">${ico('spark')}</button>`}<button class="ib" data-act="fr-add" data-id="${f.id}" aria-label="قاعدة جديدة">${ico('plus')}</button></span></div>
-      ${(f.rules||[]).map(x=>view.rEdit===x.id?`<div class="rule"><div class="rule-r"><span>لو</span><input class="inp" data-act="fr" data-id="${f.id}" data-r="${x.id}" data-k="a" value="${esc(x.a||'')}" placeholder="الموقف"></div><div class="rule-r"><span>←</span><input class="inp" data-act="fr" data-id="${f.id}" data-r="${x.id}" data-k="b" value="${esc(x.b||'')}" placeholder="هعمل إيه"></div><div class="ch"><button class="link danger" data-act="fr-del" data-id="${f.id}" data-r="${x.id}">امسح</button><button class="btn sm" data-act="r-edit" data-v="">تمام</button></div></div>`
+      ${(f.rules||[]).map(x=>view.rEdit===x.id?`<div class="rule"><div class="rule-r"><span>لو</span><input class="inp" data-act="fr" data-id="${f.id}" data-r="${x.id}" data-k="a" value="${esc(x.a||'')}" placeholder="الموقف"></div><div class="rule-r"><span>←</span><input class="inp" data-act="fr" data-id="${f.id}" data-r="${x.id}" data-k="b" value="${esc(x.b||'')}" placeholder="هعمل إيه"></div><div class="ch"><button class="link danger" data-act="fr-del" data-id="${f.id}" data-r="${x.id}">حذف</button><button class="btn sm" data-act="r-edit" data-v="">تم</button></div></div>`
         :`<button class="rl" data-act="r-edit" data-v="${x.id}"><span class="if">لو ${esc(x.a||'…')}</span><span class="th">← ${esc(x.b||'…')}</span></button>`).join('')||'<p class="small muted">لسه مفيش. دوس ✦ يقترح عليك.</p>'}</div>
     <div class="fld"><span class="lb">تمرين كل يوم</span><input class="inp" data-act="f-txt" data-id="${f.id}" data-k="drill" value="${esc(f.drill||'')}" placeholder="${esc(DRILL[v]||'فعل صغير كل يوم')}"></div>
     <div class="prog"><div><b>${tot?num(Math.round(r.wi/tot*100),'%'):'–'}</b><span>انتصار</span></div><div><b>${num(fStreak(f.id))}</b><span>يوم سليم</span></div><div><b>${st?num(st):'–'}<small>/5</small></b><span>المرحلة</span></div></div>
@@ -1121,12 +1111,12 @@ function openFault(id){openSheet(()=>{const f=db.faults.find(x=>x.id===id);if(!f
       ${lg.map(x=>`<div class="lgi"><div class="ch"><span class="badge ${x.kind==='win'?'done':'miss'}">${x.kind==='win'?'انتصرت':'وقعت'}</span><span class="small muted">${fmt(x.k,{day:'numeric',month:'short'})}</span></div>${x.what?`<p>${esc(x.what)}</p>`:''}${x.felt?`<p class="small muted">${esc(x.felt)}</p>`:''}${x.next?`<p class="small">← ${esc(x.next)}</p>`:''}</div>`).join('')}`)}
     ${f.name?fold('more','عن العيب',txt('signs','بيظهر إزاي؟','تصرفات محددة')+txt('when','إمتى ومع مين؟','المواقف اللي بتطلّعه')+txt('kaff','لو وقعت؟',(FCURE[f.name]||[])[1]||'استغفار، وحسنة تمحوها')):''}
     `,
-   foot:'<button class="btn" data-act="close-sheet">تمام</button>'}})}
+   foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
 /* choose items from علمي for a virtue: tapping adds or removes its tag */
 function openKBPick(fid){view.kbiBack=fid;view.pq='';openSheet(()=>{const f=db.faults.find(x=>x.id===fid),v=vName(f),q=view.pq||'',all=kbItems().filter(x=>!q||x.text.includes(q));
   return {head:`<span class="eyebrow">اختار لـ ${esc(v)}</span><h2 class="title">من علمي</h2>`,
-   body:`<input class="inp" data-act="pq" placeholder="دوّر" value="${esc(q)}"><div class="list" id="pkl">${pickList(all,v)}</div>`,foot:'<button class="btn" data-act="close-sheet">تمام</button>'}})}
-const pickList=(all,v)=>all.map(x=>{const on=x.tags.includes(v);return `<button class="row pk ${on?'on':''}" data-act="pk" ${kbAttr(x)}><span class="ck">${on?ico('ok'):''}</span><span class="t"><b>${esc(x.text.slice(0,90))}${x.text.length>90?'…':''}</b><span>${esc(x.type)}</span></span></button>`}).join('')||'<p class="empty">مفيش حاجة في علمي لسه.</p>';
+   body:`<input class="inp" data-act="pq" placeholder="دوّر" value="${esc(q)}"><div class="list" id="pkl">${pickList(all,v)}</div>`,foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
+const pickList=(all,v)=>all.map(x=>{const on=x.tags.includes(v);return `<button class="row pk ${on?'on':''}" data-act="pk" ${kbAttr(x)}><span class="ck">${on?ico('ok'):''}</span><span class="t"><b>${esc(x.text.slice(0,90))}${x.text.length>90?'…':''}</b><span>${esc(x.type)}</span></span></button>`}).join('')||'<p class="empty">المكتبة فارغة.</p>';
 
 
 /* ---------- settings & customize ---------- */
@@ -1138,36 +1128,36 @@ function renderSettings(){const s=db.settings;if(APP==='zad')return backTop('ا�
   <button class="card journey" data-act="go" data-v="custom" style="text-align:start"><span class="ic">${ico('gear')}</span><span class="t"><b>تخصيص الأعمال والأسئلة</b><span class="small muted">ضيف وامسح وعدّل أي عمل أو سؤال أو اختيار</span></span>${ico('fwd')}</button>
   <section class="card"><h2>مواقيت الصلاة</h2><p class="lead">بتتحسب من غير نت.</p>
    <div class="seg">${[['0','محافظة'],['1','موقعي بالظبط']].map(([v,l])=>`<button data-act="loc-mode" data-v="${v}" aria-pressed="${!!s.useLoc===(v==='1')}">${l}</button>`).join('')}</div>
-   ${s.useLoc?`<p class="small muted">${s.loc?`آخر تحديث للموقع: ${fmt(s.loc.at,{day:'numeric',month:'long'})}. لما تنتقل لمكان جديد اضغط "حدّث موقعي".`:'لسه ما جبناش موقعك.'}</p><button class="btn ghost" data-act="loc-use">حدّث موقعي</button>`
+   ${s.useLoc?`<p class="small muted">${s.loc?`آخر تحديث للموقع: ${fmt(s.loc.at,{day:'numeric',month:'long'})}. لما تنتقل لمكان جديد اضغط "حدّث موقعي".`:'لسه ما جبناش موقعك.'}</p><button class="btn ghost" data-act="loc-use">تحديث موقعي</button>`
     :`<select class="inp" data-act="city">${CITIES.map(c=>`<option value="${c[0]}"${c[0]===s.city?' selected':''}>${c[1]}</option>`).join('')}</select>`}
    <div class="fld"><span class="lb">بداية اليوم الجديد</span><input class="inp" type="time" value="${s.dayStart}" data-act="daystart"><span class="small muted">قيام الليل بعد نص الليل يتحسب لليلة نفسها. خليها قبل الفجر بشوية.</span></div></section>
   <section class="card"><h2>نسخة احتياطية يدوية</h2><p class="lead">نسخة على واتساب، أو ترجيع نسخة.</p>
-   <div class="row-in"><button class="btn ghost" data-act="backup">ابعت النسخة</button><button class="btn ghost" data-act="copy">انسخها</button></div>
+   <div class="row-in"><button class="btn ghost" data-act="backup">إرسال النسخة</button><button class="btn ghost" data-act="copy">نسخ</button></div>
    <textarea class="inp" id="importBox" placeholder="الصق نسخة احتياطية أو نص استيراد"></textarea><button class="btn ghost" data-act="import">استرجاع</button></section>
   <p class="ayah">﴿بَلِ الْإِنسَانُ عَلَىٰ نَفْسِهِ بَصِيرَةٌ﴾</p>`}
 function renderCustom(){return backTop('تخصيص الأعمال','الإعدادات','go-settings')+`<p class="lead">اختار العمل وعدّل أسئلته.</p><div class="list">${CATS.map(([id,n])=>`<button class="row" data-act="cat" data-v="${id}"><span class="ic">${ico(id)}</span><span class="t"><b>${n}</b><span>${num(db.deeds.filter(d=>d.cat===id).length)} عمل</span></span>${ico('fwd')}</button>`).join('')}</div>`}
 function renderCat(){const c=view.cat,list=db.deeds.filter(d=>d.cat===c);
   return backTop((CATS.find(x=>x[0]===c)||[])[1],'تخصيص','go-custom')+`<div class="list">${list.map((d,i)=>`<div class="row"><span class="t"><b>${esc(d.name)}</b><span>${d.on?'ظاهر':'مقفول'}${d.modes?(d.modes[0]==='k'?' · في الخروج بس':' · في البيت بس'):''}${d.period?(d.period==='week'?' · أسبوعي':' · شهري'):''}</span></span>
-    <button class="x" data-act="mv" data-id="${d.id}" data-n="-1" aria-label="لفوق">${ico('up')}</button><button class="x" data-act="mv" data-id="${d.id}" data-n="1" aria-label="لتحت">${ico('down')}</button><button class="btn ghost sm" data-act="edit-deed" data-id="${d.id}">عدّل</button></div>`).join('')}</div>
-   <section class="card"><h2>عمل جديد</h2><input class="inp" id="nd-name" placeholder="اسم العمل"><div class="fld"><span class="lb">وقته في اليوم</span><select class="inp" id="nd-slot">${SLOTS.concat([['review','في محاسبة الليلة']]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div><button class="btn block" data-act="d-add" data-v="${c}">أضف العمل</button></section>`}
+    <button class="x" data-act="mv" data-id="${d.id}" data-n="-1" aria-label="لفوق">${ico('up')}</button><button class="x" data-act="mv" data-id="${d.id}" data-n="1" aria-label="لتحت">${ico('down')}</button><button class="btn ghost sm" data-act="edit-deed" data-id="${d.id}">تعديل</button></div>`).join('')}</div>
+   <section class="card"><h2>عمل جديد</h2><input class="inp" id="nd-name" placeholder="اسم العمل"><div class="fld"><span class="lb">وقته في اليوم</span><select class="inp" id="nd-slot">${SLOTS.concat([['review','في محاسبة الليلة']]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div><button class="btn block" data-act="d-add" data-v="${c}">إضافة العمل</button></section>`}
 function openDeedEditor(id){openSheet(()=>{const d=byId(id);if(!d){closeSheet();return {head:'',body:''}}
   const fEd=(f,sec)=>`<div class="ed-f"><div class="row-in"><input class="inp" data-act="fl-label" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${esc(f.label)}"><span class="badge">${(FTYPES.find(x=>x[0]===f.type)||[0,f.type==='counts'?'أعداد':'عيوب'])[1]}</span>${xbtn('fl-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}"`,'امسح السؤال')}</div>
-    ${f.opts?`<div class="chips">${f.opts.map((o,i)=>`<span class="tag">${esc(o)}${xbtn('op-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}" data-i="${i}"`)}</span>`).join('')}</div><div class="row-in"><input class="inp" id="op-${sec}-${f.id}" placeholder="اختيار جديد"><button class="btn ghost sm" data-act="op-add" data-id="${d.id}" data-s="${sec}" data-f="${f.id}">أضف</button></div>`:''}
+    ${f.opts?`<div class="chips">${f.opts.map((o,i)=>`<span class="tag">${esc(o)}${xbtn('op-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}" data-i="${i}"`)}</span>`).join('')}</div><div class="row-in"><input class="inp" id="op-${sec}-${f.id}" placeholder="اختيار جديد"><button class="btn ghost sm" data-act="op-add" data-id="${d.id}" data-s="${sec}" data-f="${f.id}">إضافة</button></div>`:''}
     ${f.type==='num'?`<div class="row-in"><span class="small">الهدف</span><input class="inp" type="number" inputmode="numeric" data-act="fl-goal" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${f.goal||''}"><span class="small">الوحدة</span><input class="inp" data-act="fl-unit" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${esc(f.unit||'')}"></div>`:''}
-    ${f.type==='counts'?`<div class="chips">${f.items.map((it,i)=>`<span class="tag">${esc(it.n)} · ${num(it.goal)}${xbtn('it-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}" data-i="${i}"`)}</span>`).join('')}</div><div class="row-in"><input class="inp" id="it-${f.id}" placeholder="ذكر جديد"><input class="inp" type="number" id="itg-${f.id}" placeholder="الهدف" style="flex:0 0 80px"><button class="btn ghost sm" data-act="it-add" data-id="${d.id}" data-s="${sec}" data-f="${f.id}">أضف</button></div>`:''}</div>`;
-  const addF=sec=>`<div class="row-in"><input class="inp" id="nf-${sec}" placeholder="سؤال جديد"><select class="inp" id="nft-${sec}" style="flex:0 0 130px">${FTYPES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div><button class="btn ghost sm" data-act="fl-add" data-id="${d.id}" data-s="${sec}" style="align-self:flex-start">أضف السؤال</button>`;
+    ${f.type==='counts'?`<div class="chips">${f.items.map((it,i)=>`<span class="tag">${esc(it.n)} · ${num(it.goal)}${xbtn('it-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}" data-i="${i}"`)}</span>`).join('')}</div><div class="row-in"><input class="inp" id="it-${f.id}" placeholder="ذكر جديد"><input class="inp" type="number" id="itg-${f.id}" placeholder="الهدف" style="flex:0 0 80px"><button class="btn ghost sm" data-act="it-add" data-id="${d.id}" data-s="${sec}" data-f="${f.id}">إضافة</button></div>`:''}</div>`;
+  const addF=sec=>`<div class="row-in"><input class="inp" id="nf-${sec}" placeholder="سؤال جديد"><select class="inp" id="nft-${sec}" style="flex:0 0 130px">${FTYPES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div><button class="btn ghost sm" data-act="fl-add" data-id="${d.id}" data-s="${sec}" style="align-self:flex-start">إضافة السؤال</button>`;
   return {head:`<span class="eyebrow">تعديل العمل</span><h2 class="title">${esc(d.name)}</h2>`,
    body:`<div class="fld"><span class="lb">الاسم</span><input class="inp" data-act="d-name" data-id="${d.id}" value="${esc(d.name)}"></div>
     <div class="fld"><span class="lb">الظهور</span><div class="seg">${[['1','ظاهر'],['0','مقفول']].map(([v,t])=>`<button data-act="d-on" data-id="${d.id}" data-v="${v}" aria-pressed="${d.on===(v==='1')}">${t}</button>`).join('')}</div></div>
     <div class="fld"><span class="lb">وقته في اليوم</span><select class="inp" data-act="d-slot" data-id="${d.id}">${SLOTS.concat([['review','في محاسبة الليلة']]).map(([v,t])=>`<option value="${v}"${d.slot===v?' selected':''}>${t}</option>`).join('')}</select></div>
     <div class="sec"><h3>${d.cat==='adab'?'النقط':'الأداء والتفاصيل'}</h3>${(d.perf||[]).map(f=>fEd(f,'perf')).join('')}${addF('perf')}</div>
     ${d.cat==='adab'||d.noClose?'':`<div class="sec"><h3>وقفة القلب</h3>${(d.heart||[]).map(f=>fEd(f,'heart')).join('')}${addF('heart')}</div>`}`,
-   foot:`<button class="btn danger icon" data-act="d-del" data-id="${d.id}" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تمام</button>`}})}
+   foot:`<button class="btn danger icon" data-act="d-del" data-id="${d.id}" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تم</button>`}})}
 
 /* ---------- quick add ---------- */
 function openQuickOld(){view.qk=view.qk||'note';openSheet(()=>({head:`<span class="eyebrow">إضافة سريعة</span><h2 class="title">اكتب اللي في بالك</h2>`,
-  body:`<div class="seg">${[['note','نقطة في طلعت بإيه'],['plan','خطوة في خطة النهارده']].map(([v,t])=>`<button data-act="qk" data-v="${v}" aria-pressed="${view.qk===v}">${t}</button>`).join('')}</div><textarea class="inp" id="qText" placeholder="${view.qk==='note'?'النقطة أو الرسالة':'الخطوة'}" style="min-height:120px"></textarea>`,
-  foot:`<button class="btn" data-act="qk-save">احفظ</button>`}));setTimeout(()=>{const t=$('#qText');t&&t.focus()},300)}
+  body:`<div class="seg">${[['note','نقطة في طلعت بإيه'],['plan','خطوة في خطة اليوم']].map(([v,t])=>`<button data-act="qk" data-v="${v}" aria-pressed="${view.qk===v}">${t}</button>`).join('')}</div><textarea class="inp" id="qText" placeholder="${view.qk==='note'?'النقطة أو الرسالة':'الخطوة'}" style="min-height:120px"></textarea>`,
+  foot:`<button class="btn" data-act="qk-save">حفظ</button>`}));setTimeout(()=>{const t=$('#qText');t&&t.focus()},300)}
 
 /* ================= import / backup ================= */
 const curMosque=()=>{const j=activeJ(),m=j&&(j.mosques||[]).slice(-1)[0];return m?m.name:''};
@@ -1180,7 +1170,7 @@ function doImport(txt){const d=JSON.parse(txt);
     (d.p40||[]).forEach(p=>{const t=p.text||p;if(!db.p40.some(x=>x.text===t))db.p40.push({id:uid('p40'),text:t,link:p.link||null})});normNotes(db);return 'اتضافت بياناتك'}
   const d2=migrate(d);if(!d2.deeds)throw 0;db=d2;return 'اترجعت النسخة'}
 const markBackup=()=>{db.settings.lastBackup=dayKey();save();render()};
-function copyText(t){try{navigator.clipboard.writeText(t).then(()=>{toast('اتنسخت. الصقها في الواتساب أو الملاحظات');markBackup()},()=>toast('النسخ مش متاح هنا'))}catch(e){toast('النسخ مش متاح هنا')}}
+function copyText(t){try{navigator.clipboard.writeText(t).then(()=>{toast('تم النسخ. الصقها حيث تريد');markBackup()},()=>toast('النسخ غير متاح هنا'))}catch(e){toast('النسخ غير متاح هنا')}}
 
 /* ================= events ================= */
 const toggle=(arr,v)=>{const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);return arr};
@@ -1200,7 +1190,7 @@ document.addEventListener('click',ev=>{
     return upd()}
   if(a==='open')return openDeed(id);
   if(a==='close-sheet')return closeSheet();
-  if(a==='quick'){if(APP!=='zad')return openNote(null,true);const dr=draftNote();if(dr&&dr.kind==='kbn')return openKBNew(dr.v.type,dr.v.t,dr.v);if(dr&&dr.kind!=='kbn'&&dr.v&&dr.v.mode==='plan')return openNote(null,true);return openKBNew(ZTYPES().includes(db.lastKbType)?db.lastKbType:'فائدة','')}
+  if(a==='quick'){if(APP!=='zad')return openNote(null,true);const dr=draftNote();if(dr&&dr.kind==='kbn')return openKBNew(dr.v.type,dr.v.t,dr.v);if(dr&&dr.kind!=='kbn'&&dr.v&&dr.v.mode==='plan')return openNote(null,true);openKBNew(ZTYPES().includes(db.lastKbType)?db.lastKbType:'فائدة','');if(view.tab==='zhome'&&view.kbn){view.kbn.hz=true;paintSheet()}return}
   if(a==='nd-mode'&&KBT[v]){const tx=(($('#ndText')||{}).value||'');dropDraft();return openKBNew(KBT[v],tx)}
   if(a==='kbn-mode'){const tx=(($('#kbnText')||{}).value||'');if(KBT[v]){view.kbn.type=KBT[v];view.kbn.t=tx;keepDraft();return paintSheet()}view.kbn=null;dropDraft();openNote(null,true);view.nd.mode=v;view.nd.text=tx;keepDraft();return paintSheet()}
   /* notes */
@@ -1213,18 +1203,18 @@ document.addEventListener('click',ev=>{
   if(a==='nd-clear'){dropDraft();const q=view.nd.quick;view.nd={text:'',src:db.noteCfg.srcs.includes(autoSrc())?autoSrc():'',topics:[],by:'',star:false,mode:'note',quick:q};return paintSheet()}
   if(a==='nd-top'){toggle(view.nd.topics,v);ndApply();return paintSheet()}
   if(a==='nd-star'){view.nd.star=!view.nd.star;ndApply();return paintSheet()}
-  if(a==='nd-save'){const s=view.nd,txt=(s.text||'').trim();if(!txt){toast('اكتب الأول');return}
-    if(s.mode==='plan'){plan(dayKey()).push({id:uid('p'),t:txt,done:false});dropDraft();save();closeSheet();toast('اتضافت لخطة النهارده');return}
+  if(a==='nd-save'){const s=view.nd,txt=(s.text||'').trim();if(!txt){toast('اكتب النص أولًا');return}
+    if(s.mode==='plan'){plan(dayKey()).push({id:uid('p'),t:txt,done:false});dropDraft();save();closeSheet();toast('أُضيفت إلى خطة اليوم');return}
     if(!s.id&&dupAsk(b,txt))return;const o={text:txt,src:s.src,topics:s.topics,by:(s.by||'').trim(),star:s.star};if(s.id)o.h=s.h||'';if(s.id)Object.assign(db.notes.find(x=>x.id===s.id),o);else db.notes.push({id:uid('n'),k:dayKey(),mosque:curMosque(),...o});
-    if(!s.id)dropDraft();save();closeSheet();toast(s.id?'اتحفظت':'اتحفظت الفائدة ✓');return}
+    if(!s.id)dropDraft();save();closeSheet();toast(s.id?'تم الحفظ':'تم حفظ الفائدة');return}
   if(a==='nd-del'){if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='متأكد؟';return}db.notes=db.notes.filter(x=>x.id!==view.nd.id);save();closeSheet();return}
-  if(a==='nd-plan'){plan(shift(dayKey(),1)).push({id:uid('p'),t:(view.nd.text||'').trim(),done:false});save();toast('اتضافت لخطة بكرة');return}
+  if(a==='nd-plan'){plan(shift(dayKey(),1)).push({id:uid('p'),t:(view.nd.text||'').trim(),done:false});save();toast('أُضيفت إلى خطة الغد');return}
   if(a==='nview'){view.nview=v;return render()}
   if(a==='ncfg')return openNoteCfg();
   if(a==='tagmgr')return openTagMgr();
   if(a==='tag-edit'){view.tagEdit=v;paintSheet();const x=$('#tagRen');if(x)x.focus();return}
   if(a==='tag-ren'){db.tagsV=Date.now();const to=(($('#tagRen')||{}).value||'').trim();if(!to||to===v){view.tagEdit='';return paintSheet()}const merge=allTags().some(o=>o.s===to);renameTagIn(db,v,to);save();view.tagEdit='';toast(merge?`اتدمج في "${to}"`:'اتغيّر الاسم');return paintSheet()}
-  if(a==='tag-del'){db.tagsV=Date.now();if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ هيتشال من كل حاجة';return}renameTagIn(db,v,'');save();view.tagEdit='';toast('اتمسح');return paintSheet()}
+  if(a==='tag-del'){db.tagsV=Date.now();if(!b.dataset.sure){b.dataset.sure=1;b.textContent='هل أنت متأكد؟ سيُزال من جميع العناصر';return}renameTagIn(db,v,'');save();view.tagEdit='';toast('تم الحذف');return paintSheet()}
   if(a==='tag-add'){db.tagsV=Date.now();const s=(($('#tagAdd')||{}).value||'').trim();if(!s)return;db.noteCfg.topics=db.noteCfg.topics||[];if(!db.noteCfg.topics.includes(s))db.noteCfg.topics.push(s);save();return paintSheet()}
   if(a==='cfg-back'&&view.cfgRet){const f=view.cfgRet;view.cfgRet=null;return f()}
   if(a==='cfg-back'){const n=view.nd;openNote(n.id||null,n.quick);Object.assign(view.nd,n);return paintSheet()}
@@ -1235,7 +1225,7 @@ document.addEventListener('click',ev=>{
   if(a==='acc-login')return doLogin(false);
   if(a==='acc-signup')return doLogin(true);
   if(a==='acc-sync'){sync.msg='';return syncNow()}
-  if(a==='acc-logout'){if(!view.logoutAsk){view.logoutAsk=true;return render()}view.logoutAsk=false;auth=null;saveAuth();sync.msg='';render();toast('خرجت. بياناتك لسه هنا');return}
+  if(a==='acc-logout'){if(!view.logoutAsk){view.logoutAsk=true;return render()}view.logoutAsk=false;auth=null;saveAuth();sync.msg='';render();toast('تم تسجيل الخروج. بياناتك محفوظة على هذا الجهاز');return}
   if(a==='loc-use')return useLocation();
   if(a==='loc-mode'){if(v==='1'){if(db.settings.loc){db.settings.useLoc=true;save();return render()}return useLocation()}db.settings.useLoc=false;save();return render()}
   /* schedule */
@@ -1243,24 +1233,24 @@ document.addEventListener('click',ev=>{
   if(a==='sc-on'){db.sched.on=v==='1';save();return render()}
   if(a==='sc-add'){const P=timesFor(keyOf(new Date())),n=new Date(),m=n.getHours()*60+n.getMinutes();db.sched.items.push({id:uid('s'),name:'عمل جديد',anchor:'clock',off:Math.ceil(m/15)*15%1440,dur:30,link:''});save();render();return openSchedItem(db.sched.items.length-1)}
   if(a==='sc-del'){if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='متأكد؟';return}db.sched.items.splice(Number(b.dataset.i),1);save();closeSheet();return}
-  if(a==='sc-reset'){if(!view.scReset){view.scReset=true;return render()}view.scReset=false;db.sched.items=defSched();save();render();toast('رجع الجدول الأصلي');return}
+  if(a==='sc-reset'){if(!view.scReset){view.scReset=true;return render()}view.scReset=false;db.sched.items=defSched();save();render();toast('تمت استعادة الجدول الأصلي');return}
   if(a==='sc-inc'){const it=db.sched.items[Number(b.dataset.i)];it.off+=Number(b.dataset.n);save();return paintSheet()}
   if(a==='sc-deed'){closeSheet(true);return openDeed(v,dayKey())}
   if(a==='qk'){view.qk=v;const t=$('#qText').value;paintSheet();$('#qText').value=t;return}
-  if(a==='qk-save'){const t=$('#qText').value.trim();if(!t){toast('اكتب الأول');return}if(view.qk==='note')addNote(t,NTAGS[0]);else plan(dayKey()).push({id:uid('p'),t,done:false});save();closeSheet();toast('اتحفظ');return}
+  if(a==='qk-save'){const t=$('#qText').value.trim();if(!t){toast('اكتب النص أولًا');return}if(view.qk==='note')addNote(t,NTAGS[0]);else plan(dayKey()).push({id:uid('p'),t,done:false});save();closeSheet();toast('تم الحفظ');return}
   /* plans */
   if(a==='pl-tog'){const x=plan(b.dataset.k)[b.dataset.i];x.done=!x.done;buzz();return upd()}
   if(a==='pl-del'){plan(b.dataset.k).splice(b.dataset.i,1);return upd()}
-  if(a==='pl-add'){const inp=document.getElementById('pl-'+b.dataset.k),val=inp.value.trim();if(!val){toast('اكتب الخطوة الأول');return}plan(b.dataset.k).push({id:uid('p'),t:val,done:false});upd();const n2=document.getElementById('pl-'+b.dataset.k);n2&&n2.focus();return}
+  if(a==='pl-add'){const inp=document.getElementById('pl-'+b.dataset.k),val=inp.value.trim();if(!val){toast('اكتب الخطوة أولًا');return}plan(b.dataset.k).push({id:uid('p'),t:val,done:false});upd();const n2=document.getElementById('pl-'+b.dataset.k);n2&&n2.focus();return}
   if(a==='mic'){if(b.dataset.capm)return toggleMic(tgtCap());if(b.dataset.kbn)return toggleMic(tgtNew());if(d){const f=findF(d,fid);if(f)toggleMic(tgtDeed(d,f))}return}
   if(a==='kbadd'&&d){const e=E(id);e.a=e.a||{};const arr=kbArr(e.a[fid]).filter(o=>(o.t||'').trim());const nid=uid('e');arr.push({id:nid,t:''});e.a[fid]=arr;save();if(sheetEl)paintSheet();else render();
     const el=document.querySelector(`[data-act="kbtext"][data-id="${id}"][data-f="${fid}"][data-e="${nid}"]`);if(el)el.focus();return}
-  if(a==='kbdel'&&d){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط تاني للمسح');return}const e=E(id);e.a[fid]=kbArr(e.a[fid]).filter(o=>o.id!==b.dataset.e);save();if(sheetEl)paintSheet();else render();return}
+  if(a==='kbdel'&&d){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط مرة أخرى للحذف');return}const e=E(id);e.a[fid]=kbArr(e.a[fid]).filter(o=>o.id!==b.dataset.e);save();if(sheetEl)paintSheet();else render();return}
   if(a==='kb-reveal'){view.kbRev=b.dataset.k;return render()}
-  if(a==='kb-rate'){const key=b.dataset.k,q2=Number(v);if(b.dataset.quiz){const r3=srsRate(key,q2);view.qz=null;closeSheet();toast(`هيرجعلك ${ivLabel(r3.ivl)}`);return}{const r3=srsRate(key,q2);const td=kbToday();if(td)td.done[key]=q2;view.kbRev=null;buzz();save();render();toast(`هيرجعلك ${ivLabel(r3.ivl)}`);return}
+  if(a==='kb-rate'){const key=b.dataset.k,q2=Number(v);if(b.dataset.quiz){const r3=srsRate(key,q2);view.qz=null;closeSheet();toast(`يعود للمراجعة ${ivLabel(r3.ivl)}`);return}{const r3=srsRate(key,q2);const td=kbToday();if(td)td.done[key]=q2;view.kbRev=null;buzz();save();render();toast(`يعود للمراجعة ${ivLabel(r3.ivl)}`);return}
     if(q2===0){r.box=1;r.due=kbAdd(today,1)}else if(q2===1){r.box=Math.max(1,r.box);r.due=kbAdd(today,Math.max(1,Math.round(KB_INT[r.box]/2)))}else{r.box=Math.min(7,r.box+1);r.due=kbAdd(today,KB_INT[r.box])}
-    r.last=today;r.reps++;db.kbr[key]=r;const td=kbToday();if(td)td.done[key]=q2;view.kbRev=null;buzz();save();render();toast(q2===0?'هيرجعلك بكرة':q2===1?`هيرجعلك بعد ${diffDays(today,r.due)} يوم`:`ممتاز. هيرجعلك بعد ${diffDays(today,r.due)} يوم`);return}
-  if(a==='kb-more'){const td=kbToday();if(!td)return;const nx=kbDueSort(kbEligible().filter(x=>!td.keys.includes(kbKey(x))))[0];if(!nx){toast('راجعت كل اللي عندك النهارده');return}td.keys.push(kbKey(nx));save();return render()}
+    r.last=today;r.reps++;db.kbr[key]=r;const td=kbToday();if(td)td.done[key]=q2;view.kbRev=null;buzz();save();render();toast(q2===0?'يعود للمراجعة غدًا':q2===1?`يعود للمراجعة بعد ${diffDays(today,r.due)} يوم`:`ممتاز. هيرجعلك بعد ${diffDays(today,r.due)} يوم`);return}
+  if(a==='kb-more'){const td=kbToday();if(!td)return;const nx=kbDueSort(kbEligible().filter(x=>!td.keys.includes(kbKey(x))))[0];if(!nx){toast('أنهيت مراجعة اليوم');return}td.keys.push(kbKey(nx));save();return render()}
   if(a==='kbt'){view.kbt=view.kbt===v?'':v;return render()}
   if(a==='ilm'){view.ilm=v;view.itag='';render();scrollTo(0,0);return}
   if(a==='itag'){view.itag=v;render();scrollTo(0,0);return}
@@ -1275,17 +1265,16 @@ document.addEventListener('click',ev=>{
   if(a==='kbi-tagbox'){view.kbiTag=!view.kbiTag;return paintSheet()}
   if(a==='kbi-tag'||a==='kbi-tagnew'){const s=a==='kbi-tag'?v:($('#kbiTag')||{}).value||'',x=s.trim().replace(/^#/,'');if(!x)return;const o=view.kbi?kbRef(view.kbi).o:view.kbn;if(!o)return;
     const on=a==='kbi-tagnew'||!(o.tags||[]).includes(x);o.tags=(o.tags||[]).filter(y=>y!==x);if(on)o.tags.push(x);db.tags=db.tags||[];if(!db.tags.includes(x))db.tags.push(x);if(view.kbi)kbRef(view.kbi).save();else keepDraft();return paintSheet()}
-  if(a==='kbi-del'){if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='متأكد؟';return}kbRef(view.kbi).del();closeSheet();toast('اتمسح');return}
+  if(a==='kbi-del'){if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='متأكد؟';return}kbRef(view.kbi).del();closeSheet();toast('تم الحذف');return}
   if(a==='kbn-type'){if(!view.kbn){const tx=(($('#ndText')||{}).value||'');dropDraft();return openKBNew(v,tx)}view.kbn.type=v;db.lastKbType=v;keepDraft();return paintSheet()}
   if(a==='kbn-plan'){const tx=(($('#kbnText')||{}).value||'');view.kbn=null;dropDraft();openNote(null,true);view.nd.mode='plan';view.nd.text=tx;keepDraft();return paintSheet()}
   if(a==='kbn-src'){view.kbn.src=view.kbn.src===v?'':v;return paintSheet()}
-  if(a==='hz-new'){openKBNew(db.lastKbType&&db.lastKbType!=='فائدة'?db.lastKbType:'حديث');view.kbn.hz=true;return paintSheet()}
   if(a==='kbn-hz'){view.kbn.hz=!view.kbn.hz;const t=$('#kbnText'),ti=$('#kbnTi');if(t)view.kbn.t=t.value;if(ti)view.kbn.ti=ti.value;return paintSheet()}
-  if(a==='kbn-save'){const s=view.kbn,tx=(($('#kbnText')||{}).value||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب الأول');return}if(!ti){toast('حط عنوان، هو اللي هيفكّرك في المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
-    if(s.type==='فائدة'){const nid=uid('n');if(s.hz)setHz('n|'+nid,true);db.notes.push({id:nid,k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),src:s.src||'',topics:s.tags||[]});dropDraft();save();view.kbn=null;closeSheet();toast('اتحفظت في الفوايد ✓');return}db.kb=db.kb||[];const sid=uid('kb');if(s.hz)setHz('s|'+sid,true);db.kb.push({id:sid,k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),tags:s.tags||[],src:s.src||''});dropDraft();save();view.kbn=null;closeSheet();toast(s.hz?'اتحفظ في المكتبة وفي الحفظ ✓':'اتحفظ في المكتبة ✓');if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
+  if(a==='kbn-save'){const s=view.kbn,tx=(($('#kbnText')||{}).value||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب النص أولًا');return}if(!ti){toast('أضف عنوانًا يذكّرك بالموضوع عند المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
+    if(s.type==='فائدة'){const nid=uid('n');if(s.hz)setHz('n|'+nid,true);db.notes.push({id:nid,k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),src:s.src||'',topics:s.tags||[]});dropDraft();save();view.kbn=null;closeSheet();toast('تمت الإضافة إلى المكتبة');return}db.kb=db.kb||[];const sid=uid('kb');if(s.hz)setHz('s|'+sid,true);db.kb.push({id:sid,k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),tags:s.tags||[],src:s.src||''});dropDraft();save();view.kbn=null;closeSheet();toast(s.hz?'أُضيف إلى المكتبة والحفظ':'أُضيف إلى المكتبة');if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
   if(a==='p40-edit')return openP40();
-  if(a==='p40-add'){const v2=$('#p40-new').value.trim();if(!v2){toast('اكتب البند الأول');return}db.p40.push({id:uid('p40'),text:v2,link:$('#p40-newlink').value||null});save();paintSheet();render();toast('اتضاف');return}
-  if(a==='p40-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط تاني للمسح');return}db.p40=db.p40.filter(x=>x.id!==id);save();paintSheet();return render()}
+  if(a==='p40-add'){const v2=$('#p40-new').value.trim();if(!v2){toast('اكتب البند أولًا');return}db.p40.push({id:uid('p40'),text:v2,link:$('#p40-newlink').value||null});save();paintSheet();render();toast('تمت الإضافة');return}
+  if(a==='p40-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط مرة أخرى للحذف');return}db.p40=db.p40.filter(x=>x.id!==id);save();paintSheet();return render()}
   if(a==='p40-mv'){const i=db.p40.findIndex(x=>x.id===id),j=i+Number(b.dataset.n);if(j<0||j>=db.p40.length)return;[db.p40[i],db.p40[j]]=[db.p40[j],db.p40[i]];save();paintSheet();return render()}
   if(a==='p40'){const l=logOf(k);l._p40=toggle(l._p40||[],id);buzz();return upd()}
   /* navigation */
@@ -1308,26 +1297,26 @@ document.addEventListener('click',ev=>{
   if(a==='edit-deed')return openDeedEditor(id);
   if(a==='mv'&&d){const i=db.deeds.indexOf(d),same=db.deeds.map((x,j)=>[x,j]).filter(([x])=>x.cat===d.cat),pos=same.findIndex(([x])=>x===d),to=same[pos+Number(b.dataset.n)];if(!to)return;db.deeds[i]=to[0];db.deeds[to[1]]=d;return upd()}
   if(a==='d-on'&&d){d.on=v==='1';return upd()}
-  if(a==='d-del'&&d){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط تاني';return}db.deeds=db.deeds.filter(x=>x!==d);(db.removed=db.removed||[]).push(d.id);db.p40.forEach(p=>{if(p.link===d.id)p.link=null});closeSheet();toast('اتمسح العمل');return}
+  if(a==='d-del'&&d){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط تاني';return}db.deeds=db.deeds.filter(x=>x!==d);(db.removed=db.removed||[]).push(d.id);db.p40.forEach(p=>{if(p.link===d.id)p.link=null});closeSheet();toast('تم حذف العمل');return}
   if(a==='d-add'){const name=$('#nd-name').value.trim();if(!name){toast('اكتب اسم العمل');return}
     const nd={id:uid('c'),name,cat:v,slot:$('#nd-slot').value,on:true,perf:[{id:'perf',label:'الأداء',type:'one',opts:['اتعمل','جزء منه','ما اتعملش']}],heart:H('heart'),st:{f:'perf',map:{'اتعمل':'done','جزء منه':'part','ما اتعملش':'miss'}}};
     if(v==='adab'){nd.perf=[];nd.heart=[];nd.noClose=true;nd.st={avg:true};nd.slot='review'}
     db.deeds.push(nd);save();render();openDeedEditor(nd.id);return}
   const F=d&&b.dataset.s?(secArr(d,b.dataset.s).find(f=>f.id===fid)):null;
-  if(a==='fl-del'&&d){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط تاني للمسح');return}d[b.dataset.s]=secArr(d,b.dataset.s).filter(f=>f.id!==fid);if(d.st&&(d.st.f===fid||d.st.num===fid))d.st={any:true};return upd()}
+  if(a==='fl-del'&&d){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط مرة أخرى للحذف');return}d[b.dataset.s]=secArr(d,b.dataset.s).filter(f=>f.id!==fid);if(d.st&&(d.st.f===fid||d.st.num===fid))d.st={any:true};return upd()}
   if(a==='op-del'&&F){F.opts.splice(Number(b.dataset.i),1);return upd()}
   if(a==='op-add'&&F){const inp=document.getElementById(`op-${b.dataset.s}-${fid}`),val=inp.value.trim();if(!val)return;F.opts.push(val);return upd()}
   if(a==='it-del'&&F){F.items.splice(Number(b.dataset.i),1);return upd()}
   if(a==='it-add'&&F){const val=document.getElementById('it-'+fid).value.trim();if(!val)return;F.items.push({n:val,goal:Number(document.getElementById('itg-'+fid).value||100)});return upd()}
   if(a==='fl-add'&&d){const s=b.dataset.s,lab=document.getElementById('nf-'+s).value.trim(),ty=document.getElementById('nft-'+s).value;if(!lab){toast('اكتب السؤال');return}
     const f={id:uid('q'),label:lab,type:ty};if(ty==='one'||ty==='many')f.opts=d.cat==='adab'?['قصّرت','إلى حدٍّ ما','التزمت']:[];if(ty==='num'){f.goal=10;f.unit=''}if(d.cat==='adab'&&ty==='one')f.cmt=true;
-    secArr(d,s).push(f);upd();toast(f.opts?'ضيف اختياراته تحت':'اتضاف السؤال');return}
+    secArr(d,s).push(f);upd();toast(f.opts?'أضف الاختيارات بالأسفل':'تمت إضافة السؤال');return}
   /* zad */
   if(a==='zad'){view.zad=v;return render()}
   if(a==='zad-go'){closeSheet(true);if(v==='kb'){if(APP!=='zad'){location.href='zad/';return}view.tab='lib';view.ilm='kb';view.sub=null;render();scrollTo(0,0);return}view.tab='zad';view.zad=v;view.sub=null;render();scrollTo(0,0);return}
   if(a==='gtype'){view.gtype=v;return render()}
   const WL=w=>{const [t2,x]=w.split(':');return t2==='j'?db.goals[x]:(db.gsecs.find(s=>s.id===x)||{items:[]}).items};
-  if(a==='goal-add'){const w=b.dataset.w,isJ=w[0]==='j',el=isJ?$('#gj-text'):document.getElementById('g-'+w.slice(2)),text=el.value.trim();if(!text){toast('اكتب الهدف الأول');return}
+  if(a==='goal-add'){const w=b.dataset.w,isJ=w[0]==='j',el=isJ?$('#gj-text'):document.getElementById('g-'+w.slice(2)),text=el.value.trim();if(!text){toast('اكتب الهدف أولًا');return}
     const g={id:uid('g'),text,done:false};if(isJ){g.metric=$('#gj-m').value;g.target=Number($('#gj-t').value||0);if(!g.target){toast('اكتب الرقم');return}}WL(w).push(g);return upd()}
   if(a==='goal-done'){const g=WL(b.dataset.w).find(x=>x.id===id);if(g){g.done=!g.done;buzz()}return upd()}
   if(a==='goal-del'){const arr=WL(b.dataset.w),i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);return upd()}
@@ -1335,19 +1324,19 @@ document.addEventListener('click',ev=>{
   if(a==='goal-mv'||a==='gsec-mv'){const arr=a==='goal-mv'?WL(b.dataset.w):db.gsecs,i=arr.findIndex(x=>x.id===id),k=i+Number(b.dataset.n);if(i<0||k<0||k>=arr.length)return;[arr[i],arr[k]]=[arr[k],arr[i]];buzz();save();render();
     const el=document.querySelector(`[data-act="${a}"][data-id="${id}"]`);if(el)el.closest(a==='goal-mv'?'.check':'section').animate([{background:'var(--lime)'},{background:'transparent'}],{duration:600});return}
   if(a==='gsec-add'){const val=$('#gsec-new').value.trim();if(!val)return;db.gsecs.push({id:uid('s'),name:val,items:[]});return upd()}
-  if(a==='gsec-del'){const s=db.gsecs.find(x=>x.id===id);if(s&&s.items.length&&!b.dataset.sure){b.dataset.sure=1;toast('القسم فيه أهداف. اضغط تاني للمسح');return}db.gsecs=db.gsecs.filter(x=>x.id!==id);return upd()}
+  if(a==='gsec-del'){const s=db.gsecs.find(x=>x.id===id);if(s&&s.items.length&&!b.dataset.sure){b.dataset.sure=1;toast('القسم يحتوي على أهداف. اضغط مرة أخرى للحذف');return}db.gsecs=db.gsecs.filter(x=>x.id!==id);return upd()}
   if(a==='dkind'){view.dkind=v;const t2=$('#duaText').value;render();$('#duaText').value=t2;return}
-  if(a==='dua-add'){const val=$('#duaText').value.trim();if(!val){toast('اكتب الدعاء الأول');return}db.duas.push({id:uid('dua'),text:val,k:view.dkind||'mine'});upd();toast('اتحفظ الدعاء');return}
-  if(a==='dua-del'){if(!b.dataset.sure){b.dataset.sure=1;toast('اضغط تاني للمسح');return}db.duas=db.duas.filter(x=>x.id!==id);return upd()}
+  if(a==='dua-add'){const val=$('#duaText').value.trim();if(!val){toast('اكتب الدعاء أولًا');return}db.duas.push({id:uid('dua'),text:val,k:view.dkind||'mine'});upd();toast('تم حفظ الدعاء');return}
+  if(a==='dua-del'){if(!b.dataset.sure){b.dataset.sure=1;toast('اضغط مرة أخرى للحذف');return}db.duas=db.duas.filter(x=>x.id!==id);return upd()}
   if(a==='fq-open'){view.kbn=null;view.nd=null;view.fqWin=false;return openFQ()}
   if(a==='fq-mode'){view.fqWin=!!v;return paintSheet()}
-  if(a==='fq-dec'){const W=!!view.fqWin,td=dayKey(),e=E('tazkiya',td),o=e.a[W?'fw':'f']||{},f=db.faults.find(x=>x.id===id);if(o[id]>0)o[id]--;if(f&&f.log&&f.log.length){const L=f.log[f.log.length-1];if(L.k===td&&(L.kind||'')===(W?'win':'')&&!L.felt&&!L.next&&f.log.filter(x=>x.k===td&&(x.kind||'')===(W?'win':'')).length>o[id])f.log.pop()}buzz();save();render();paintSheet();toast(`اتشالت مرة · ${f?f.name:''}: ${num(o[id]||0)} النهارده`);return}
+  if(a==='fq-dec'){const W=!!view.fqWin,td=dayKey(),e=E('tazkiya',td),o=e.a[W?'fw':'f']||{},f=db.faults.find(x=>x.id===id);if(o[id]>0)o[id]--;if(f&&f.log&&f.log.length){const L=f.log[f.log.length-1];if(L.k===td&&(L.kind||'')===(W?'win':'')&&!L.felt&&!L.next&&f.log.filter(x=>x.k===td&&(x.kind||'')===(W?'win':'')).length>o[id])f.log.pop()}buzz();save();render();paintSheet();toast(`أُزيلت مرة · ${f?f.name:''}: ${num(o[id]||0)} اليوم`);return}
   if(a==='fq'){const f=db.faults.find(x=>x.id===id);return f&&fqLog(f)}
-  if(a==='fq-new'){const val=(($('#fqNew')||{}).value||'').trim();if(!val){toast('اكتب العيب الأول');return}let f=db.faults.find(x=>x.name===val);if(!f){f={id:uid('flt'),g:'other',name:val,virtue:'',mode:'watch',on:true,detail:'',hist:[],stg:[],rules:[],log:[]};db.faults.push(f);suggestFault(f.id,true)}return fqLog(f)}
+  if(a==='fq-new'){const val=(($('#fqNew')||{}).value||'').trim();if(!val){toast('اكتب العيب أولًا');return}let f=db.faults.find(x=>x.name===val);if(!f){f={id:uid('flt'),g:'other',name:val,virtue:'',mode:'watch',on:true,detail:'',hist:[],stg:[],rules:[],log:[]};db.faults.push(f);suggestFault(f.id,true)}return fqLog(f)}
   if(a==='fault'){view.fOpen={};view.flog=null;view.fEditName=false;view.rEdit='';return openFault(id)}
-  if(a==='f-add'){const val=$('#fn-'+v).value.trim();if(!val){toast('اكتب الخُلق الأول');return}const nf={id:uid('flt'),g:v,name:'',virtue:val,mode:'watch',on:true,detail:'',hist:[],stg:[],rules:[],log:[]};db.faults.push(nf);save();render();view.fOpen={};view.flog=null;openFault(nf.id);suggestFault(nf.id,true);return}
+  if(a==='f-add'){const val=$('#fn-'+v).value.trim();if(!val){toast('اكتب الخُلق أولًا');return}const nf={id:uid('flt'),g:v,name:'',virtue:val,mode:'watch',on:true,detail:'',hist:[],stg:[],rules:[],log:[]};db.faults.push(nf);save();render();view.fOpen={};view.flog=null;openFault(nf.id);suggestFault(nf.id,true);return}
   if(a==='f-on'){const f=db.faults.find(x=>x.id===id);if(f)f.on=v==='1';return upd()}
-  if(a==='f-mode'){const f=db.faults.find(x=>x.id===id);if(!f)return;if(v==='focus'&&f.mode!=='focus'&&db.faults.filter(x=>x.mode==='focus').length>=2)toast('الأفضل متزودش عن عيبين تركيز');f.mode=v;f.on=v!=='off';return upd()}
+  if(a==='f-mode'){const f=db.faults.find(x=>x.id===id);if(!f)return;if(v==='focus'&&f.mode!=='focus'&&db.faults.filter(x=>x.mode==='focus').length>=2)toast('يُفضّل ألا تزيد عيوب التركيز عن اثنين');f.mode=v;f.on=v!=='off';return upd()}
   if(a==='f-stage'){const f=db.faults.find(x=>x.id===id);if(!f)return;f.stg=f.stg||[];const k=dayKey(),last=f.stg[f.stg.length-1];if(last&&last[0]===k)last[1]=Number(v);else f.stg.push([k,Number(v)]);buzz();return upd()}
   if(a==='f-fold'){view.fOpen=view.fOpen||{};view.fOpen[v]=!view.fOpen[v];return paintSheet()}
   if(a==='f-kb'){const f=db.faults.find(x=>x.id===id);if(!f)return;view.kbnBack=f.id;return openKBNew(v,'',{type:v,t:'',tags:[vName(f)],src:''})}
@@ -1356,9 +1345,10 @@ document.addEventListener('click',ev=>{
   if(a==='dh-day'){const k=b.dataset.k,i2=view.dhId;view.kbiBack=null;closeSheet(true);view.dhBack=i2;return openDeed(i2,k)}
   if(a==='rt')return rtApply(v);
   if(a==='go-zad'){location.href='zad/';return}
+  if(a==='go-waqfa'){location.href='../';return}
   if(a==='sess-go'){closeSheet(true);return startSess()}
   if(a==='sess-lib'){closeSheet(true);return startSess('lib')}
-  if(a==='sess-hz'){const k=v;setHz(k,!inHz(k));save();toast(inHz(k)?'اتضاف للحفظ ✓':'اتشال من الحفظ');return render()}
+  if(a==='sess-hz'){const k=v;setHz(k,!inHz(k));save();toast(inHz(k)?'أُضيف إلى الحفظ':'أُزيل من الحفظ');return render()}
   if(a==='sess-min'){view.sessMin=Number(v);return render()}
   if(a==='sess-open'){view.sess.open=true;return render()}
   if(a==='sess-rate'){const S=view.sess,key=S.q[S.i],q=Number(v);S.seen=S.seen||{};if(!S.seen[key]){srsRate(key,q);S.seen[key]=1}buzz();S.stats.n++;if(q>=2)S.stats.ok++;if(q===0&&!S.again[key]){S.again[key]=1;S.q.push(key)}S.i++;S.open=false;render();scrollTo(0,0);return}
@@ -1366,25 +1356,26 @@ document.addEventListener('click',ev=>{
   if(a==='col-rev'){const c=db.cols.find(x=>x.id===view.colId);return startSess(c.items.map(colOf).filter(Boolean),c.name)}
   if(a==='kbt-mgr'){view.kbnBack2={...view.kbn};return openTypeMgr()}
   if(a==='ty-add'){const n2=(($('#tyNew')||{}).value||'').trim();if(!n2)return;db.kbTypes=[...ZTYPES()];if(!db.kbTypes.includes(n2))db.kbTypes.push(n2);save();return paintSheet()}
-  if(a==='ty-del'){const n=typeCount(v);if(n){toast(`فيه ${n} حاجة من النوع ده. غيّر نوعهم الأول أو غيّر اسم النوع`);return}if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}db.kbTypes=ZTYPES().filter(x=>x!==v);if(db.lastKbType===v)db.lastKbType='';save();return paintSheet()}
+  if(a==='ty-del'){const n=typeCount(v);if(n){toast(`يحتوي هذا النوع على ${n} عنصر. انقلها أو غيّر اسم النوع أولًا`);return}if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}db.kbTypes=ZTYPES().filter(x=>x!==v);if(db.lastKbType===v)db.lastKbType='';save();return paintSheet()}
   if(a==='ty-ren'){const n2=(prompt('الاسم الجديد',v)||'').trim();if(!n2||n2===v)return;const T=ZTYPES();db.kbTypes=T.includes(n2)?T.filter(x=>x!==v):T.map(x=>x===v?n2:x);(db.kb||[]).forEach(x=>{if(x.type===v)x.type=n2});save();return paintSheet()}
   if(a==='ty-done'){const k=view.kbnBack2;view.kbnBack2=null;if(k){const t=ZTYPES().includes(k.type)?k.type:ZTYPES()[0];return openKBNew(t,k.t,{...k,type:t})}return closeSheet()}
   if(a==='kbt-new'){const n2=prompt('اسم النوع الجديد');const s2=(n2||'').trim();if(!s2)return;db.kbTypes=[...ZTYPES()];if(!db.kbTypes.includes(s2))db.kbTypes.push(s2);if(view.kbn)view.kbn.type=s2;save();return paintSheet()}
-  if(a==='c-new'||a==='c-join'){const val=(($(a==='c-new'?'#cName':'#cCode')||{}).value||'').trim();if(a==='c-join'&&!val){toast('اكتب الكود');return}
-    (async()=>{try{const j=await circleCall(a==='c-new'?'create_circle':'join_circle',a==='c-new'?{cname:val}:{ccode:val});if(j.error){toast('الكود ده مش موجود');return}
-      db.circle={id:j.id,name:j.name,code:j.code,owner:a==='c-new'};db.cmeta={pull:'1970-01-01T00:00:00Z',h:{}};save();view.cmem=null;render();toast(a==='c-new'?'اتعملت. ابعت الكود لصاحبك':'دخلت الحلقة ✓');await circleSync();render()}catch(e){toast('محتاج نت، جرّب تاني')}})();return}
-  if(a==='c-share'){const C=db.circle,msg=`تعالى نذاكر مع بعض على زاد\nالكود: ${C.code}\nhttps://designpple2-wq.github.io/waqfa-/zad/`;if(navigator.share)navigator.share({text:msg}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(msg);toast('اتنسخ')}return}
-  if(a==='c-leave'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ الحاجات اللي من غيرك هتختفي عندك';return}(async()=>{try{await rest(`circle_members?circle_id=eq.${db.circle.id}&user_id=eq.${auth.uid}`,{method:'DELETE'})}catch(e){}db.circle=null;db.shared={};db.cmeta=null;save();render()})();return}
+  if(a==='c-new'||a==='c-join'){const val=(($(a==='c-new'?'#cName':'#cCode')||{}).value||'').trim();if(a==='c-join'&&!val){toast('اكتب الرمز');return}
+    (async()=>{try{const j=await circleCall(a==='c-new'?'create_circle':'join_circle',a==='c-new'?{cname:val}:{ccode:val});if(j.error){toast('الرمز غير صحيح');return}
+      db.circle={id:j.id,name:j.name,code:j.code,owner:a==='c-new'};db.cmeta={pull:'1970-01-01T00:00:00Z',h:{}};save();view.cmem=null;render();toast(a==='c-new'?'اتعملت. ابعت الكود لصاحبك':'دخلت الحلقة ✓');await circleSync();render()}catch(e){toast('لا يوجد اتصال، حاول مرة أخرى')}})();return}
+  if(a==='c-share'){const C=db.circle,msg=`تعالى نذاكر مع بعض على زاد\nالكود: ${C.code}\nhttps://designpple2-wq.github.io/waqfa-/zad/`;if(navigator.share)navigator.share({text:msg}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(msg);toast('تم النسخ')}return}
+  if(a==='c-leave'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='هل أنت متأكد؟ ستختفي عناصر الآخرين من جهازك';return}(async()=>{try{await rest(`circle_members?circle_id=eq.${db.circle.id}&user_id=eq.${auth.uid}`,{method:'DELETE'})}catch(e){}db.circle=null;db.shared={};db.cmeta=null;save();render()})();return}
   if(a==='cap-open'){dropDraft();return openCap()}
   if(a==='cap-run')return capRun();
   if(a==='cap-ins'){view.capIns=!view.capIns;const t=$('#capText');if(t)capOf().t=t.value;paintSheet();const i=$('#capIns');i&&i.focus();return}
   if(a==='cap-items')return capItems(capOf().id);
   if(a==='cap-new'){view.capEdit=false;const t=$('#capText');if(t)capOf().t=t.value;setCapCur(null);capOf();save();return paintSheet()}
   if(a==='cap-pick'){view.capEdit=false;const t=$('#capText');if(t)capOf().t=t.value;setCapCur(b.dataset.v);save();return paintSheet()}
-  if(a==='cap-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط تاني للمسح');return}db.caps=db.caps.filter(x=>x.id!==b.dataset.v);save();return paintSheet()}
+  if(a==='cap-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط مرة أخرى للحذف');return}db.caps=db.caps.filter(x=>x.id!==b.dataset.v);save();return paintSheet()}
   if(a==='cap-mode'){const c=capOf(),t=$('#capText');if(t)c.t=t.value;c.mode=b.dataset.v;save();return paintSheet()}
-  if(a==='kbi-hz'){if(!v||v==='undefined|undefined|undefined')return;setHz(v,!inHz(v));save();buzz();toast(inHz(v)?'اتضاف للحفظ، هيدخل مراجعتك اليومية':'اتشال من الحفظ، لسه في المكتبة');return paintSheet()}
-  if(a==='kbi-pin'){const r=kbRef(view.kbi);if(!r.o)return;r.o.pin=r.o.pin===dayKey()?'':dayKey();if(r.o.pin){const x=kbItems().find(y=>y.nid===view.kbi.n||y.cid===view.kbi.c||y.sid===view.kbi.s);if(x&&!inHz(x))setHz(kbKey(x),true)}r.save();buzz();toast(r.o.pin?'اتثبّت، هيبان أول المراجعة النهارده':'اتشال من المتفق عليه');return paintSheet()}
+  if(a==='kbi-hz'){if(!v||v==='undefined|undefined|undefined')return;setHz(v,!inHz(v));save();buzz();toast(inHz(v)?'أُضيف إلى الحفظ وسيظهر في مراجعتك اليومية':'أُزيل من الحفظ، وما زال في المكتبة');return paintSheet()}
+  if(a==='rt-tog'){view.rt=!view.rt;return paintSheet()}
+  if(a==='kbi-pin'){const r=kbRef(view.kbi);if(!r.o)return;r.o.pin=r.o.pin===dayKey()?'':dayKey();if(r.o.pin){const x=kbItems().find(y=>y.nid===view.kbi.n||y.cid===view.kbi.c||y.sid===view.kbi.s);if(x&&!inHz(x))setHz(kbKey(x),true)}r.save();buzz();toast(r.o.pin?'أصبح مقرّر اليوم، ويظهر أول المراجعة':'أُزيل من مقرّر اليوم');return paintSheet()}
   if(a==='fix-run')return fixRun(v);
   if(a==='rv-open'){view.rvOpen=view.rvOpen===v?null:v;paintSheet();const i=$('#rvIns');i&&i.focus();return}
   if(a==='rv-send')return rvRun(v);
@@ -1392,7 +1383,7 @@ document.addEventListener('click',ev=>{
   if(a==='fix-x'){view.fix=null;return paintSheet()}
   if(a==='cap-on'){const x=capOf().items[b.dataset.i];x.on=!x.on;save();return paintSheet()}
   if(a==='cap-back'){view.capEdit=true;return paintSheet()}
-  if(a==='cap-drop'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}const c=capOf();c.items=null;view.capEdit=true;view.fix=null;save();toast('اتلغت النتيجة، ملاحظاتك زي ما هي');return paintSheet()}
+  if(a==='cap-drop'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}const c=capOf();c.items=null;view.capEdit=true;view.fix=null;save();toast('تم تجاهل النتيجة، وملاحظاتك كما هي');return paintSheet()}
   if(a==='cap-res'){view.capEdit=false;return paintSheet()}
   if(a==='cap-add')return capAdd();
   if(a==='quiz'){closeSheet(true);return openQuiz(b.dataset.key||'')}
@@ -1415,30 +1406,30 @@ document.addEventListener('click',ev=>{
   if(a==='fr-del'){const f=db.faults.find(x=>x.id===id);f.rules=(f.rules||[]).filter(x=>x.id!==b.dataset.r);save();return paintSheet()}
   if(a==='fl-new'){view.flog=v?{kind:'win'}:null;return paintSheet()}
   if(a==='fl-kind'){view.flog.kind=v;const keep=['flWhat','flFelt','flNext'].map(i=>($('#'+i)||{}).value||'');paintSheet();['flWhat','flFelt','flNext'].forEach((i,j)=>{const x=$('#'+i);if(x)x.value=keep[j]});return}
-  if(a==='fl-save'){const f=db.faults.find(x=>x.id===id),g=i=>(($('#'+i)||{}).value||'').trim(),o={id:uid('l'),k:dayKey(),kind:view.flog.kind,what:g('flWhat'),felt:g('flFelt'),next:g('flNext')};if(!o.what&&!o.next){toast('اكتب الموقف الأول');return}f.log=f.log||[];f.log.push(o);save();view.flog=null;toast('اتسجّل');return paintSheet()}
+  if(a==='fl-save'){const f=db.faults.find(x=>x.id===id),g=i=>(($('#'+i)||{}).value||'').trim(),o={id:uid('l'),k:dayKey(),kind:view.flog.kind,what:g('flWhat'),felt:g('flFelt'),next:g('flNext')};if(!o.what&&!o.next){toast('اكتب الموقف أولًا');return}f.log=f.log||[];f.log.push(o);save();view.flog=null;toast('تم التسجيل');return paintSheet()}
   if(a==='fdrill'&&d){const e=E(d.id);e.a=e.a||{};const m={...(e.a.fd||{})};if(m[b.dataset.k])delete m[b.dataset.k];else m[b.dataset.k]=true;e.a.fd=m;save();buzz();return sheetEl?paintSheet():render()}
   if(a==='fmore'){view.fmore=true;return sheetEl?paintSheet():render()}
   if(a==='f-del'){if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='متأكد؟';return}db.faults=db.faults.filter(x=>x.id!==id);closeSheet();return}
   /* notes */
   if(a==='ntag'){view.newTag=v;const t2=$('#nText').value;render();$('#nText').value=t2;return}
   if(a==='nfilter'){view.ntag=v;return render()}
-  if(a==='note-add'){const val=$('#nText').value.trim();if(!val){toast('اكتب النقطة الأول');return}addNote(val,view.newTag||NTAGS[0]);upd();toast('اتحفظت');return}
-  if(a==='note-del'){if(!b.dataset.sure){b.dataset.sure=1;toast('اضغط تاني للمسح');return}db.notes=db.notes.filter(x=>x.id!==id);return upd()}
+  if(a==='note-add'){const val=$('#nText').value.trim();if(!val){toast('اكتب النقطة أولًا');return}addNote(val,view.newTag||NTAGS[0]);upd();toast('تم الحفظ');return}
+  if(a==='note-del'){if(!b.dataset.sure){b.dataset.sure=1;toast('اضغط مرة أخرى للحذف');return}db.notes=db.notes.filter(x=>x.id!==id);return upd()}
   /* journey */
   if(a==='jtype'){view.jtype=v;return render()}
   if(a==='jbegin'){const ty=view.jtype||'d40',t2=JTYPES[ty],start=($('#jstart')||{}).value||dayKey(),jid='j'+Date.now(),stages=t2.stages.map((n,i)=>({id:jid+'s'+i,name:n,kind:t2.stageKind}));
-    db.journeys.push({id:jid,type:ty,days:t2.days,start,status:'active',stages,curStage:stages[0].id,mosques:[],shura:{}});upd();toast('بدأ الخروج، ربنا يتقبّل');return}
+    db.journeys.push({id:jid,type:ty,days:t2.days,start,status:'active',stages,curStage:stages[0].id,mosques:[],shura:{}});upd();toast('بدأ الخروج، تقبّل الله');return}
   const j=activeJ();
   if(a==='stage-add'&&j){const n=$('#stageName').value.trim();if(!n){toast('اكتب اسم المرحلة');return}const st={id:j.id+'s'+Date.now(),name:n,kind:$('#stageKind').value};j.stages.push(st);j.curStage=st.id;return upd()}
   if(a==='stage-rename'&&j){const n=$('#stageName').value.trim();if(!n){toast('اكتب الاسم');return}const st=j.stages.find(x=>x.id===j.curStage);st.name=n;st.kind=$('#stageKind').value;return upd()}
-  if(a==='mosque-add'&&j){const n=$('#mosqueName').value.trim();if(!n){toast('اكتب اسم المسجد');return}j.mosques.push({id:'m'+Date.now(),name:n,stage:j.curStage,start:dayKey()});upd();toast('اتسجل المسجد');return}
-  if(a==='jend'&&j){if(!view.endAsk){view.endAsk=true;return render()}j.status='archived';j.end=dayKey();view.endAsk=false;upd();toast('اتأرشف الخروج');return}
-  if(a==='person-add'&&j){const n=$('#pName').value.trim(),p=$('#pPhone').value.trim();if(!n){toast('اكتب الاسم');return}db.people.push({id:'p'+Date.now(),name:n,phone:p,date:k,j:j.id,mosque:curMosque()});upd();toast('اتضاف للأحباب');return}
+  if(a==='mosque-add'&&j){const n=$('#mosqueName').value.trim();if(!n){toast('اكتب اسم المسجد');return}j.mosques.push({id:'m'+Date.now(),name:n,stage:j.curStage,start:dayKey()});upd();toast('تم تسجيل المسجد');return}
+  if(a==='jend'&&j){if(!view.endAsk){view.endAsk=true;return render()}j.status='archived';j.end=dayKey();view.endAsk=false;upd();toast('تمت أرشفة الخروج');return}
+  if(a==='person-add'&&j){const n=$('#pName').value.trim(),p=$('#pPhone').value.trim();if(!n){toast('اكتب الاسم');return}db.people.push({id:'p'+Date.now(),name:n,phone:p,date:k,j:j.id,mosque:curMosque()});upd();toast('أُضيف إلى الأحباب');return}
   if(a==='mine'&&j){const sh=shuraOf(j,k),x=sh.assign[v]||(sh.assign[v]={});x.mine=!x.mine;return upd()}
   /* backup */
   if(a==='backup'){const txt=JSON.stringify(db);if(navigator.share)navigator.share({title:'نسخة وقفة '+dayKey(),text:txt}).then(markBackup,()=>{});else copyText(txt);return}
   if(a==='copy')return copyText(JSON.stringify(db));
-  if(a==='import'){try{toast(doImport($('#importBox').value));save();render()}catch(e){toast('النص ده مش نسخة سليمة')}return}
+  if(a==='import'){try{toast(doImport($('#importBox').value));save();render()}catch(e){toast('هذا النص ليس نسخة صالحة')}return}
 });
 document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!a)return;const id=el.dataset.id,d=id&&byId(id),fid=el.dataset.f,v=el.value;
   if(a==='ocr'){const file=el.files&&el.files[0];el.value='';if(!file)return;if(el.dataset.capm)return ocrImage(file,tgtCap());if(el.dataset.kbn)return ocrImage(file,tgtNew());const f=d&&findF(d,fid);if(f)ocrImage(file,tgtDeed(d,f));return}
@@ -1480,13 +1471,13 @@ document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!
   if(a==='kbi-src'){const r=kbRef(view.kbi);if(!r.o)return;if(srcPick(v,x=>{r.o.src=x;r.save()},()=>openKBItem(view.kbi)))return;r.o.src=v;r.save();return}
   if(a==='kbi-by'){const r=kbRef(view.kbi);if(r.o){r.o.by=v.trim();r.save()}return}
   if(a==='kbi-ti'){const r=kbRef(view.kbi);if(r.o){r.o.ti=v.trim();r.save()}return}
-  if(a==='sess-ti'){const x=kbItems().find(y=>kbKey(y)===el.dataset.key),r=x&&kbRef(x.nid?{n:x.nid}:x.cid?{c:x.cid}:x.sid?{s:x.sid}:{k:x.k,id:x.id,f:x.f,e:x.eid});if(r&&r.o){r.o.ti=v.trim();r.save();toast('اتحفظ العنوان')}return}
+  if(a==='sess-ti'){const x=kbItems().find(y=>kbKey(y)===el.dataset.key),r=x&&kbRef(x.nid?{n:x.nid}:x.cid?{c:x.cid}:x.sid?{s:x.sid}:{k:x.k,id:x.id,f:x.f,e:x.eid});if(r&&r.o){r.o.ti=v.trim();r.save();toast('تم حفظ العنوان')}return}
   if(a==='kbti'&&d){const e=E(id),o=kbArr((e.a||{})[fid]).find(x=>x.id===el.dataset.e);if(o){o.ti=v.trim();save()}return}
   if(a==='f-txt'&&f){f[el.dataset.k]=v.trim();save();return}
   if(a==='fr'&&f){const r=(f.rules||[]).find(x=>x.id===el.dataset.r);if(r){r[el.dataset.k]=v.trim();save()}return}
   if(a==='f-pct'&&f){const k=dayKey(),last=f.hist[f.hist.length-1];if(last&&last[0]===k)last[1]=Number(v);else f.hist.push([k,Number(v)]);return upd()}
-  if(a==='daystart'){db.settings.dayStart=v||'03:30';save();toast('اتحفظ');return}
-  if(a==='city'){db.settings.city=v;save();toast('اتحفظت المحافظة');return}
+  if(a==='daystart'){db.settings.dayStart=v||'03:30';save();toast('تم الحفظ');return}
+  if(a==='city'){db.settings.city=v;save();toast('تم حفظ المحافظة');return}
   const j=activeJ();if(!j)return;
   if(a==='jstage'){j.curStage=v;save();return}
   if(a==='shura'){const sh=shuraOf(j,view.day),[g,ff]=el.dataset.path.split('.');(sh[g]||(sh[g]={}))[ff]=v.trim();save();return}
