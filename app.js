@@ -558,7 +558,7 @@ function rtApply(v){const rc=rtRange&&rtRange.startContainer,box=(rc&&(rc.nodeTy
   if(k==='fc'||k==='hc'||k==='fb'||k==='fs'){view.rtPal='';const w=document.querySelector('.rtw');if(w)w.outerHTML=rtBar()}
   box.dispatchEvent(new Event('input',{bubbles:true}))}
 const richView=x=>x.h?x.h:esc(x.text||x.t||'');
-const kbCard=x=>`<button class="ncard" data-act="kb-open" ${kbAttr(x)}><span class="nm"><span class="badge done">${esc(x.type)}</span><span class="small muted">${x.by?esc(x.by)+' · ':''}${kbNext(x)}</span></span>${x.ti?`<b class="kti">${esc(x.ti)}</b>`:''}<p>${esc(x.text)}</p>${x.tags.length?`<span class="tagrow">${x.tags.map(s=>`<span class="tg">${esc(s)}</span>`).join('')}</span>`:''}</button>`;
+const kbCard=x=>`<button class="ncard" data-act="kb-open" ${kbAttr(x)}><span class="nm"><span class="badge done">${esc(x.type)}</span>${inHz(x)?'<span aria-label="في الحفظ">⭐</span>':''}<span class="small muted">${x.by?esc(x.by)+' · ':''}${kbNext(x)}</span></span>${x.ti?`<b class="kti">${esc(x.ti)}</b>`:''}<p>${esc(x.text)}</p>${x.tags.length?`<span class="tagrow">${x.tags.map(s=>`<span class="tg">${esc(s)}</span>`).join('')}</span>`:''}</button>`;
 function allTags(){const kb=kbItems(),m=new Map();const add=(s,key)=>{if(!s)return;const o=m.get(s)||{kb:0,notes:0};if(key)o[key]++;m.set(s,o)};
   (db.tags||[]).forEach(s=>add(s));(db.noteCfg.topics||[]).forEach(s=>add(s));kb.forEach(x=>x.tags.forEach(s=>add(s,'kb')));db.notes.forEach(n=>(n.topics||[]).forEach(s=>add(s,'notes')));
   return [...m].map(([s,o])=>({s,...o})).sort((a,b)=>(b.kb+b.notes)-(a.kb+a.notes))}
@@ -1058,13 +1058,13 @@ function reviewCard(){if(view.day!==dayKey())return '';const td=kbToday();if(!td
   return h+'</section>'}
 const kbNext=x=>{const s=(db.kbr||{})[kbKey(x)];if(!s)return 'لم يُراجَع بعد';const d=diffDays(dayKey(),s.due);return d<=0?'للمراجعة':`المراجعة الجاية بعد ${num(d)} يوم`};
 const nzS=t=>String(t||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/(^|\s)اب[ويا](?=\s|$)/g,'$1اب').replace(/\s+/g,' ').toLowerCase();
-function kbList(){const all=kbItems(),q=nzS((view.kbq||'').trim()),qw=q.split(' ').filter(Boolean),sel=view.kbtags||[],L=all.filter(x=>(!view.kbt||x.type===view.kbt)&&sel.every(s=>x.tags.includes(s))&&(!q||(z=>qw.every(w=>z.includes(w)))(nzS([x.ti,x.text,x.tags.join(' '),x.src,x.by,x.type].join(' ')))));
+function kbList(){const all=kbItems(),q=nzS((view.kbq||'').trim()),qw=q.split(' ').filter(Boolean),sel=view.kbtags||[],L=all.filter(x=>(!view.kbHz||inHz(x))&&(!view.kbt||x.type===view.kbt)&&sel.every(s=>x.tags.includes(s))&&(!q||(z=>qw.every(w=>z.includes(w)))(nzS([x.ti,x.text,x.tags.join(' '),x.src,x.by,x.type].join(' ')))));
   if(!L.length)return `<p class="empty">${all.length?'لا توجد نتائج.':'المكتبة فارغة. أضف أول عنصر بزر +.'}</p>`;
   const G=new Map();L.forEach(x=>{if(!G.has(x.k))G.set(x.k,[]);G.get(x.k).push(x)});
   return [...G].map(([k,arr])=>`<section class="slot"><div class="slot-h"><span>${fmt(k,{weekday:'long',day:'numeric',month:'long'})}</span></div><div class="ncards">${arr.map(kbCard).join('')}</div></section>`).join('')}
 function renderKB(){const all=kbItems(),types=[...new Set(ZTYPES().concat(all.map(x=>x.type)))],cnt=t2=>all.filter(x=>x.type===t2).length;
   let h=`
-   <div class="tstrip">${types.filter(t2=>cnt(t2)||view.kbt===t2).map(t2=>`<button class="tpill" data-act="kbt" data-v="${esc(t2)}" aria-pressed="${view.kbt===t2}"><b>${num(cnt(t2))}</b>${esc(t2==='آية'?'آيات':t2==='حديث'?'أحاديث':t2==='قصة'?'قصص':t2)}</button>`).join('')}</div>`;
+   <div class="tstrip"><button class="tpill" data-act="kb-hzf" aria-pressed="${!!view.kbHz}"><b>${num(all.filter(inHz).length)}</b>⭐ المحفوظات</button>${types.filter(t2=>cnt(t2)||view.kbt===t2).map(t2=>`<button class="tpill" data-act="kbt" data-v="${esc(t2)}" aria-pressed="${view.kbt===t2}"><b>${num(cnt(t2))}</b>${esc(t2==='آية'?'آيات':t2==='حديث'?'أحاديث':t2==='قصة'?'قصص':t2)}</button>`).join('')}</div>`;
   if(all.length&&APP==='zad')h+=`<button class="btn ghost block" data-act="sess-lib">${ico('spark')} مراجعة حرّة من المكتبة</button>`;
   return h+`<input class="inp" type="search" data-act="kbq" value="${esc(view.kbq||'')}" placeholder="ابحث في المكتبة">${(()=>{const u=new Set(all.flatMap(x=>x.tags)),ord=[...(db.tags||[]),...(db.noteCfg.topics||[])],used=[...new Set([...ord.filter(x=>u.has(x)),...u])];return used.length?`<div class="tagf"><div class="ch"><span class="small muted">التصنيفات</span><button class="link" data-act="tagmgr">تعديل</button></div><div class="tgrid ${view.tagsOpen?'open':''}">${used.map(s=>`<button class="chip" data-act="kbtag" data-v="${esc(s)}" aria-pressed="${(view.kbtags||[]).includes(s)}">${esc(s)}</button>`).join('')}</div><button class="link tmore" data-act="tags-tog">${view.tagsOpen?'إخفاء':'كل التصنيفات'}</button></div>`:''})()}<div id="kblist">${kbList()}</div>`}
 function renderDuas(){const sec=(k,t)=>{const L=db.duas.filter(x=>x.k===k);return `<section class="slot rise"><div class="slot-h"><span>${t}${L.length?` · <bdi>${L.length}</bdi>`:''}</span></div>${L.length?`<div class="ncards">${L.map(x=>`<div class="ncard dcard"><p>${esc(x.text)}</p><div class="dc-f"><button class="ib dz sm" data-act="dua-del" data-id="${x.id}" aria-label="امسح">${ico('trash')}</button></div></div>`).join('')}</div>`:'<p class="empty">فارغة.</p>'}</section>`};
@@ -1398,6 +1398,7 @@ document.addEventListener('click',ev=>{
   if(a==='kbi-hz'){if(!v||v==='undefined|undefined|undefined')return;setHz(v,!inHz(v));save();buzz();toast(inHz(v)?'أُضيف إلى الحفظ وسيظهر في مراجعتك اليومية':'أُزيل من الحفظ، وما زال في المكتبة');return paintSheet()}
   if(a==='hz-s'){view.hzS=view.hzS===v?'':v;return render()}
   if(a==='hz-t'){view.hzT=view.hzT===v?'':v;return render()}
+  if(a==='kb-hzf'){view.kbHz=!view.kbHz;return render()}
   if(a==='tags-tog'){view.tagsOpen=!view.tagsOpen;return render()}
   if(a==='rt-tog'){if(view.kbn&&$('#kbnText')){view.kbn.t=kbnTxt();const ti=$('#kbnTi');if(ti)view.kbn.ti=ti.value}view.rt=!view.rt;return paintSheet()}
   if(a==='kbi-pin'){const r=kbRef(view.kbi);if(!r.o)return;r.o.pin=r.o.pin===dayKey()?'':dayKey();if(r.o.pin){const x=kbItems().find(y=>y.nid===view.kbi.n||y.cid===view.kbi.c||y.sid===view.kbi.s);if(x&&!inHz(x))setHz(kbKey(x),true)}r.save();buzz();toast(r.o.pin?'متفق عليه اليوم، ويظهر أول المراجعة':'أُزيل من المتفق عليه اليوم');return paintSheet()}
