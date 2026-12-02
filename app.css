@@ -358,3 +358,13 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .nctl{display:flex;align-items:center;gap:10px;flex:none}.nctl input[type=time]{width:auto;min-width:96px;padding:6px 10px;direction:ltr}
 .nsw{width:46px;height:28px;border-radius:99px;border:0;background:var(--line);position:relative;padding:0;flex:none;transition:background .2s}.nsw i{position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:inset-inline-start .2s var(--ease)}
 .nsw.on{background:var(--forest)}.nsw.on i{inset-inline-start:21px}
+.crop{position:fixed;inset:0;z-index:200;background:#111;display:flex;flex-direction:column;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.crop-top{display:flex;flex-direction:column;gap:2px;padding:14px 18px 8px}.crop-top span{font-size:13px;opacity:.7}
+.crop-stage{flex:1;min-height:0;display:grid;place-items:center;padding:10px 18px;touch-action:none}
+.crop-wrap{position:relative;display:inline-block;max-width:100%;max-height:100%;line-height:0}.crop-wrap img{display:block;max-width:100%;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);user-select:none;-webkit-user-drag:none}
+.crop-box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);touch-action:none;cursor:move}
+.crop-box i{position:absolute;width:26px;height:26px;border:4px solid var(--neon,#7fdca6);touch-action:none}
+.crop-box i[data-h=tl]{top:-5px;left:-5px;border-width:4px 0 0 4px}.crop-box i[data-h=tr]{top:-5px;right:-5px;border-width:4px 4px 0 0}.crop-box i[data-h=bl]{bottom:-5px;left:-5px;border-width:0 0 4px 4px}.crop-box i[data-h=br]{bottom:-5px;right:-5px;border-width:0 4px 4px 0}
+.crop-box i::after{content:"";position:absolute;inset:-12px}
+.crop-foot{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;padding:12px 18px 16px}.crop-foot .btn{padding:12px 6px;font-size:14px}.crop-foot .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.crop-foot .btn:not(.ghost){background:var(--forest);color:#fff;border-color:var(--forest)}

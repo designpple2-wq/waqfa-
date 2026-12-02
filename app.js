@@ -1009,8 +1009,8 @@ function accountCard(){if(!auth)return `<section class="card"><h2>احفظ بي�
   return `<section class="card"><div class="ch"><h2>الحفظ أونلاين</h2>${cloudChip()}</div><p class="lead"><bdi dir="ltr">${esc(auth.email||'')}</bdi>${db.meta.syncedAt?` · آخر حفظ ${timeAgo(db.meta.syncedAt)}`:''}</p>
    <p class="small muted">بيتحفظ لوحده، ونسخة كاملة كل نص ساعة.</p>${sync.msg?`<div class="notice"><span>${esc(sync.msg)}</span></div>`:''}
    <div class="row-in"><button class="btn" data-act="acc-sync">حفظ الآن</button><button class="btn ghost" data-act="acc-logout">${view.logoutAsk?'متأكد؟':'خروج من الحساب'}</button></div></section>`}
-function shrinkImage(file,max=1800){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
-  c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.85).split(',')[1])};img.onerror=rej;img.src=url})}
+function shrinkImage(file,max=1800,cr=null){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const r=cr||{x:0,y:0,w:1,h:1},sx=r.x*img.width,sy=r.y*img.height,sw=r.w*img.width,sh=r.h*img.height,s=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');
+  c.width=Math.round(sw*s);c.height=Math.round(sh*s);c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.85).split(',')[1])};img.onerror=rej;img.src=url})}
 function toolsHTML(key,A){const busy=view.aiBusy&&view.aiBusy.key===key,isRec=rec&&rec.key===key;
   return `<span class="tools">${busy?prog('ai',view.aiBusy.e||20,[view.aiBusy.label],1):isRec?`<span class="busytxt rect" data-rect>0:00</span>`:''}
     <label class="tool ${busy||rec?'off':''}" aria-label="صوّر الصفحة" title="صوّر الصفحة">${ico('cam')}<input type="file" accept="image/*" data-act="ocr" ${A} hidden></label>
@@ -1037,7 +1037,18 @@ async function sendAI(payload,T,label){if(!auth){toast('سجّل الدخول أ
     const sel=T.put(txt);view.aiBusy=null;paintKB();const el=document.querySelector(sel);if(el)el.scrollIntoView({block:'center'})
     toast('تم التفريغ. راجعه وعدّل ما يلزم')}
   catch(err){view.aiBusy=null;paintKB();toast(err.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':err.message||'حدث خطأ غير متوقع')}finally{clearTimeout(tm)}}
-async function ocrImage(file,T){try{const image=await shrinkImage(file);await sendAI({image,mime:'image/jpeg'},T,'بيقرا الصفحة…')}catch(e){toast('تعذّر فتح الصورة')}}
+function cropPick(file){return new Promise(done=>{const url=URL.createObjectURL(file),ov=document.createElement('div');ov.className='crop';
+  ov.innerHTML=`<div class="crop-top"><b>حدّد الجزء اللي عايزه</b><span>اسحب الأطراف أو حرّك المربع</span></div><div class="crop-stage"><div class="crop-wrap"><img alt=""><div class="crop-box"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div></div><div class="crop-foot"><button class="btn ghost" data-c="x">إلغاء</button><button class="btn ghost" data-c="full">الصورة كاملة</button><button class="btn" data-c="ok">قص واستخراج</button></div>`;
+  document.body.appendChild(ov);const img=ov.querySelector('img'),box=ov.querySelector('.crop-box'),wrap=ov.querySelector('.crop-wrap');let r={x:.06,y:.06,w:.88,h:.88},drag=null;
+  const paint=()=>{Object.assign(box.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'})};img.onload=paint;img.src=url;
+  const fin=v=>{URL.revokeObjectURL(url);ov.remove();done(v)};
+  ov.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c)return;const k=c.dataset.c;fin(k==='x'?null:k==='full'?{x:0,y:0,w:1,h:1}:{...r})});
+  box.addEventListener('pointerdown',e=>{e.preventDefault();box.setPointerCapture(e.pointerId);drag={h:e.target.dataset.h||'m',sx:e.clientX,sy:e.clientY,r0:{...r},W:wrap.clientWidth,H:wrap.clientHeight}});
+  box.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/drag.W,dy=(e.clientY-drag.sy)/drag.H,o=drag.r0,M=.08,cl=(v,a,b)=>Math.max(a,Math.min(b,v));let{x,y,w,h}=o;
+    if(drag.h==='m'){x=cl(o.x+dx,0,1-o.w);y=cl(o.y+dy,0,1-o.h)}else{if(drag.h[1]==='l'){x=cl(o.x+dx,0,o.x+o.w-M);w=o.x+o.w-x}if(drag.h[1]==='r')w=cl(o.w+dx,M,1-o.x);if(drag.h[0]==='t'){y=cl(o.y+dy,0,o.y+o.h-M);h=o.y+o.h-y}if(drag.h[0]==='b')h=cl(o.h+dy,M,1-o.y)}
+    r={x,y,w,h};paint()});
+  const up=()=>{drag=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)})}
+async function ocrImage(file,T){try{const cr=await cropPick(file);if(!cr)return;const image=await shrinkImage(file,1800,cr);await sendAI({image,mime:'image/jpeg'},T,'بيقرا الصفحة…')}catch(e){toast('تعذّر فتح الصورة')}}
 async function toggleMic(T){const key=T.key;if(rec&&rec.key===key){rec.mr.stop();return}if(rec)return;
   if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
   if(!navigator.mediaDevices||!window.MediaRecorder){toast('استخدم ميكروفون لوحة المفاتيح');return}
