@@ -339,7 +339,7 @@ const scrollers=el=>{const L=[];for(let p=el.parentElement;p;p=p.parentElement)i
 const fitTA=(root=document)=>root.querySelectorAll('textarea.inp').forEach(x=>{const S=scrollers(x),h0=x.offsetHeight;x.style.height=h0+'px';x.style.height='0px';const want=Math.max(x.scrollHeight+2,parseFloat(getComputedStyle(x).minHeight)||0);x.style.height=want+'px';S.forEach(([p,t])=>{if(p)p.scrollTop=t});
   if(x===document.activeElement&&want>h0&&x.selectionEnd>=x.value.length-2){const r=x.getBoundingClientRect(),vh=window.visualViewport?window.visualViewport.height:innerHeight,sp=S[0]&&S[0][0];if(sp&&r.bottom>vh-12)sp.scrollTop+=r.bottom-vh+40}});
 function paintSheet(keepScroll=true){if(!sheetEl)return;const r=sheetRender();const b=sheetEl.querySelector('.sh-b'),st=b.scrollTop;
-  sheetEl.querySelector('.hh').innerHTML=r.head;b.innerHTML=r.body;sheetEl.querySelector('.sh-f').innerHTML=r.foot||'<button class="btn" data-act="close-sheet">تم</button>';fitTA(b);if(keepScroll)b.scrollTop=st;keepOpen()}
+  sheetEl.querySelector('.hh').innerHTML=r.head;b.innerHTML=r.body;sheetEl.querySelector('.sh-f').innerHTML=r.foot||'<button class="btn" data-act="close-sheet">تم</button>';fitTA(b);if(keepScroll)b.scrollTop=st;keepOpen();tickProg()}
 function closeSheet(silent){if(sheetEl){sheetEl.remove();sheetEl=null;document.body.classList.remove('lock');if(!silent){view.openK='';keepOpen();if(window.__rl)return location.reload();render();if(view.kbiBack){const fb=view.kbiBack;view.kbiBack=null;openFault(fb)}else if(view.dhBack){const db2=view.dhBack;view.dhBack=null;openDeedHist(db2)}}}}
 function openDeed(id,k=view.day){const d=byId(id);if(!d)return;
   openSheet(()=>{const s=stOf(d,k);return {head:`<div class="ch"><span class="eyebrow">${esc((CATS.find(c=>c[0]===d.cat)||[])[1]||'')}${k!==dayKey()?' · '+fmt(k,{weekday:'long',day:'numeric',month:'long'}):''}</span>${badge(s)}</div><h2 class="title">${esc(dname(d,k))}</h2>`,body:deedBody(d,k)}})}
@@ -683,12 +683,19 @@ const capList=c=>{const L=(db.caps||[]).filter(x=>x.id!==c.id&&(x.t||'').trim()&
   return `<div class="fld"><span class="lb">دروس سابقة</span><div class="list">${L.slice(0,15).map(x=>`<div class="row"><button class="t" data-act="cap-pick" data-v="${x.id}" style="text-align:start"><b>${esc(x.src||'ملاحظات')} · ${fmt(x.k,{weekday:'long',day:'numeric',month:'long'})}</b><span>${esc((x.t||'').trim().split('\n')[0].slice(0,60))}</span></button>${capRun_.has(x.id)?'<span class="badge">جارٍ الترتيب…</span>':x.added?`<span class="badge done">اتضاف ${num(x.added)}</span>`:(x.items||[]).length?'<span class="badge part">جاهز للمراجعة</span>':''}${xbtn('cap-del',`data-v="${x.id}"`)}</div>`).join('')}</div></div>`};
 const tgtCap=()=>({key:'cap',kind:'ملاحظات من بيان',put:txt=>{const c=capOf();c.t=(c.t||'').trim()?c.t.trim()+'\n'+txt:txt;save();return '#capText'}});
 const CONF={own:['done','كما كتبته'],high:['done','موثوق'],medium:['part','غالبًا'],low:['miss','للتحقق']};
-const capRun_=new Set();
+const capRun_=new Set(),PST={};
+const progD=x=>x<60?`${num(Math.round(x))} ث`:`${num(Math.floor(x/60))}:${String(Math.round(x%60)).padStart(2,'0')} د`;
+function prog(key,exp,steps,sm){if(!PST[key])PST[key]=Date.now();setTimeout(tickProg,0);return `<div class="prog ${sm?'sm':''}" data-pk="${key}" data-e="${exp}" data-st="${esc(steps.join('|'))}"><div class="pbar"><i></i></div><div class="pmeta"><span class="pst"></span><span class="ptm"></span></div></div>`}
+function tickProg(){document.querySelectorAll('.prog').forEach(p=>{const t0=PST[p.dataset.pk];if(!t0)return;const el=(Date.now()-t0)/1000,e=+p.dataset.e,f=Math.min(.96,1-Math.exp(-el/(e*.5))),st=p.dataset.st.split('|');
+  p.querySelector('.pbar i').style.width=(4+f*96).toFixed(1)+'%';p.querySelector('.pst').textContent=el>e*1.3?'بياخد وقت أطول من المعتاد… لسه شغال':st[Math.min(st.length-1,Math.floor(f/.96*st.length))];
+  p.querySelector('.ptm').innerHTML=p.classList.contains('sm')?progD(el):`${progD(el)} من حوالي ${progD(e)}`})}
+setInterval(tickProg,500);
+const capEst=t=>Math.max(30,Math.min(150,Math.round(25+(t||'').length/25)));
 function openCap(){view.nextK='cap';view.kbn=null;view.nd=null;view.capEdit=false;openSheet(capR)}
 function capR(){const c=capOf(),sum=c.mode==='sum';
-  if(capRun_.has(c.id))return {head:`<span class="eyebrow">ملاحظات</span><h2 class="title">${sum?'بيلخّص':'بينظّم ويصحّح'}…</h2>`,body:`<p class="lead">${sum?'بيعمل ملخص مرتب للبيان':'يرتّب كلامك في أقسام، ويصحّح الإملاء، ويُكمل الآيات والأحاديث، دون حذف شيء'}، ويستخرج كل آية وحديث وقصة على حدة.</p><p class="small muted">قد يستغرق دقيقة أو اثنتين. تقدر تبدأ درس جديد أو تقفل، والنتيجة هتظهر لما تخلص.</p>`,foot:'<button class="btn ghost" data-act="close-sheet">إغلاق</button><button class="btn" data-act="cap-new">+ درس جديد</button>'};
+  if(capRun_.has(c.id))return {head:`<span class="eyebrow">ملاحظات</span><h2 class="title">${sum?'بيلخّص':'بينظّم ويصحّح'}…</h2>`,body:`<p class="lead">${sum?'بيعمل ملخص مرتب للبيان':'يرتّب كلامك في أقسام، ويصحّح الإملاء، ويُكمل الآيات والأحاديث، دون حذف شيء'}، ويستخرج كل آية وحديث وقصة على حدة.</p>${prog('cap:'+c.id,capEst(c.t),sum?['بيقرأ ملاحظاتك','بيلخّص','بيستخرج الآيات والأحاديث','بيجهّز النتيجة']:['بيقرأ ملاحظاتك','بيرتّب الأقسام','بيصحّح ويكمّل الآيات والأحاديث','بيستخرج النصوص','بيجهّز النتيجة'])}<p class="small muted">تقدر تبدأ درس جديد أو تقفل، والنتيجة هتظهر لما تخلص.</p>`,foot:'<button class="btn ghost" data-act="close-sheet">إغلاق</button><button class="btn" data-act="cap-new">+ درس جديد</button>'};
   if(c.items&&c.items.length&&!view.capEdit)return {head:`<span class="eyebrow">راجع قبل الإضافة</span><h2 class="title">${num(c.items.length)} نتائج</h2>`,
-    body:`${view.rt?`<div class="rtstick">${rtBar()}</div>`:''}<p class="small muted">حدّد ما تثق بصحته. وما عليه علامة «للتحقق» راجعه في مصدر موثوق أولًا.</p>${itBusy.has(c.id)?'<p class="notice">جارٍ استخراج الآيات والأحاديث… يمكنك إضافة الدرس الآن أو الانتظار.</p>':c.items.every(x=>x.doc||x.sum)?'<button class="link" data-act="cap-items" style="align-self:flex-start">✦ استخراج الآيات والأحاديث فقط</button>':''}${c.items.map((x,i)=>{const cf=CONF[x.confidence]||CONF.low;return `<section class="capi ${x.on?'on':''}">
+    body:`${view.rt?`<div class="rtstick">${rtBar()}</div>`:''}<p class="small muted">حدّد ما تثق بصحته. وما عليه علامة «للتحقق» راجعه في مصدر موثوق أولًا.</p>${itBusy.has(c.id)?`<div class="notice">${prog('it:'+c.id,40,['بيستخرج الآيات والأحاديث'],1)}<span class="small">تقدر تضيف الدرس دلوقتي أو تستنى.</span></div>`:c.items.every(x=>x.doc||x.sum)?'<button class="link" data-act="cap-items" style="align-self:flex-start">✦ استخراج الآيات والأحاديث فقط</button>':''}${c.items.map((x,i)=>{const cf=CONF[x.confidence]||CONF.low;return `<section class="capi ${x.on?'on':''}">
       <div class="ch"><button class="pk-ck" data-act="cap-on" data-i="${i}" aria-label="اختار">${x.on?ico('ok'):''}</button><span class="badge ${x.sum||x.doc?'ink':cf[0]}">${x.sum?'الملخص':x.doc?'البيان مرتّب':cf[1]}</span>
        <select class="inp sm" data-act="cap-type" data-i="${i}">${[...new Set([...ZTYPES(),x.type])].map(o=>`<option ${o===x.type?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
       <input class="inp ti" data-act="cap-ti" data-i="${i}" value="${esc(x.title||'')}" placeholder="العنوان">${view.rt?richEd('cap-rich',{t:x.text,h:x.h},`data-i="${i}"`):`<textarea class="inp" data-act="cap-txt" data-i="${i}">${esc(x.text||'')}</textarea>`}
@@ -714,7 +721,7 @@ async function capRun(){const c=capOf(),notes=(($('#capText')||{}).value||c.t||'
     if(j.doc&&j.doc.sections&&j.doc.sections.length){const dd={type:'بيان',doc:j.doc,title:j.doc.title||'البيان',confidence:'high',on:true,from:'كل ملاحظاتك'};dd.text=docText(dd);sm.unshift(dd)}
     const cc=(db.caps||[]).find(x=>x.id===c.id);if(cc&&cc!==c){Object.assign(c,{...cc,items:c.items});db.caps[db.caps.indexOf(cc)]=c}else if(!cc){db.caps=db.caps||[];db.caps.unshift(c)}
     c.items=[...sm,...(j.items||[]).filter(x=>x&&x.text).map(x=>({...x,type:['حديث','آية','قصة','فائدة'].includes(x.type)?x.type:'فائدة',on:x.confidence!=='low'&&!dupOf(x.text)}))];save();if(!c.items.length)toast('لم يُعثر على نص واضح');else if(j.itemsFailed)setTimeout(()=>capItems(c.id,notes),50)}
-  catch(e){toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);capRun_.delete(c.id);
+  catch(e){toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);capRun_.delete(c.id);delete PST['cap:'+c.id];
     if(sheetEl&&sheetRender===capR){paintSheet();if(capCurV!==c.id&&(c.items||[]).length)toast('نتيجة الدرس السابق جاهزة في «دروس سابقة»')}else if((c.items||[]).length){if(!sheetEl){setCapCur(c.id);openCap()}else toast('اكتمل. افتح + ثم «تدوين درس»')}}}
 const itBusy=new Set();
 async function capItems(id,notes){const live=()=>(db.caps||[]).find(x=>x.id===id);let c=live();if(!c||itBusy.has(id))return;notes=notes||c.t;itBusy.add(id);bgPaint();
@@ -722,11 +729,11 @@ async function capItems(id,notes){const live=()=>(db.caps||[]).find(x=>x.id===id
     if(!r.ok||!j.items){toast('تعذّر استخراج النصوص. اضغط «استخراج» بعد قليل');return}
     const have=new Set((c.items||[]).map(x=>(x.text||'').slice(0,40)));const add=j.items.filter(x=>x&&x.text&&!have.has(x.text.slice(0,40))).map(x=>({...x,type:['حديث','آية','قصة'].includes(x.type)?x.type:'قصة',on:x.confidence!=='low'&&!dupOf(x.text)}));
     c.items=[...(c.items||[]),...add];toast(add.length?`استُخرج ${add.length} عنصر`:'لم يُعثر على آيات أو أحاديث')}
-  catch(e){toast('تعذّر استخراج النصوص. حاول بعد قليل')}finally{itBusy.delete(id);const x=live();if(x)delete x.itBusy;save();bgPaint()}}
+  catch(e){toast('تعذّر استخراج النصوص. حاول بعد قليل')}finally{itBusy.delete(id);delete PST['it:'+id];const x=live();if(x)delete x.itBusy;save();bgPaint()}}
 /* ✦ صحّح وكمّل: one item, checked and completed by AI */
 async function fixRun(where){const txt=where==='kbn'?(kbnTxt()||'').trim():((kbRef(view.kbi).o||{}).t||'').trim();
   if(!txt){toast('اكتب شيئًا أولًا');return}if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
-  if(where==='kbn')view.kbn.t=txt;view.fix={where,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
+  if(where==='kbn')view.kbn.t=txt;delete PST.fix;view.fix={where,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'complete',notes:txt,topics:TOPS()})});
     const j=await r.json().catch(()=>({}));if(!r.ok||!j.items||!j.items.length)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'تعذّر التعرّف عليه. حاول مرة أخرى');
     if(where==='kbn'&&j.items.length>1){const c={id:uid('cap'),t:txt,k:dayKey(),src:view.kbn.src||'',items:j.items.map(x=>({...x,on:x.confidence!=='low'&&!dupOf(x.text),hz:!!view.kbn.hz,pin:!!view.kbn.pin}))};db.caps=[c,...(db.caps||[])];setCapCur(c.id);save();dropDraft();view.fix=null;view.capEdit=false;openCap();toast(`وُجدت ${num(j.items.length)} عناصر منفصلة. راجعها ثم أضفها`);return}
@@ -735,13 +742,13 @@ async function fixRun(where){const txt=where==='kbn'?(kbnTxt()||'').trim():((kbR
 const rvRow=w=>view.rvOpen!==w?'':`<div class="row-in"><input class="inp" id="rvIns" placeholder="اكتب طلبك: اختصر، وسّع، رتّب في نقاط، غيّر العنوان…" enterkeyhint="send"><button class="btn sm" data-act="rv-send" data-v="${w}">إرسال</button></div>`;
 function rvText(w){const F=view.fix;if(F&&F.where===w&&F.res)return {t:(F.res.text||'').trim(),ti:F.res.title||'',type:F.res.type||''};if(w==='kbn'){const s=view.kbn;return {t:(kbnTxt()||s.t||'').trim(),ti:(($('#kbnTi')||{}).value||s.ti||'').trim(),type:s.type}}if(w==='kbi'){const o=kbRef(view.kbi).o||{};return {t:(o.t||'').trim(),ti:tiOf(o),type:o.type||''}}const x=capOf().items[+w.slice(4)]||{};return {t:(x.text||'').trim(),ti:x.title||'',type:x.type||''}}
 async function rvRun(w){const ins=(($('#rvIns')||{}).value||'').trim();if(!ins){toast('اكتب طلبك أولًا');return}const T=rvText(w);if(!T.t){toast('لا يوجد نص لتعديله');return}if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
-  if(w==='kbn')view.kbn.t=T.t;view.rvOpen=null;view.fix={where:w,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
+  if(w==='kbn')view.kbn.t=T.t;view.rvOpen=null;delete PST.fix;view.fix={where:w,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
   try{const r=await afetch(SB+'/functions/v1/revise',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({text:T.t,title:T.ti,type:T.type,ins})});const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.items||!j.items[0]||!j.items[0].text)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'تعذّر التعديل هذه المرة. حاول مرة أخرى');view.fix={where:w,res:{...j.items[0],type:T.type,source:''},rv:1}}
   catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
 const mdClean=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^[ \t]*[*\-][ \t]+/gm,'• ').replace(/^#+[ \t]*/gm,'').replace(/\n{3,}/g,'\n\n').trim();
 const mdHTML=t=>mdClean(String(t||'').replace(/\*\*(.+?)\*\*/g,'\u0001$1\u0002')).split('\n').map(l=>{let h=esc(l).replace(/\u0001/g,'<b>').replace(/\u0002/g,'</b>');const L=l.replace(/[\u0001\u0002]/g,'');if(L&&!L.startsWith('• ')&&L.length<70&&/[:：]$/.test(L))h=`<b>${h.replace(/<\/?b>/g,'')}</b>`;return h}).join('<br>');
-function fixBox(where){const F=view.fix;if(!F||F.where!==where)return '';if(F.busy)return '<p class="small muted">جارٍ التدقيق والإكمال…</p>';const x=F.res,cf=CONF[x.confidence]||CONF.low;
+function fixBox(where){const F=view.fix;if(!F||F.where!==where)return '';if(F.busy)return prog('fix',25,['بيقرأ النص','بيدقّق','بيكمّل الناقص','بيجهّز النتيجة']);const x=F.res,cf=CONF[x.confidence]||CONF.low;
   return `<section class="capi on"><div class="ch"><span class="badge ${cf[0]}">${cf[1]}</span><span class="small muted">${esc(x.type||'')}</span></div>${x.title?`<b>${esc(x.title)}</b>`:''}<p class="rv">${mdHTML(x.text)}</p>
    ${x.source?`<span class="small">${esc(x.source)}</span>`:''}${x.note?`<span class="small" style="color:var(--alert)">${esc(x.note)}</span>`:''}
    ${rvRow(where)}<div class="ch"><button class="link" data-act="fix-x">تجاهل</button><span class="hd-act"><button class="link" data-act="rv-open" data-v="${where}">تعديل بطلب</button><button class="btn sm" data-act="fix-use">اعتماد</button></span></div></section>`}
@@ -962,7 +969,7 @@ function accountCard(){if(!auth)return `<section class="card"><h2>احفظ بي�
 function shrinkImage(file,max=1800){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.85).split(',')[1])};img.onerror=rej;img.src=url})}
 function toolsHTML(key,A){const busy=view.aiBusy&&view.aiBusy.key===key,isRec=rec&&rec.key===key;
-  return `<span class="tools">${busy?`<span class="busytxt"><i class="spin"></i>${esc(view.aiBusy.label)}</span>`:isRec?`<span class="busytxt rect" data-rect>0:00</span>`:''}
+  return `<span class="tools">${busy?prog('ai',view.aiBusy.e||20,[view.aiBusy.label],1):isRec?`<span class="busytxt rect" data-rect>0:00</span>`:''}
     <label class="tool ${busy||rec?'off':''}" aria-label="صوّر الصفحة" title="صوّر الصفحة">${ico('cam')}<input type="file" accept="image/*" data-act="ocr" ${A} hidden></label>
     <button class="tool ${isRec?'rec':''} ${busy||(rec&&!isRec)?'off':''}" data-act="mic" ${A} aria-label="${isRec?'وقّف التسجيل':'سجّل بصوتك'}" title="${isRec?'وقّف التسجيل':'سجّل بصوتك'}">${ico(isRec?'stop':'mic')}</button></span>`}
 // where the text from a photo or voice goes
@@ -978,7 +985,7 @@ async function toWav16k(ab){const AC=window.AudioContext||window.webkitAudioCont
   ws(0,'RIFF');v.setUint32(4,36+ch.length*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,ch.length*2,true);
   for(let i=0;i<ch.length;i++){const s=Math.max(-1,Math.min(1,ch[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}return new Blob([buf],{type:'audio/wav'})}
 async function sendAI(payload,T,label){if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
-  view.aiBusy={key:T.key,label};paintKB();
+  delete PST.ai;view.aiBusy={key:T.key,label,e:payload&&payload.audio?35:20};paintKB();
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),130000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({...payload,kind:T.kind})});
     const j=await r.json().catch(()=>({}));
