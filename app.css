@@ -352,3 +352,5 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .ctool{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .ctool button{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:none;border:0;padding:6px 2px;font:inherit;font-size:13px;color:var(--muted);border-radius:10px;white-space:nowrap}
 .ctool button svg{width:15px;height:15px}.ctool button.on{color:var(--forest);font-weight:600}
+.notice.err{border-inline-start-color:var(--alert);background:#fbeceb;color:var(--alert)}.notice .ib{flex:none;background:none;border:0;color:inherit;padding:4px;opacity:.7}.notice .ib svg{width:16px;height:16px}
+.toast{max-width:calc(100% - 40px);text-align:center;cursor:pointer}.toast.bad{background:var(--alert)}
