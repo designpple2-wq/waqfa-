@@ -344,3 +344,11 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .pmeta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.pst{font-weight:600;color:var(--ink)}
 .prog.sm{width:170px;gap:3px;margin:0}.prog.sm .pmeta{font-size:11px}.prog.sm .pst{font-weight:500;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.pbar i{transition:none}}
+.pnote{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.cact{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
+.ctog{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctog button{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:9px 8px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.ctog button.on{background:var(--lime);border-color:var(--forest);color:var(--forest-deep)}
+.ctool{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.ctool button{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:none;border:0;padding:6px 2px;font:inherit;font-size:13px;color:var(--muted);border-radius:10px;white-space:nowrap}
+.ctool button svg{width:15px;height:15px}.ctool button.on{color:var(--forest);font-weight:600}
