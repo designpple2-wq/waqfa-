@@ -321,7 +321,7 @@ function keepOpen(){try{if(!sheetEl||!view.openK)return localStorage.removeItem(
   localStorage.setItem(OPK,JSON.stringify({k:view.openK,kbi:view.kbi,fix:F,rt:!!view.rt,ce:!!view.capEdit,sc:b?b.scrollTop:0}))}catch(e){}}
 function flushOpen(){const el=document.activeElement;if(el&&el.matches&&el.matches('input,textarea'))el.dispatchEvent(new Event('change',{bubbles:true}));if(view.kbn&&$('#kbnText')){view.kbn.t=kbnTxt();keepDraft()}keepOpen();try{save()}catch(e){}}
 window.sheetBusy=()=>!!sheetEl;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&sheetEl)flushOpen()});addEventListener('pagehide',()=>{if(sheetEl)flushOpen()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sheetEl)flushOpen();try{pushInfo()}catch(e){}}});addEventListener('pagehide',()=>{if(sheetEl)flushOpen()});
 function restoreOpen(){try{const o=JSON.parse(localStorage.getItem(OPK)||'null');if(!o||!o.k)return;view.rt=!!o.rt;
   if(o.k==='kbn'){const dr=draftNote();if(dr&&dr.kind==='kbn')openKBNew(dr.v.type,dr.v.t,dr.v);else openKBNew(ZTYPES().includes(db.lastKbType)?db.lastKbType:'فائدة','')}
   else if(o.k==='cap'){openCap();view.capEdit=o.ce}else if(o.k==='kbi'&&o.kbi)openKBItem(o.kbi);else return;
@@ -923,7 +923,7 @@ async function syncNow(force){if(!auth||sync.busy)return paintCloud();if(!naviga
       saveLocal()}
     sync.state='ok';sync.msg=''}
   catch(e){if(/stale/.test(e.message||'')&&!force){retry=true;db.meta.dirty=true}else{sync.state='error';if(!sync.msg)sync.msg=errAr(e.message)}}
-  sync.busy=false;paintCloud();if(retry){setTimeout(()=>syncNow(true),400);return}circleSync();if(view.sub==='settings'&&!sheetEl&&!typing())render()}
+  sync.busy=false;paintCloud();if(retry){setTimeout(()=>syncNow(true),400);return}circleSync();pushInfo();if(view.sub==='settings'&&!sheetEl&&!typing())render()}
 /* ===== الحلقة: library shared with friends; reviews stay personal ===== */
 const myPre=()=>auth?auth.uid.slice(0,8)+':':'';
 function myLibrary(){const out={},P=myPre();
@@ -963,6 +963,36 @@ async function doLogin(signup){const email=$('#acc-email').value.trim(),password
     if(j.access_token){view.accE=view.accP='';setSession(j);db.meta.syncedAt=null;db.meta.base=null;toast('أهلًا بك. جارٍ حفظ بياناتك…');await syncNow();toast('تم حفظ بياناتك على الإنترنت')}
     else sync.msg=`بعتنالك إيميل تأكيد على ${email}. افتح الرسالة واضغط الرابط (إن فتح صفحة لا تعمل فتجاهلها)، ثم عُد واضغط "دخول".`}
   catch(e){sync.msg=!signup&&/Invalid login/i.test(e.message)?'البريد أو كلمة المرور غير صحيحة. إن كانت هذه أول مرة، اضغط "حساب جديد".':errAr(e.message)}render()}
+/* ================= إشعارات ================= */
+const VAPID='BH2hurjoRjJEBmBnNgNNYheLB9QqemRsoqxqagL4MUA_p3WPzczpYxYtBqDQzIt8x1m3DYLoq9MfAIH1lDNngcE',NK='waqfa.ntf.'+APP;
+const NDEF=APP==='zad'?{rev:'06:00',pin:true}:{wq:'21:30'};
+let NT=(()=>{try{return JSON.parse(localStorage.getItem(NK)||'null')||{}}catch(e){return {}}})();
+const ntSave=()=>{try{localStorage.setItem(NK,JSON.stringify(NT))}catch(e){}};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+function pushInfoObj(){const td=dayKey();try{if(APP==='zad'){const Q=sessQueue(),dn=((db.kbDay||{})[td]||{}).done||{},R2=db.kbr||{},hz=kbItems().filter(inHz),dueBy={};
+    for(let i=1;i<=7;i++){const d=shift(td,i);dueBy[d]=hz.filter(x=>{const r=R2[kbKey(x)];return r&&r.reps&&r.due<=d}).length+Q.neu.length}
+    return {zad:{day:td,left:Q.q.filter(k=>!dn[k]).length,pins:Q.pin.filter(x=>!dn[kbKey(x)]).length,dueBy}}}
+  const L=daily(td);return {waqfa:{day:td,rec:L.filter(d=>stOf(d,td)).length,total:L.length}}}catch(e){return {}}}
+let piLast='';async function pushInfo(){if(!NT.on||!NT.ep||!auth||!navigator.onLine)return;const info=pushInfoObj(),js=JSON.stringify(info);if(js===piLast)return;
+  try{await rest('push_subs?endpoint=eq.'+encodeURIComponent(NT.ep),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({info,updated_at:new Date().toISOString()})});piLast=js}catch(e){}}
+async function ntfOn(){if(!auth){toast('سجّل الدخول الأول من فوق');return}if(!pushOK()){toast('الإشعارات مش متاحة هنا');return}
+  let p;try{p=await Notification.requestPermission()}catch(e){p='denied'}if(p!=='granted'){toast('لازم تسمح بالإشعارات عشان تشتغل');return render()}
+  view.ntBusy=true;render();try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const j=sub.toJSON();NT={on:true,ep:j.endpoint,prefs:{...NDEF,...(NT.prefs||{})}};
+    await rest('push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({endpoint:j.endpoint,app:APP,p256dh:j.keys.p256dh,auth:j.keys.auth,prefs:NT.prefs,info:pushInfoObj()})});
+    ntSave();toast('الإشعارات اشتغلت')}catch(e){toast('تعذّر تشغيل الإشعارات: '+(e.message||e))}view.ntBusy=false;render()}
+async function ntfOff(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  try{if(NT.ep)await rest('push_subs?endpoint=eq.'+encodeURIComponent(NT.ep),{method:'DELETE'})}catch(e){}NT={prefs:NT.prefs};ntSave();render();toast('الإشعارات اتقفلت')}
+async function ntfPrefs(){ntSave();render();if(!NT.ep)return;try{await rest('push_subs?endpoint=eq.'+encodeURIComponent(NT.ep),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({prefs:NT.prefs,sent:{}})})}catch(e){toast('تعذّر حفظ الإعداد، جرّب تاني')}}
+async function ntfTest(){try{const r=await afetch(SB+'/functions/v1/push',{method:'POST',body:JSON.stringify({test:true,app:APP})}),j=await r.json().catch(()=>({}));toast(j.sent?'اتبعت إشعار تجربة، استنى ثواني':'ما وصلش. اقفل الإشعارات وشغّلها تاني')}catch(e){toast('تعذّر الإرسال')}}
+function ntfCard(){const ios=/iphone|ipad/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(!pushOK())return `<section class="card"><h2>الإشعارات</h2><p class="small muted">${ios&&!standalone?'افتح التطبيق من أيقونته على الشاشة الرئيسية (مش من سفاري) عشان تقدر تشغّل الإشعارات. ومحتاج iOS 16.4 أو أحدث.':'الإشعارات مش مدعومة في المتصفح ده.'}</p></section>`;
+  if(Notification.permission==='denied')return `<section class="card"><h2>الإشعارات</h2><p class="small muted">الإشعارات مقفولة من إعدادات الموبايل. افتح الإعدادات ← الإشعارات ← ${APP==='zad'?'زاد':'وقفة'} وشغّلها.</p></section>`;
+  if(!NT.on)return `<section class="card"><h2>الإشعارات</h2><p class="small muted">${APP==='zad'?'تذكير بمراجعة الحفظ كل يوم، وتنبيه لما حد من مجموعتك يثبّت حاجة متفق عليها.':'تذكير بوقفة آخر اليوم لو لسه ما سجلتهاش.'}</p><button class="btn" data-act="ntf-on" ${view.ntBusy?'disabled':''}>${view.ntBusy?'جارٍ التشغيل…':'تشغيل الإشعارات'}</button></section>`;
+  const P=NT.prefs||NDEF,row=(k,lb,sub)=>`<div class="nrow"><span class="t"><b>${lb}</b><span class="small muted">${sub}</span></span><span class="nctl">${P[k]?`<input type="time" class="inp sm" data-act="ntf-t" data-k="${k}" value="${esc(P[k])}">`:''}<button class="nsw ${P[k]?'on':''}" data-act="ntf-k" data-k="${k}" role="switch" aria-checked="${!!P[k]}" aria-label="${lb}"><i></i></button></span></div>`;
+  return `<section class="card"><h2>الإشعارات</h2>${APP==='zad'?row('rev','مراجعة الحفظ','كل يوم في المعاد ده، لو عندك حاجة تراجعها')+`<div class="nrow"><span class="t"><b>📌 متفق عليه اليوم</b><span class="small muted">لما حد من مجموعتك يثبّت حاجة</span></span><span class="nctl"><button class="nsw ${P.pin!==false?'on':''}" data-act="ntf-pin" role="switch" aria-checked="${P.pin!==false}" aria-label="متفق عليه اليوم"><i></i></button></span></div>`:row('wq','وقفة اليوم','تذكير لو لسه ما خلصتش وقفة اليوم')}
+    <div class="ch"><button class="btn ghost sm" data-act="ntf-test">إرسال إشعار تجربة</button><button class="link danger" data-act="ntf-off">إيقاف الإشعارات</button></div></section>`}
 function accountCard(){if(!auth)return `<section class="card"><h2>احفظ بياناتك أونلاين</h2><p class="lead">سجّل بإيميلك، وبياناتك تتحفظ أونلاين وتلاقيها من أي موبايل.</p>
    <input class="inp" type="email" id="acc-email" placeholder="الإيميل" autocomplete="email" dir="ltr" value="${esc(view.accE||'')}"><input class="inp" type="password" id="acc-pass" placeholder="الباسورد (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr" value="${esc(view.accP||'')}">
    ${sync.msg?`<div class="notice"><span>${esc(sync.msg)}</span></div>`:''}<div class="row-in"><button class="btn" data-act="acc-login">دخول</button><button class="btn ghost" data-act="acc-signup">إنشاء حساب</button></div></section>`;
@@ -1160,8 +1190,8 @@ const pickList=(all,v)=>all.map(x=>{const on=x.tags.includes(v);return `<button 
 
 
 /* ---------- settings & customize ---------- */
-function renderSettings(){const s=db.settings;if(APP==='zad')return backTop('الإعدادات','زاد','back')+accountCard()+circleCard()+`<a class="card journey" href="../" style="text-align:start;color:inherit;text-decoration:none"><span class="ic">${ico('nafs')}</span><span class="t"><b>وقفة</b><span class="small muted">محاسبة النفس</span></span>${ico('fwd')}</a>`;
-  return backTop('الإعدادات','وقفة','back')+accountCard()+`
+function renderSettings(){const s=db.settings;if(APP==='zad')return backTop('الإعدادات','زاد','back')+accountCard()+ntfCard()+circleCard()+`<a class="card journey" href="../" style="text-align:start;color:inherit;text-decoration:none"><span class="ic">${ico('nafs')}</span><span class="t"><b>وقفة</b><span class="small muted">محاسبة النفس</span></span>${ico('fwd')}</a>`;
+  return backTop('الإعدادات','وقفة','back')+accountCard()+ntfCard()+`
   <button class="card journey" data-act="go" data-v="sched" style="text-align:start"><span class="ic">${ico('salah')}</span><span class="t"><b>جدول اليوم</b><span class="small muted">برنامج الخروج ومواعيده، والعمل الجاي</span></span>${ico('fwd')}</button>
   <a class="card journey" href="widget.html" style="text-align:start;color:inherit;text-decoration:none"><span class="ic">${ico('map')}</span><span class="t"><b>ويدجت للشاشة الرئيسية</b><span class="small muted">الصلاة الجاية والعمل الجاي على شاشة الآيفون</span></span>${ico('fwd')}</a>
   <button class="card journey" data-act="p40-edit" style="text-align:start"><span class="ic">${ico('adab')}</span><span class="t"><b>خطة الأربعين</b><span class="small muted">${db.p40.length?`${num(db.p40.length)} بند يومي`:'بنودك اليومية طول الخروج'}</span></span>${ico('fwd')}</button>
@@ -1413,6 +1443,9 @@ document.addEventListener('click',ev=>{
   if(a==='cap-run')return capRun();
   if(a==='cap-ins'){view.capIns=!view.capIns;const t=$('#capText');if(t)capOf().t=t.value;paintSheet();const i=$('#capIns');i&&i.focus();return}
   if(a==='cap-items')return capItems(capOf().id);
+  if(a==='ntf-on')return ntfOn();if(a==='ntf-off')return ntfOff();if(a==='ntf-test')return ntfTest();
+  if(a==='ntf-k'){const k=b.dataset.k;NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs[k]=NT.prefs[k]?'':NDEF[k];return ntfPrefs()}
+  if(a==='ntf-pin'){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs.pin=NT.prefs.pin===false;return ntfPrefs()}
   if(a==='cap-msgx'){delete capOf().msg;save();return paintSheet()}
   if(a==='cap-new'){view.capEdit=false;const t=$('#capText');if(t)capOf().t=t.value;setCapCur(null);capOf();save();return paintSheet()}
   if(a==='cap-pick'){view.capEdit=false;const t=$('#capText');if(t)capOf().t=t.value;setCapCur(b.dataset.v);save();return paintSheet()}
@@ -1483,7 +1516,7 @@ document.addEventListener('click',ev=>{
   if(a==='copy')return copyText(JSON.stringify(db));
   if(a==='import'){try{toast(doImport($('#importBox').value));save();render()}catch(e){toast('هذا النص ليس نسخة صالحة')}return}
 });
-document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!a)return;const id=el.dataset.id,d=id&&byId(id),fid=el.dataset.f,v=el.value;
+document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!a)return;if(a==='ntf-t'){if(/^\d{2}:\d{2}$/.test(el.value)){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs[el.dataset.k]=el.value;ntfPrefs()}return}const id=el.dataset.id,d=id&&byId(id),fid=el.dataset.f,v=el.value;
   if(a==='ocr'){const file=el.files&&el.files[0];el.value='';if(!file)return;if(el.dataset.capm)return ocrImage(file,tgtCap());if(el.dataset.kbn)return ocrImage(file,tgtNew());const f=d&&findF(d,fid);if(f)ocrImage(file,tgtDeed(d,f));return}
   if(a==='kbtext'&&d){const e=E(id);e.a=e.a||{};const arr=kbArr(e.a[fid]),eid=el.dataset.e,o=arr.find(x=>x.id===eid);
     if(o)o.t=v.trim();else if(v.trim()){const nid=uid('e');arr.push({id:nid,t:v.trim()});el.dataset.e=nid}e.a[fid]=arr;delete e.miss;save();
