@@ -588,7 +588,7 @@ function sessQueue(only){const td=dayKey(),R2=db.kbr||{};
   const lim=999,neu=all.filter(x=>!(R2[kbKey(x)]||{}).reps).slice().reverse().slice(0,lim);
   const pin=only?[]:kbItems().filter(x=>x.pin===td),pk=new Set(pin.map(kbKey)),nd=due.filter(x=>!pk.has(kbKey(x))),nn=neu.filter(x=>!pk.has(kbKey(x)));
   return {pin,due:nd,neu:nn,q:[...pin,...nd,...nn].map(kbKey)}}
-function startSess(only,label){const Q=sessQueue(only);if(!Q.q.length){toast(only==='lib'?'كل عناصر المكتبة في الحفظ':only?'المجموعة فارغة':'لا توجد مراجعة الآن');return}
+function startSess(only,label){if(!only){let ch=0;kbItems().forEach(x=>{if(x.pin===dayKey()&&!inHz(x)){setHz(kbKey(x),true);ch=1}});if(ch)save()}const Q=sessQueue(only);if(!Q.q.length){toast(only==='lib'?'كل عناصر المكتبة في الحفظ':only?'المجموعة فارغة':'لا توجد مراجعة الآن');return}
   view.sess={q:Q.q,i:0,open:false,t0:Date.now(),min:view.sessMin??15,stats:{n:0,ok:0},again:{},label:label||(only==='lib'?'مراجعة المكتبة':''),lib:only==='lib'};view.sub='sess';render();scrollTo(0,0)}
 function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome()}const map=new Map(kbItems().map(x=>[kbKey(x),x]));
   const el=Math.floor((Date.now()-S.t0)/60000),over=S.min&&el>=S.min;
@@ -682,7 +682,8 @@ function capR(){const c=capOf(),sum=c.mode==='sum';
        <select class="inp sm" data-act="cap-type" data-i="${i}">${[...new Set([...ZTYPES(),x.type])].map(o=>`<option ${o===x.type?'selected':''}>${esc(o)}</option>`).join('')}</select></div>
       <input class="inp ti" data-act="cap-ti" data-i="${i}" value="${esc(x.title||'')}" placeholder="العنوان">${view.rt?richEd('cap-rich',{t:x.text,h:x.h},`data-i="${i}"`):`<textarea class="inp" data-act="cap-txt" data-i="${i}">${esc(x.text||'')}</textarea>`}
       ${x.source?`<span class="small">${esc(x.source)}</span>`:''}${x.note?`<span class="small" style="color:var(--alert)">${esc(x.note)}</span>`:''}
-      ${!x.doc&&!x.sum&&dupOf(x.text)?`<span class="small" style="color:var(--alert)">موجود قبل كده: «${esc(tiOf(dupOf(x.text))||'')}»</span>`:''}${x.from?`<span class="small muted">كتبت: ${esc(x.from)}</span>`:''}<div class="airow"><button class="tg add ${view.rt?'on':''}" data-act="rt-tog">${ico('pen')}تنسيق</button><button class="tg add ${x.hz?'on':''}" data-act="cap-hz" data-i="${i}">⭐ للحفظ</button><button class="tg add ${x.pin?'on':''}" data-act="cap-pin" data-i="${i}">📌 متفق عليه اليوم</button><button class="tg add" data-act="rv-open" data-v="cap:${i}">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='cap:'+i?'':rvRow('cap:'+i)}${fixBox('cap:'+i)}</section>`}).join('')}`,
+      ${!x.doc&&!x.sum&&dupOf(x.text)?`<span class="small" style="color:var(--alert)">موجود قبل كده: «${esc(tiOf(dupOf(x.text))||'')}»</span>`:''}${x.from?`<span class="small muted">كتبت: ${esc(x.from)}</span>`:''}<div class="ctags">${(view.capTagI===i?TOPS():keepTags(x.tags)).map(t=>`<button class="tg ${keepTags(x.tags).includes(t)?'on':''}" data-act="cap-tag" data-i="${i}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}<button class="tg add" data-act="cap-tags" data-i="${i}">${view.capTagI===i?'تم':keepTags(x.tags).length?'تعديل التصنيف':'+ تصنيف'}</button></div>
+      <div class="airow"><button class="tg add ${view.rt?'on':''}" data-act="rt-tog">${ico('pen')}تنسيق</button><button class="tg add ${x.hz||x.pin?'on':''}" data-act="cap-hz" data-i="${i}">⭐ للحفظ</button><button class="tg add ${x.pin?'on':''}" data-act="cap-pin" data-i="${i}">📌 متفق عليه اليوم</button><button class="tg add" data-act="rv-open" data-v="cap:${i}">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='cap:'+i?'':rvRow('cap:'+i)}${fixBox('cap:'+i)}</section>`}).join('')}`,
     foot:`<button class="btn ghost" data-act="cap-drop">تجاهل</button><button class="btn ghost" data-act="cap-back">رجوع</button><button class="btn" data-act="cap-add">إضافة (${num(c.items.filter(x=>x.on).length)})</button>`};
   return {head:'<span class="eyebrow">ملاحظات</span><h2 class="title">دوّن ما تسمعه</h2>',
    body:`<div class="fld"><span class="lb">المصدر</span>${srcSel('cap-src',c.src)}</div>
@@ -754,7 +755,7 @@ function capAdd(){const c=capOf(),all=(c.items||[]).filter(x=>x.on);if(!all.leng
     if(x.sum&&x.text===capSumText(x)){db.kb.push({id:uid('kb'),k,type:'ملخص',ti:x.title,t:x.text,h:x.sum.sections.map(s=>`<h3>${esc(s.heading||'')}</h3><ul>${(s.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`).join(''),tags:[],src:c.src||''});return}
     if(x.type==='فائدة'){db.notes.push({id:uid('n'),ts:Date.now(),...(x.h?{h:x.h}:{}),k,mosque:curMosque(),text:(x.text||'').trim(),ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),src:c.src||'',topics:keepTags(x.tags).slice(0,3)});return}
     const tx=(x.text||'').trim()+(x.source?`\n(${x.source})`:'');db.kb.push({id:uid('kb'),ts:Date.now(),k,type:x.type,ti:(x.title||'').trim()||(x.text||'').trim().split(/\s+/).slice(0,6).join(' '),t:tx,
-    h:(x.h||esc((x.text||'').trim()).replace(/\n/g,'<br>'))+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:keepTags(x.tags).slice(0,3),src:c.src||''})})(x0);const isN=db.notes.length>b0,o=isN?db.notes[db.notes.length-1]:db.kb.length>a0?db.kb[db.kb.length-1]:null;if(o){if(x0.pin)o.pin=dayKey();if(x0.hz)setHz((isN?'n|':'s|')+o.id,true)}});
+    h:(x.h||esc((x.text||'').trim()).replace(/\n/g,'<br>'))+(x.source?`<br><span style="color: rgb(90, 103, 94);">(${esc(x.source)})</span>`:''),tags:keepTags(x.tags).slice(0,3),src:c.src||''})})(x0);const isN=db.notes.length>b0,o=isN?db.notes[db.notes.length-1]:db.kb.length>a0?db.kb[db.kb.length-1]:null;if(o){if(x0.pin)o.pin=dayKey();if(x0.hz||x0.pin)setHz((isN?'n|':'s|')+o.id,true)}});
   c.items=null;c.added=(c.added||0)+sel.length;setCapCur(null);db.caps=(db.caps||[]).slice(0,30);save();closeSheet();toast(sel.length?`أُضيف ${num(sel.length)} إلى المكتبة${dup?` · ${num(dup)} موجود مسبقًا`:''}`:'كل العناصر موجودة مسبقًا، ولم يُكرَّر شيء')}
 function splitItems(tx,def){const M=/^[ \t]*(حديث|قصة|قصه|آية|اية|فائدة)[ \t]*[:：][ \t]*/,fix={'قصه':'قصة','اية':'آية'},out=[];let cur=null;
   String(tx||'').split('\n').forEach(l=>{const m=l.match(M);if(m){cur={type:fix[m[1]]||m[1],lines:[l.slice(m[0].length)]};out.push(cur)}else{if(!cur){cur={type:def,lines:[]};out.push(cur)}cur.lines.push(l)}});
@@ -1290,7 +1291,7 @@ document.addEventListener('click',ev=>{
   if(a==='cap-resume'){setCapCur(v);view.capEdit=false;return openCap()}
   if(a==='kbn-split'){return splitToReview(kbnTxt()||view.kbn.t)}
   if(a==='kbn-one'){view.kbn.multiOk=true;view.kbn.multi=false;paintSheet();const sb=$('[data-act="kbn-save"]');sb&&sb.click();return}
-  if(a==='kbn-pin'){view.kbn.pin=!view.kbn.pin;const ti=$('#kbnTi');if($('#kbnText'))view.kbn.t=kbnTxt();if(ti)view.kbn.ti=ti.value;return paintSheet()}
+  if(a==='kbn-pin'){view.kbn.pin=!view.kbn.pin;if(view.kbn.pin)view.kbn.hz=true;const ti=$('#kbnTi');if($('#kbnText'))view.kbn.t=kbnTxt();if(ti)view.kbn.ti=ti.value;return paintSheet()}
   if(a==='kbn-hz'){view.kbn.hz=!view.kbn.hz;const ti=$('#kbnTi');if($('#kbnText'))view.kbn.t=kbnTxt();if(ti)view.kbn.ti=ti.value;return paintSheet()}
   if(a==='kbn-save'){const s=view.kbn,tx=(kbnTxt()||s.t||'').trim(),ti=(($('#kbnTi')||{}).value||s.ti||'').trim();if(!tx){toast('اكتب النص أولًا');return}if(!ti){toast('أضف عنوانًا يذكّرك بالموضوع عند المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(!['بيان','ملخص'].includes(s.type)&&!s.multiOk&&splitItems(tx,s.type).length>1){s.multi=true;s.t=tx;const ti0=$('#kbnTi');if(ti0)s.ti=ti0.value;keepDraft();return paintSheet()}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
     if(s.type==='فائدة'){const nid=uid('n');if(s.hz)setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),src:s.src||'',topics:s.tags||[]});dropDraft();save();view.kbn=null;closeSheet();toast('تمت الإضافة إلى المكتبة');return}db.kb=db.kb||[];const sid=uid('kb');if(s.hz)setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(s.h&&tx===(s.t||'').trim()?{h:s.h}:{}),tags:s.tags||[],src:s.src||''});dropDraft();save();view.kbn=null;closeSheet();toast(s.hz?'أُضيف إلى المكتبة والحفظ':'أُضيف إلى المكتبة');if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
@@ -1401,7 +1402,7 @@ document.addEventListener('click',ev=>{
   if(a==='kb-hzf'){view.kbHz=!view.kbHz;return render()}
   if(a==='tags-tog'){view.tagsOpen=!view.tagsOpen;return render()}
   if(a==='rt-tog'){if(view.kbn&&$('#kbnText')){view.kbn.t=kbnTxt();const ti=$('#kbnTi');if(ti)view.kbn.ti=ti.value}view.rt=!view.rt;return paintSheet()}
-  if(a==='kbi-pin'){const r=kbRef(view.kbi);if(!r.o)return;r.o.pin=r.o.pin===dayKey()?'':dayKey();r.save();buzz();toast(r.o.pin?'متفق عليه اليوم، ويظهر أول المراجعة':'أُزيل من المتفق عليه اليوم');return paintSheet()}
+  if(a==='kbi-pin'){const r=kbRef(view.kbi);if(!r.o)return;r.o.pin=r.o.pin===dayKey()?'':dayKey();if(r.o.pin){const x=kbItems().find(y=>y.nid===view.kbi.n||y.cid===view.kbi.c||y.sid===view.kbi.s);if(x&&!inHz(x))setHz(kbKey(x),true)}r.save();buzz();toast(r.o.pin?'متفق عليه اليوم، ويظهر أول المراجعة':'أُزيل من المتفق عليه اليوم');return paintSheet()}
   if(a==='fix-run')return fixRun(v);
   if(a==='rv-open'){view.rvOpen=view.rvOpen===v?null:v;paintSheet();const i=$('#rvIns');i&&i.focus();return}
   if(a==='rv-send')return rvRun(v);
@@ -1409,7 +1410,9 @@ document.addEventListener('click',ev=>{
   if(a==='fix-x'){view.fix=null;return paintSheet()}
   if(a==='cap-on'){const x=capOf().items[b.dataset.i];x.on=!x.on;save();return paintSheet()}
   if(a==='cap-back'){view.capEdit=true;return paintSheet()}
-  if(a==='cap-hz'||a==='cap-pin'){const it=(capOf().items||[])[+b.dataset.i];if(!it)return;if(a==='cap-pin')it.pin=!it.pin;else it.hz=!it.hz;it.on=true;save();return paintSheet()}
+  if(a==='cap-tags'){const i=+b.dataset.i;view.capTagI=view.capTagI===i?null:i;return paintSheet()}
+  if(a==='cap-tag'){const it=(capOf().items||[])[+b.dataset.i];if(!it)return;const T=keepTags(it.tags);it.tags=T.includes(v)?T.filter(x=>x!==v):[...T,v];save();return paintSheet()}
+  if(a==='cap-hz'||a==='cap-pin'){const it=(capOf().items||[])[+b.dataset.i];if(!it)return;if(a==='cap-pin'){it.pin=!it.pin;if(it.pin)it.hz=true}else{it.hz=!it.hz;if(!it.hz)it.pin=false}it.on=true;save();return paintSheet()}
   if(a==='cap-drop'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}const c=capOf();c.items=null;view.capEdit=true;view.fix=null;save();toast('تم تجاهل النتيجة، وملاحظاتك كما هي');return paintSheet()}
   if(a==='cap-res'){view.capEdit=false;return paintSheet()}
   if(a==='cap-add')return capAdd();
