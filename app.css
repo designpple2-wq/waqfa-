@@ -368,3 +368,4 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .crop-box i::after{content:"";position:absolute;inset:-12px}
 .crop-foot{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;padding:12px 18px 16px}.crop-foot .btn{padding:12px 6px;font-size:14px}.crop-foot .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
 .crop-foot .btn:not(.ghost){background:var(--forest);color:#fff;border-color:var(--forest)}
+.sheet .sh-h{padding-inline-end:60px}
