@@ -689,6 +689,7 @@ const tgtCap=()=>({key:'cap',kind:'ملاحظات من بيان',put:txt=>{const
 const CONF={own:['done','كما كتبته'],high:['done','موثوق'],medium:['part','غالبًا'],low:['miss','للتحقق']};
 const capRun_=new Set(),PST={};
 function jrnl(c){try{const J=JSON.parse(localStorage.getItem('waqfa.jrnl')||'{}');if((c.t||'').trim()){J[c.id]={t:c.t,src:c.src||'',k:c.k,at:Date.now()}}const ks=Object.keys(J).sort((a,b)=>J[b].at-J[a].at);ks.slice(40).forEach(k=>delete J[k]);localStorage.setItem('waqfa.jrnl',JSON.stringify(J))}catch(e){}}
+function jrnlDel(id){try{const J=JSON.parse(localStorage.getItem('waqfa.jrnl')||'{}');delete J[id];localStorage.setItem('waqfa.jrnl',JSON.stringify(J))}catch(e){}}
 function jrnlRestore(){try{const J=JSON.parse(localStorage.getItem('waqfa.jrnl')||'{}');let n=0;db.caps=db.caps||[];Object.entries(J).forEach(([id,v])=>{if((db.gone||{})[id])return;const c=db.caps.find(x=>x.id===id);if(!c){db.caps.push({id,t:v.t,src:v.src,k:v.k,items:null});n++}else if((v.t||'').length>(c.t||'').length+20&&!(c.items||[]).length){c.t=v.t;n++}});if(n)save();return n}catch(e){return 0}}
 const ITYPES=()=>ZTYPES().filter(t=>!['بيان','ملخص'].includes(t));
 const capKey=t=>nzS(mdClean(t)).replace(/[^\u0621-\u064A]/g,'').slice(0,28);
@@ -725,8 +726,8 @@ function capR(){const c=capOf(),sum=c.mode==='sum';
     <p class="small muted">${sum?'يكتب ملخصًا موجزًا للدرس، ويستخرج النصوص على حدة.':'يبقى كلامك كما هو، مرتّبًا ومصحّحًا، مع إكمال الآيات والأحاديث.'}</p>
     <textarea class="inp" id="capText" data-act="cap-text" style="min-height:220px" placeholder="اكتب زي ما تحب، من غير ترتيب&#10;نقط البيان، أو أطراف أحاديث وآيات&#10;مثلًا: إنما الأعمال&#10;ومن يتق الله يجعل له">${esc(c.t||'')}</textarea>
     <div class="kbt"><div class="airow"><button class="tg add" data-act="cap-ins">${ico('pen')}تعديل بطلب</button></div>${toolsHTML('cap','data-capm="1"')}</div>${view.capIns||c.ins?`<input class="inp" id="capIns" data-act="cap-ins-t" value="${esc(c.ins||'')}" placeholder="مثال: قسّمه حسب الصفات، أو اجعله نقاطًا قصيرة">`:''}
-    ${(c.items||[]).length?`<div class="ch"><button class="link" data-act="cap-res">← ارجع للنتيجة (${num(c.items.length)})</button><button class="link danger" data-act="cap-drop">تجاهل النتيجة</button></div>`:''}${(c.t||'').trim()?'<button class="link" data-act="cap-new" style="align-self:flex-start">+ درس جديد</button>':''}${capList(c)}`,
-   foot:`<button class="btn" data-act="cap-run">${ico('spark')} ${sum?'لخّص':'ترتيب وتدقيق'}</button>`}}
+    ${(c.items||[]).length?`<div class="ch"><button class="link" data-act="cap-res">← ارجع للنتيجة (${num(c.items.length)})</button><button class="link danger" data-act="cap-drop">تجاهل النتيجة</button></div>`:''}${(c.t||'').trim()?'<div class="ch"><button class="link" data-act="cap-new">+ درس جديد</button><button class="link danger" data-act="cap-wipe">مسح هذا الدرس</button></div>':''}${capList(c)}`,
+   foot:`${splitItems(c.t||'','فائدة').length>1?'<button class="btn ghost" data-act="cap-split">افصلها كما كتبتها</button>':''}<button class="btn" data-act="cap-run">${ico('spark')} ${sum?'لخّص':'ترتيب وتدقيق'}</button>`}}
 async function capRun(){const c=capOf(),notes=(($('#capText')||{}).value||c.t||'').trim();c.t=notes;save();if(!notes){toast('اكتب شيئًا أولًا');return}
   if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال. ما كتبته محفوظ، وتستطيع المتابعة عند عودة الاتصال');return}
   delete c.msg;capRun_.add(c.id);view.capEdit=false;paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),150000);
@@ -1294,7 +1295,10 @@ document.addEventListener('click',ev=>{
     if(a==='miss')e.miss=!e.miss;
     return upd()}
   if(a==='open')return openDeed(id);
+  if(a==='close-sheet'&&sheetEl&&sheetRender===capR&&APP==='zad'){const t=$('#capText');if(t)capOf().t=t.value;view.capEdit=false;save();closeSheet();const q=document.querySelector('[data-act=quick]');if(q)q.click();return}
   if(a==='close-sheet')return closeSheet();
+  if(a==='cap-wipe'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط مرة أخرى للمسح';return}const id=capCurV;db.caps=(db.caps||[]).filter(x=>x.id!==id);(db.gone=db.gone||{})[id]=Date.now();jrnlDel(id);setCapCur(null);save();toast('اتمسح الدرس');return paintSheet()}
+  if(a==='cap-split'){const c=capOf(),t=$('#capText');if(t)c.t=t.value;c.items=splitItems(c.t,'فائدة').map(x=>({...x,h:mdHTML(x.text),confidence:'own',from:'',on:!dupOf(x.text)}));view.capEdit=false;save();return paintSheet()}
   if(a==='quick'){if(APP!=='zad')return openNote(null,true);const dr=draftNote();if(dr&&dr.kind==='kbn')return openKBNew(dr.v.type,dr.v.t,dr.v);if(dr&&dr.kind!=='kbn'&&dr.v&&dr.v.mode==='plan')return openNote(null,true);openKBNew(ZTYPES().includes(db.lastKbType)?db.lastKbType:'فائدة','');return}
   if(a==='nd-mode'&&KBT[v]){const tx=(($('#ndText')||{}).value||'');dropDraft();return openKBNew(KBT[v],tx)}
   if(a==='kbn-mode'){const tx=(kbnTxt()||'');if(KBT[v]){view.kbn.type=KBT[v];view.kbn.t=tx;keepDraft();return paintSheet()}view.kbn=null;dropDraft();openNote(null,true);view.nd.mode=v;view.nd.text=tx;keepDraft();return paintSheet()}
@@ -1486,7 +1490,7 @@ document.addEventListener('click',ev=>{
   if(a==='cap-msgx'){delete capOf().msg;save();return paintSheet()}
   if(a==='cap-new'){view.capEdit=false;const t=$('#capText');if(t)capOf().t=t.value;setCapCur(null);capOf();save();return paintSheet()}
   if(a==='cap-pick'){view.capEdit=false;const t=$('#capText');if(t)capOf().t=t.value;setCapCur(b.dataset.v);save();return paintSheet()}
-  if(a==='cap-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط مرة أخرى للحذف');return}db.caps=db.caps.filter(x=>x.id!==b.dataset.v);save();return paintSheet()}
+  if(a==='cap-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط مرة أخرى للحذف');return}db.caps=db.caps.filter(x=>x.id!==b.dataset.v);(db.gone=db.gone||{})[b.dataset.v]=Date.now();jrnlDel(b.dataset.v);save();return paintSheet()}
   if(a==='cap-mode'){const c=capOf(),t=$('#capText');if(t)c.t=t.value;c.mode=b.dataset.v;save();return paintSheet()}
   if(a==='kbi-hz'){if(!v||v==='undefined|undefined|undefined')return;setHz(v,!inHz(v));save();buzz();toast(inHz(v)?'أُضيف إلى الحفظ وسيظهر في مراجعتك اليومية':'أُزيل من الحفظ، وما زال في المكتبة');return paintSheet()}
   if(a==='hz-s'){view.hzS=view.hzS===v?'':v;return render()}
