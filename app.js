@@ -692,10 +692,11 @@ function jrnl(c){try{const J=JSON.parse(localStorage.getItem('waqfa.jrnl')||'{}'
 function jrnlDel(id){try{const J=JSON.parse(localStorage.getItem('waqfa.jrnl')||'{}');delete J[id];localStorage.setItem('waqfa.jrnl',JSON.stringify(J))}catch(e){}}
 function jrnlRestore(){try{const J=JSON.parse(localStorage.getItem('waqfa.jrnl')||'{}');let n=0;db.caps=db.caps||[];Object.entries(J).forEach(([id,v])=>{if((db.gone||{})[id])return;const c=db.caps.find(x=>x.id===id);if(!c){db.caps.push({id,t:v.t,src:v.src,k:v.k,items:null});n++}else if((v.t||'').length>(c.t||'').length+20&&!(c.items||[]).length){c.t=v.t;n++}});if(n)save();return n}catch(e){return 0}}
 const ITYPES=()=>ZTYPES().filter(t=>!['بيان','ملخص'].includes(t));
+const capWords=t=>new Set(nzS(mdClean(t)).replace(/[^\u0621-\u064A\s]/g,' ').split(/\s+/).map(x=>x.replace(/^(وال|بال|فال|كال|لل|ال|و|ف)/,'')).filter(x=>x.length>2));
 const capKey=t=>nzS(mdClean(t)).replace(/[^\u0621-\u064A]/g,'').slice(0,28);
 const capMap=(x,def)=>({...x,title:mdClean(x.title||''),h:mdHTML(x.text),text:mdClean(x.text),type:ZTYPES().includes(x.type)&&!['بيان','ملخص'].includes(x.type)?x.type:def,on:x.confidence!=='low'&&!dupOf(mdClean(x.text))});
-function capFill(c){const d=(c.items||[]).find(x=>x.doc);if(!d)return 0;const ks=(c.items||[]).filter(x=>!x.doc&&!x.sum).map(x=>capKey(x.text)),T=ITYPES();let n=0;
-  docText(d).split('\n').map(l=>l.trim()).forEach(l=>{const m=l.match(/^(?:الدعاء\s*[:：]\s*)?([﴿«][^﴾»]{8,}[﴾»])/);if(!m)return;const k=capKey(m[1]);if(!k||ks.some(x=>x.includes(k.slice(0,20))||k.includes(x.slice(0,20))))return;
+function capFill(c){const d=(c.items||[]).find(x=>x.doc);if(!d)return 0;const ks=(c.items||[]).filter(x=>!x.doc&&!x.sum).map(x=>capKey(x.text)),W=(c.items||[]).filter(x=>!x.doc&&!x.sum).map(x=>capWords(x.text)),T=ITYPES();let n=0;
+  docText(d).split('\n').map(l=>l.trim()).forEach(l=>{const m=l.match(/^(?:الدعاء\s*[:：]\s*)?([﴿«][^﴾»]{8,}[﴾»])/);if(!m)return;const k=capKey(m[1]);if(!k||ks.some(x=>x.includes(k.slice(0,20))||k.includes(x.slice(0,20))))return;const w=capWords(m[1]);if(w.size&&W.some(S=>{let h=0;w.forEach(t=>{if(S.has(t))h++});return h/w.size>=.6}))return;W.push(w);
     const ty=m[1][0]==='﴿'?'آية':/^«?\s*(اللهم|ربنا|رب )/.test(m[1])&&T.includes('دعاء')?'دعاء':'حديث';ks.push(k);n++;
     c.items.push({type:T.includes(ty)?ty:T[0],title:m[1].replace(/[﴿﴾«»]/g,'').split(/\s+/).slice(0,8).join(' '),text:l.replace(/^الدعاء\s*[:：]\s*/,''),h:mdHTML(l.replace(/^الدعاء\s*[:：]\s*/,'')),confidence:'medium',from:'من البيان المرتّب',on:!dupOf(l)})});return n}
 const capMsg=(c,k,t)=>{if(c){c.msg={k,t};save()}if(sheetEl&&sheetRender===capR)paintSheet()};
@@ -735,7 +736,7 @@ async function capRun(){const c=capOf(),notes=(($('#capText')||{}).value||c.t||'
     const j=await r.json().catch(()=>({}));if(!r.ok||!j.items)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'خدمة الذكاء الاصطناعي مزدحمة حاليًا. ما كتبته محفوظ، حاول بعد قليل');
     if(j.docFailed&&c.mode!=='sum')toast('تعذّر الترتيب هذه المرة، واستُخرجت النصوص فقط. حاول بعد قليل');
     const sm=j.summary&&j.summary.sections&&j.summary.sections.length?[{type:'ملخص',sum:j.summary,title:j.summary.title||'ملخص البيان',text:'',confidence:'high',on:true,from:'كل ملاحظاتك'}]:[];if(sm.length)sm[0].text=capSumText(sm[0]);
-    if(j.doc&&j.doc.sections&&j.doc.sections.length){const dd={type:'بيان',doc:j.doc,title:j.doc.title||'البيان',confidence:'high',on:true,from:'كل ملاحظاتك'};dd.text=docText(dd);dd.h=docHTML(dd);sm.unshift(dd)}
+    if(j.doc&&j.doc.sections&&j.doc.sections.length&&!((notes||'').trim().length<300&&(j.items||[]).length&&j.doc.sections.reduce((n,x)=>n+(x.lines||[]).length,0)<=3)){const dd={type:'بيان',doc:j.doc,title:j.doc.title||'البيان',confidence:'high',on:true,from:'كل ملاحظاتك'};dd.text=docText(dd);dd.h=docHTML(dd);sm.unshift(dd)}
     const cc=(db.caps||[]).find(x=>x.id===c.id);if(cc&&cc!==c){Object.assign(c,{...cc,items:c.items});db.caps[db.caps.indexOf(cc)]=c}else if(!cc){db.caps=db.caps||[];db.caps.unshift(c)}
     c.items=[...sm,...(j.items||[]).filter(x=>x&&x.text).map(x=>capMap(x,'فائدة'))];capFill(c);save();if(!c.items.length)toast('لم يُعثر على نص واضح');else if(j.itemsFailed)setTimeout(()=>capItems(c.id,notes),50)}
   catch(e){c.msg={k:'err',t:(e.name==='AbortError'?'الخدمة بطيئة حاليًا.':e.message)+' ملاحظاتك محفوظة.'};save()}finally{clearTimeout(tm);capRun_.delete(c.id);delete PST['cap:'+c.id];
