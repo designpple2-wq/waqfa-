@@ -370,3 +370,4 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .crop-foot .btn:not(.ghost){background:var(--forest);color:#fff;border-color:var(--forest)}
 .sheet .sh-h{padding-inline-end:60px}
 .hrb{display:inline-block;width:18px;border-top:2px solid currentColor;vertical-align:middle}hr{border:0;border-top:2px solid var(--line);margin:14px 0}
+.rtstick.dock{position:fixed;left:0;right:0;z-index:60;padding:6px 10px;box-shadow:0 -1px 0 var(--line);background:var(--cream)}
