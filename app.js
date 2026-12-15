@@ -365,6 +365,21 @@ function planCard(k,title='خطة اليوم',editable=true){const pl=plan(k),d=
 function p40Card(k){if(!db.p40.length)return '';const d=db.p40.filter(it=>p40done(it,k)).length;
   return `<section class="card rise"><div class="ch"><h2>خطة الأربعين</h2><span class="hb"><span class="badge ${d===db.p40.length?'done':''}">${num(d)} من ${num(db.p40.length)}</span><button class="link" data-act="p40-edit">تعديل</button></span></div><div class="meter"><i style="width:${d/db.p40.length*100}%"></i></div>
    <div>${db.p40.map(it=>{const ok=p40done(it,k),auto=it.link&&byId(it.link);return `<div class="check ${ok?'done':''}">${tick('p40',`data-id="${it.id}"`,ok)}<div class="t"><span>${esc(it.text)}</span>${auto?`<span class="small muted">بيتعلّم لوحده لما تسجّل ${esc(auto.name)}</span>`:''}</div></div>`}).join('')}</div></section>`}
+/* ===== قراراتي + عدّاد الكلام عن الله ===== */
+const talkN=k=>((db.talk||{})[k]||{}).n||0,talkGoal=()=>db.talkGoal||25;
+function talkCard(k){const n=talkN(k),g=talkGoal(),pc=Math.min(1,n/g);
+  return `<section class="card talk rise"><div class="tk-h"><div><span class="eyebrow">اتكلمت عن ربنا ${k===dayKey()?'النهارده':'في اليوم ده'}</span><div class="tk-n"><b>${num(n)}</b><span>من ${num(g)}</span></div></div>
+   <button class="tk-plus" data-act="talk" data-n="1" aria-label="مرة كمان">+</button></div>
+   <div class="tk-bar"><i style="width:${(pc*100).toFixed(0)}%"></i></div>
+   <div class="ch"><button class="link" data-act="talk" data-n="-1">− تراجع</button><button class="link" data-act="talk-goal">الهدف: ${num(g)}</button></div></section>`}
+function vowsCard(){const V=db.vows;if(!V||!(V.items||[]).length)return `<section class="card rise"><div class="ch"><h2>قراراتي</h2><button class="link" data-act="vows-edit">+ اكتب قراراتك</button></div><p class="small muted">النوايا اللي طالع بيها، تفضل قدامك كل يوم.</p></section>`;
+  const open=view.vowsOpen!==false;
+  return `<section class="card vows rise"><div class="ch"><button class="vw-h" data-act="vows-tog" aria-expanded="${open}"><h2>قراراتي</h2><span class="vw-c">${open?'▾':'◂'}</span></button><button class="link" data-act="vows-edit">تعديل</button></div>
+   ${V.head?`<p class="vw-in">${esc(V.head)}</p>`:''}${open?`<ol class="vw-l">${V.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</section>`}
+function vowsSheet(){const V=db.vows||{};openSheet(()=>({head:'<span class="eyebrow">بعد الخروج</span><h2 class="title">قراراتي</h2>',
+  body:`<div class="fld"><span class="lb">النية (سطر واحد)</span><input class="inp" id="vwHead" value="${esc(V.head||'')}" placeholder="إرضاء الله وإصلاح نفسي"></div>
+   <div class="fld"><span class="lb">القرارات، كل قرار في سطر</span><textarea class="inp" id="vwItems" style="min-height:260px">${esc((V.items||[]).join('\n'))}</textarea></div>`,
+  foot:'<button class="btn" data-act="vows-save">حفظ</button>'}))}
 function renderToday(){
   const k=view.day,today=dayKey(),isT=k===today,m=metrics(k),w=windowNow(),j=activeJ();
   let h=top(`${fmt(k,{weekday:'long',day:'numeric',month:'long'})} · ${esc(hijri(k))}`,isT?'يومك':fmt(k,{weekday:'long'}),`<div class="hb"><button data-act="settings" aria-label="الحفظ أونلاين">${cloudChip()}</button>${gearBtn}</div>`);
@@ -377,6 +392,7 @@ function renderToday(){
     h+=`<section class="hero rise">${ring(m.pct)}<div class="np"><span class="eyebrow">الصلاة الجاية</span><b>${esc(w.next.name)} ${hm(w.next.at)}</b><span class="cd">بعد ${until(w.next.in)}</span><span class="small" style="color:rgba(255,255,255,.6)">سجّلت ${num(m.rec)} من ${num(m.n)} عمل</span></div>
      <div class="times">${[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].map(([id,n])=>`<div class="${w.next.id===id?'cur':''}">${n}<b>${hm(P[id])}</b></div>`).join('')}</div>${schedHero()}${extra}${locLine()}</section>`}
   else h+=`<section class="hero rise">${ring(m.pct)}<div class="np"><span class="eyebrow">ملخص اليوم</span><b>سجّلت ${num(m.rec)} من ${num(m.n)}</b>${m.heart!=null?`<span class="cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div></section>`;
+  if(APP!=='zad')h+=talkCard(k)+vowsCard();
   h+=planCard(k)+p40Card(k);
   h+=`<button class="card journey rise" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>${j?esc(JTYPES[j.type].label):'الخروج'}</b>${j?`<span class="small muted">اليوم ${num(Math.max(1,Math.min(jDay(j),j.days)))} من ${num(j.days)}</span><span class="meter"><i style="width:${Math.min(100,jDay(j)/j.days*100)}%"></i></span>`:'<span class="small muted">ابدأ خروج: ٣ أيام، أو ٤٠ يوم، أو ٤ شهور</span>'}</span>${ico('fwd')}</button>`;
   const cats=CATS.filter(c=>!['adab','nafs'].includes(c[0]));
@@ -500,6 +516,7 @@ function openDeedHist(id){view.dhId=id;openSheet(()=>{const d=db.deeds.find(x=>x
    foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
 function renderProgress(){const today=dayKey(),[y,mo]=view.month.split('-').map(Number),first=new Date(y,mo-1,1,12),days=new Date(y,mo,0).getDate(),off=(first.getDay()+1)%7;
   let h=top('التقدّم','تطوري',gearBtn);
+  {const td=dayKey(),D=Array.from({length:7},(_,i)=>shift(td,i-6)),g=talkGoal();if(D.some(d=>talkN(d)))h+=`<section class="card rise"><h2>الكلام عن ربنا · آخر ٧ أيام</h2><div class="tk-wk">${D.map(d=>{const n=talkN(d);return `<div class="${n>=g?'ok':''}"><b>${num(n)}</b><span>${fmt(d,{weekday:'short'})}</span></div>`}).join('')}</div><p class="small muted">وصلت الهدف (${num(g)}) في ${num(D.filter(d=>talkN(d)>=g).length)} من ٧ أيام</p></section>`}
   h+=`<section class="card rise"><div class="ch"><button class="iconbtn" data-act="month" data-n="-1" aria-label="الشهر اللي فات">${ico('back')}</button><h2>${new Intl.DateTimeFormat('ar-EG-u-nu-latn',{month:'long',year:'numeric'}).format(first)}</h2><button class="iconbtn" data-act="month" data-n="1" aria-label="الشهر الجاي" style="transform:scaleX(-1)">${ico('back')}</button></div>
    <div class="cal">${['س','ح','ن','ث','ر','خ','ج'].map(x=>`<span class="dn">${x}</span>`).join('')}${'<span></span>'.repeat(off)}${Array.from({length:days},(_,i)=>{const k=`${y}-${pad(mo)}-${pad(i+1)}`,m=k<=today?metrics(k):null,lv=!m||!m.rec?0:m.pct<.25?1:m.pct<.5?2:m.pct<.75?3:4;
      return `<button class="l${lv} ${k===today?'today':''} ${k>today?'fut':''}" data-act="open-day" data-k="${k}" ${k>today?'disabled':''}>${num(i+1)}</button>`}).join('')}</div>
@@ -934,6 +951,7 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   MKEYS.forEach(k=>m[k]=ua(a[k]||[],b[k]||[]).filter(ng));m.gone=gone;{const H={...(b.hifz||{})},A=a.hifz||{};for(const k in A){const y=H[k];if(!y||(A[k].t||0)>=(y.t||0))H[k]=A[k]}m.hifz=H}if((b.tagsV||0)>(a.tagsV||0)){m.tags=[...(b.tags||[])];m.noteCfg={...(m.noteCfg||{}),topics:[...((b.noteCfg||{}).topics||[])]};m.tagsV=b.tagsV}else if((a.tagsV||0)>(b.tagsV||0))m.tags=[...(a.tags||[])];else m.tags=[...new Set([...(a.tags||[]),...(b.tags||[])])];
   m.gsecs=ua(a.gsecs,b.gsecs).filter(ng).map(s=>{const o=(b.gsecs||[]).find(x=>x.id===s.id);return o?{...s,items:ua(s.items,o.items).filter(ng)}:s});
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
+  if(b.vows&&(b.vows.u||0)>((a.vows||{}).u||0))m.vows=b.vows;{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
   for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
   for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){if(!la[id]||JSON.stringify(lb[id]).length>JSON.stringify(la[id]).length)la[id]=lb[id]}}
@@ -1411,6 +1429,11 @@ document.addEventListener('click',ev=>{
   if(a==='settings'){view.sub='settings';render();scrollTo(0,0);return}
   if(a==='cat'){view.sub='cat';view.cat=v;render();scrollTo(0,0);return}
   if(a==='filter'){view.filter=v;return render()}
+  if(a==='talk'){const k=view.day||dayKey();db.talk=db.talk||{};const n=Math.max(0,talkN(k)+(+b.dataset.n));db.talk[k]={n,t:Date.now()};save();if(+b.dataset.n>0&&navigator.vibrate)navigator.vibrate(15);if(n===talkGoal()&&+b.dataset.n>0)toast('ما شاء الله، وصلت هدف النهارده');return render()}
+  if(a==='talk-goal'){const g=parseInt(prompt('كام مرة في اليوم؟',talkGoal()),10);if(g>0){db.talkGoal=g;db.talkGoalU=Date.now();save();render()}return}
+  if(a==='vows-tog'){view.vowsOpen=view.vowsOpen===false;return render()}
+  if(a==='vows-edit')return vowsSheet();
+  if(a==='vows-save'){const items=(($('#vwItems')||{}).value||'').split('\n').map(x=>x.trim()).filter(Boolean);db.vows={head:(($('#vwHead')||{}).value||'').trim(),items,u:Date.now()};save();closeSheet();return render()}
   if(a==='go-today'){view.day=dayKey();return render()}
   if(a==='open-day'){view.day=b.dataset.k;view.tab='today';view.sub=null;render();scrollTo(0,0);return}
   if(a==='ready'){view.ready++;return render()}
