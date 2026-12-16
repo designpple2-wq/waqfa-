@@ -383,7 +383,7 @@ function vowsSheet(){const V=db.vows||{};openSheet(()=>({head:'<span class="eyeb
 function renderToday(){
   const k=view.day,today=dayKey(),isT=k===today,m=metrics(k),w=windowNow(),j=activeJ();
   let h=top(`${fmt(k,{weekday:'long',day:'numeric',month:'long'})} · ${esc(hijri(k))}`,isT?'يومك':fmt(k,{weekday:'long'}),`<div class="hb"><button data-act="settings" aria-label="الحفظ أونلاين">${cloudChip()}</button>${gearBtn}</div>`);
-  if(!isT)h+=`<div class="notice"><span>بتعرض يوم ${fmt(k,{day:'numeric',month:'long'})}</span><button class="link" data-act="go-today">اليوم</button></div>`;
+  h+=`<div class="dnav"><button class="link" data-act="day-shift" data-n="-1">‹ اليوم اللي قبله</button>${isT?'':`<button class="link" data-act="go-today">النهارده</button><button class="link" data-act="day-shift" data-n="1">اللي بعده ›</button>`}</div>`;
   if(isT&&!auth)h+=`<div class="notice"><span>بياناتك على هذا الجهاز فقط. فعّل النسخ الاحتياطي حتى لا تضيع.</span><button class="link" data-act="settings">حفظ</button></div>`;
   const lb=db.settings.lastBackup;if(isT&&auth&&0&&Object.keys(db.logs).length>3&&(!lb||diffDays(lb,today)>=7))h+=`<div class="notice"><span>بقالك أسبوع من غير نسخة احتياطية</span><button class="link" data-act="backup">اعتماد</button></div>`;
   if(isT){const P=w.P;let extra='';
@@ -393,8 +393,8 @@ function renderToday(){
      <div class="times">${[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].map(([id,n])=>`<div class="${w.next.id===id?'cur':''}">${n}<b>${hm(P[id])}</b></div>`).join('')}</div>${schedHero()}${extra}${locLine()}</section>`}
   else h+=`<section class="hero rise">${ring(m.pct)}<div class="np"><span class="eyebrow">ملخص اليوم</span><b>سجّلت ${num(m.rec)} من ${num(m.n)}</b>${m.heart!=null?`<span class="cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div></section>`;
   if(APP!=='zad')h+=talkCard(k)+vowsCard();
-  h+=planCard(k)+p40Card(k);
-  h+=`<button class="card journey rise" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>${j?esc(JTYPES[j.type].label):'الخروج'}</b>${j?`<span class="small muted">اليوم ${num(Math.max(1,Math.min(jDay(j),j.days)))} من ${num(j.days)}</span><span class="meter"><i style="width:${Math.min(100,jDay(j)/j.days*100)}%"></i></span>`:'<span class="small muted">ابدأ خروج: ٣ أيام، أو ٤٠ يوم، أو ٤ شهور</span>'}</span>${ico('fwd')}</button>`;
+  h+=planCard(k)+(jOn(k)?p40Card(k):'');
+  if(j)h+=`<button class="card journey rise" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>${esc(JTYPES[j.type].label)}</b><span class="small muted">اليوم ${num(Math.max(1,Math.min(jDay(j),j.days)))} من ${num(j.days)}</span><span class="meter"><i style="width:${Math.min(100,jDay(j)/j.days*100)}%"></i></span></span>${ico('fwd')}</button>`;
   const cats=CATS.filter(c=>!['adab','nafs'].includes(c[0]));
   h+=`<div class="filters">${[['all','الكل']].concat(cats).map(([id,n])=>`<button class="chip" data-act="filter" data-v="${id}" aria-pressed="${view.filter===id}">${n}</button>`).join('')}</div>`;
   const tl=timeline(k).filter(d=>view.filter==='all'||d.cat===view.filter),P=timesFor(k),tm={fajr:P.fajr,duha:P.sunrise+15,dhuhr:P.dhuhr,asr:P.asr,maghrib:P.maghrib,isha:P.isha};
@@ -916,7 +916,7 @@ function schedList(k){const P=timesFor(k),fr=wd(k)===5;return db.sched.items.map
 function schedNow(){if(!db.sched.on||!db.sched.items.length)return null;const now=new Date(),k=keyOf(now),m=now.getHours()*60+now.getMinutes(),L=schedList(k);
   let cur=null,next=null;for(const it of L){if(it.start<=m)cur=it;else{next=it;break}}
   if(cur&&cur.dur&&m>=cur.start+cur.dur)cur=null;if(!next){const f=schedList(shift(k,1))[0];next={...f,start:f.start+1440}}return {cur,next,m}}
-function schedHero(){const s=schedNow();if(!s)return '';
+function schedHero(){const s=activeJ()&&schedNow();if(!s)return '';
   return `<button class="sched" data-act="go" data-v="sched"><span><span class="eyebrow">دلوقتي</span><b>${s.cur?esc(s.cur.name):'وقت حر'}</b>${s.cur&&s.cur.dur?`<span class="small" style="color:rgba(255,255,255,.55)">لحد ${hm(s.cur.start+s.cur.dur)}</span>`:''}</span><span><span class="eyebrow">العمل الجاي</span><b>${esc(s.next.name)}</b><span class="cd">بعد ${until(s.next.start-s.m)}</span></span></button>`}
 function locLine(){return `<div class="locl"><span>المواقيت على ${esc(city()[1])}</span><button data-act="${db.settings.useLoc?'loc-use':'settings'}">${db.settings.useLoc?'حدّث موقعي':'غيّر'}</button></div>`}
 function renderSched(){const k=keyOf(new Date()),s=schedNow(),L=schedList(k);
@@ -1255,7 +1255,7 @@ const pickList=(all,v)=>all.map(x=>{const on=x.tags.includes(v);return `<button 
 
 /* ---------- settings & customize ---------- */
 function renderSettings(){const s=db.settings;if(APP==='zad')return backTop('الإعدادات','زاد','back')+accountCard()+ntfCard()+circleCard()+`<a class="card journey" href="../" style="text-align:start;color:inherit;text-decoration:none"><span class="ic">${ico('nafs')}</span><span class="t"><b>وقفة</b><span class="small muted">محاسبة النفس</span></span>${ico('fwd')}</a>`;
-  return backTop('الإعدادات','وقفة','back')+accountCard()+ntfCard()+`
+  return backTop('الإعدادات','وقفة','back')+`<button class="card journey" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>وضع الخروج</b><span class="small muted">${activeJ()?'شغّال دلوقتي':'شغّله لما تخرج: ٣ أيام، ٤٠ يوم، أو ٤ شهور'}</span></span>${ico('fwd')}</button>`+accountCard()+ntfCard()+`
   <button class="card journey" data-act="go" data-v="sched" style="text-align:start"><span class="ic">${ico('salah')}</span><span class="t"><b>جدول اليوم</b><span class="small muted">برنامج الخروج ومواعيده، والعمل الجاي</span></span>${ico('fwd')}</button>
   <a class="card journey" href="widget.html" style="text-align:start;color:inherit;text-decoration:none"><span class="ic">${ico('map')}</span><span class="t"><b>ويدجت للشاشة الرئيسية</b><span class="small muted">الصلاة الجاية والعمل الجاي على شاشة الآيفون</span></span>${ico('fwd')}</a>
   <button class="card journey" data-act="p40-edit" style="text-align:start"><span class="ic">${ico('adab')}</span><span class="t"><b>خطة الأربعين</b><span class="small muted">${db.p40.length?`${num(db.p40.length)} بند يومي`:'بنودك اليومية طول الخروج'}</span></span>${ico('fwd')}</button>
@@ -1435,6 +1435,7 @@ document.addEventListener('click',ev=>{
   if(a==='vows-edit')return vowsSheet();
   if(a==='vows-save'){const items=(($('#vwItems')||{}).value||'').split('\n').map(x=>x.trim()).filter(Boolean);db.vows={head:(($('#vwHead')||{}).value||'').trim(),items,u:Date.now()};save();closeSheet();return render()}
   if(a==='go-today'){view.day=dayKey();return render()}
+  if(a==='day-shift'){const t=dayKey(),n=shift(view.day,+b.dataset.n);view.day=n>t?t:n;render();scrollTo(0,0);return}
   if(a==='open-day'){view.day=b.dataset.k;view.tab='today';view.sub=null;render();scrollTo(0,0);return}
   if(a==='ready'){view.ready++;return render()}
   if(a==='wz'){view.step=Math.max(0,Math.min(STEPS.length-1,view.step+Number(b.dataset.n)));render();scrollTo(0,0);return}
