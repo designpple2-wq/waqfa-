@@ -1018,7 +1018,7 @@ async function doLogin(signup){const email=$('#acc-email').value.trim(),password
   catch(e){sync.msg=!signup&&/Invalid login/i.test(e.message)?'البريد أو كلمة المرور غير صحيحة. إن كانت هذه أول مرة، اضغط "حساب جديد".':errAr(e.message)}render()}
 /* ================= إشعارات ================= */
 const VAPID='BH2hurjoRjJEBmBnNgNNYheLB9QqemRsoqxqagL4MUA_p3WPzczpYxYtBqDQzIt8x1m3DYLoq9MfAIH1lDNngcE',NK='waqfa.ntf.'+APP;
-const NDEF=APP==='zad'?{rev:'06:00',pin:true}:{wq:'21:30'};
+const NDEF=APP==='zad'?{rev:'06:00',pin:true}:{wq:'21:30',aft:20};
 let NT=(()=>{try{return JSON.parse(localStorage.getItem(NK)||'null')||{}}catch(e){return {}}})();
 const ntSave=()=>{try{localStorage.setItem(NK,JSON.stringify(NT))}catch(e){}};
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -1026,8 +1026,10 @@ const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+
 function pushInfoObj(){const td=dayKey();try{if(APP==='zad'){const Q=sessQueue(),dn=((db.kbDay||{})[td]||{}).done||{},R2=db.kbr||{},hz=kbItems().filter(inHz),dueBy={};
     for(let i=1;i<=7;i++){const d=shift(td,i);dueBy[d]=hz.filter(x=>{const r=R2[kbKey(x)];return r&&r.reps&&r.due<=d}).length+Q.neu.length}
     return {zad:{day:td,left:Q.q.filter(k=>!dn[k]).length,pins:Q.pin.filter(x=>!dn[kbKey(x)]).length,dueBy}}}
-  const L=daily(td);return {waqfa:{day:td,rec:L.filter(d=>stOf(d,td)).length,total:L.length}}}catch(e){return {}}}
-let piLast='';async function pushInfo(){if(!NT.on||!NT.ep||!auth||!navigator.onLine)return;const info=pushInfoObj(),js=JSON.stringify(info);if(js===piLast)return;
+  const L=daily(td),P=timesFor(td),PS=['fajr','dhuhr','asr','maghrib','isha'],pt={},sl={};PS.forEach(x=>{pt[x]=Math.round(P[x]);sl[x]=L.filter(d=>d.slot===x&&!stOf(d,td)).map(d=>dname(d,td)).slice(0,4)});
+  return {waqfa:{day:td,rec:L.filter(d=>stOf(d,td)).length,total:L.length,pt,sl}}}catch(e){return {}}}
+let piLast='';async function pushInfo(){if(!NT.on||!NT.ep||!auth||!navigator.onLine)return;
+  if(NT.prefs&&NT.prefs.aft===undefined&&APP!=='zad'){NT.prefs.aft=NDEF.aft;ntSave();try{await rest('push_subs?endpoint=eq.'+encodeURIComponent(NT.ep),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({prefs:NT.prefs})})}catch(e){}}const info=pushInfoObj(),js=JSON.stringify(info);if(js===piLast)return;
   try{await rest('push_subs?endpoint=eq.'+encodeURIComponent(NT.ep),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({info,updated_at:new Date().toISOString()})});piLast=js}catch(e){}}
 async function ntfOn(){if(!auth){toast('سجّل الدخول الأول من فوق');return}if(!pushOK()){toast('الإشعارات مش متاحة هنا');return}
   let p;try{p=await Notification.requestPermission()}catch(e){p='denied'}if(p!=='granted'){toast('لازم تسمح بالإشعارات عشان تشتغل');return render()}
@@ -1044,7 +1046,7 @@ function ntfCard(){const ios=/iphone|ipad/i.test(navigator.userAgent),standalone
   if(Notification.permission==='denied')return `<section class="card"><h2>الإشعارات</h2><p class="small muted">الإشعارات مقفولة من إعدادات الموبايل. افتح الإعدادات ← الإشعارات ← ${APP==='zad'?'زاد':'وقفة'} وشغّلها.</p></section>`;
   if(!NT.on)return `<section class="card"><h2>الإشعارات</h2><p class="small muted">${APP==='zad'?'تذكير بمراجعة الحفظ كل يوم، وتنبيه لما حد من مجموعتك يثبّت حاجة متفق عليها.':'تذكير بوقفة آخر اليوم لو لسه ما سجلتهاش.'}</p><button class="btn" data-act="ntf-on" ${view.ntBusy?'disabled':''}>${view.ntBusy?'جارٍ التشغيل…':'تشغيل الإشعارات'}</button></section>`;
   const P=NT.prefs||NDEF,row=(k,lb,sub)=>`<div class="nrow"><span class="t"><b>${lb}</b><span class="small muted">${sub}</span></span><span class="nctl">${P[k]?`<input type="time" class="inp sm" data-act="ntf-t" data-k="${k}" value="${esc(P[k])}">`:''}<button class="nsw ${P[k]?'on':''}" data-act="ntf-k" data-k="${k}" role="switch" aria-checked="${!!P[k]}" aria-label="${lb}"><i></i></button></span></div>`;
-  return `<section class="card"><h2>الإشعارات</h2>${APP==='zad'?row('rev','مراجعة الحفظ','كل يوم في المعاد ده، لو عندك حاجة تراجعها')+`<div class="nrow"><span class="t"><b>📌 متفق عليه اليوم</b><span class="small muted">لما حد من مجموعتك يثبّت حاجة</span></span><span class="nctl"><button class="nsw ${P.pin!==false?'on':''}" data-act="ntf-pin" role="switch" aria-checked="${P.pin!==false}" aria-label="متفق عليه اليوم"><i></i></button></span></div>`:row('wq','وقفة اليوم','تذكير لو لسه ما خلصتش وقفة اليوم')}
+  return `<section class="card"><h2>الإشعارات</h2>${APP==='zad'?row('rev','مراجعة الحفظ','كل يوم في المعاد ده، لو عندك حاجة تراجعها')+`<div class="nrow"><span class="t"><b>📌 متفق عليه اليوم</b><span class="small muted">لما حد من مجموعتك يثبّت حاجة</span></span><span class="nctl"><button class="nsw ${P.pin!==false?'on':''}" data-act="ntf-pin" role="switch" aria-checked="${P.pin!==false}" aria-label="متفق عليه اليوم"><i></i></button></span></div>`:`<div class="nrow"><span class="t"><b>بعد كل صلاة</b><span class="small muted">تذكير تسجّل الصلاة وأعمالها لو لسه</span></span><span class="nctl">${P.aft?`<select class="inp sm" data-act="ntf-aft">${[10,20,30,45,60].map(m=>`<option value="${m}"${+P.aft===m?' selected':''}>بعد ${num(m)} د</option>`).join('')}</select>`:''}<button class="nsw ${P.aft?'on':''}" data-act="ntf-k" data-k="aft" role="switch" aria-checked="${!!P.aft}" aria-label="بعد كل صلاة"><i></i></button></span></div>`+row('wq','وقفة اليوم','تذكير لو لسه ما خلصتش وقفة اليوم')}
     <div class="ch"><button class="btn ghost sm" data-act="ntf-test">إرسال إشعار تجربة</button><button class="link danger" data-act="ntf-off">إيقاف الإشعارات</button></div></section>`}
 function accountCard(){if(!auth)return `<section class="card"><h2>احفظ بياناتك أونلاين</h2><p class="lead">سجّل بإيميلك، وبياناتك تتحفظ أونلاين وتلاقيها من أي موبايل.</p>
    <input class="inp" type="email" id="acc-email" placeholder="الإيميل" autocomplete="email" dir="ltr" value="${esc(view.accE||'')}"><input class="inp" type="password" id="acc-pass" placeholder="الباسورد (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr" value="${esc(view.accP||'')}">
@@ -1591,7 +1593,7 @@ document.addEventListener('click',ev=>{
   if(a==='copy')return copyText(JSON.stringify(db));
   if(a==='import'){try{toast(doImport($('#importBox').value));save();render()}catch(e){toast('هذا النص ليس نسخة صالحة')}return}
 });
-document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!a)return;if(a==='ntf-t'){if(/^\d{2}:\d{2}$/.test(el.value)){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs[el.dataset.k]=el.value;ntfPrefs()}return}const id=el.dataset.id,d=id&&byId(id),fid=el.dataset.f,v=el.value;
+document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!a)return;if(a==='ntf-aft'){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs.aft=+el.value;ntfPrefs();return}if(a==='ntf-t'){if(/^\d{2}:\d{2}$/.test(el.value)){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs[el.dataset.k]=el.value;ntfPrefs()}return}const id=el.dataset.id,d=id&&byId(id),fid=el.dataset.f,v=el.value;
   if(a==='ocr'){const file=el.files&&el.files[0];el.value='';if(!file)return;if(el.dataset.capm)return ocrImage(file,tgtCap());if(el.dataset.kbn)return ocrImage(file,tgtNew());const f=d&&findF(d,fid);if(f)ocrImage(file,tgtDeed(d,f));return}
   if(a==='kbtext'&&d){const e=E(id);e.a=e.a||{};const arr=kbArr(e.a[fid]),eid=el.dataset.e,o=arr.find(x=>x.id===eid);
     if(o)o.t=v.trim();else if(v.trim()){const nid=uid('e');arr.push({id:nid,t:v.trim()});el.dataset.e=nid}e.a[fid]=arr;delete e.miss;save();
