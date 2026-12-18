@@ -1,0 +1,105 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import webpush from "npm:web-push@3.6.7";
+
+// زاد/وقفة: إشعارات مجدولة (مراجعة الحفظ، تثبيت من المجموعة، وقفة آخر اليوم) + إشعار تجربة
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const URL0 = Deno.env.get("SUPABASE_URL")!, SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const H = { apikey: SK, Authorization: `Bearer ${SK}`, "Content-Type": "application/json" };
+const rest = async (p: string, o: RequestInit = {}) => { const r = await fetch(`${URL0}/rest/v1/${p}`, { ...o, headers: { ...H, ...(o.headers || {}) } }); const t = await r.text(); return t ? JSON.parse(t) : null; };
+let S: Record<string, string> | null = null;
+async function secrets() { if (S) return S; const L = await rest("app_secrets?name=in.(VAPID_PRIVATE,VAPID_PUBLIC,CRON_KEY)&select=name,value"); S = Object.fromEntries((L || []).map((x: any) => [x.name, x.value])); webpush.setVapidDetails("mailto:noreply@waqfa.app", S!.VAPID_PUBLIC, S!.VAPID_PRIVATE); return S!; }
+const cairo = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute }; };
+const toMin = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : -1; };
+const ar = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
+
+async function send(sub: any, msg: { title: string; body: string; tag: string; url: string }) {
+  try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 6 * 3600, urgency: "normal" }); return true; }
+  catch (e: any) {
+    const c = e?.statusCode; console.error(`push ${c} ${String(e?.body || e).slice(0, 120)}`);
+    if (c === 404 || c === 410) await rest(`push_subs?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { method: "DELETE" });
+    return false;
+  }
+}
+
+async function runCron() {
+  const { day, min } = cairo();
+  const subs = await rest("push_subs?select=*") || [];
+  let n = 0;
+  const pinsFor = new Map<string, any[]>();
+  for (const s of subs) {
+    const p = s.prefs || {}, info = s.info || {}, sent = { ...(s.sent || {}) };
+    let changed = false;
+    const due = (key: string, t: string) => { const m = toMin(t); return m >= 0 && min >= m && min < m + 180 && sent[key] !== day; };
+    if (s.app === "zad" && due("rev", p.rev)) {
+      sent.rev = day; changed = true;
+      const z = info.zad || {};
+      const left = z.day === day ? z.left : ((z.dueBy || {})[day] ?? null);
+      if (left == null || left > 0) {
+        const body = left ? `عندك ${ar(left)} للمراجعة النهارده${z.day === day && z.pins ? `، منهم ${ar(z.pins)} متفق عليه` : ""}` : "افتح زاد وراجع محفوظاتك";
+        if (await send(s, { title: "مراجعة الحفظ", body, tag: "rev", url: "" })) n++;
+      }
+    }
+    if (s.app === "waqfa" && due("wq", p.wq)) {
+      sent.wq = day; changed = true;
+      const w = info.waqfa || {};
+      const done = w.day === day && w.total && w.rec >= w.total;
+      if (!done) {
+        const body = w.day === day && w.rec ? `سجّلت ${ar(w.rec)} من ${ar(w.total)}، كمّل وقفة اليوم` : "خد دقيقتين وسجّل وقفة اليوم";
+        if (await send(s, { title: "وقفة اليوم", body, tag: "wq", url: "" })) n++;
+      }
+    }
+    if (s.app === "waqfa" && p.aft && (info.waqfa || {}).pt) {
+      const w = info.waqfa, fresh = w.day === day, NM: Record<string, string> = { fajr: "الفجر", dhuhr: "الظهر", asr: "العصر", maghrib: "المغرب", isha: "العشاء" };
+      for (const sl of Object.keys(NM)) {
+        const at = (w.pt[sl] ?? -1) + +p.aft, key = "a_" + sl;
+        if (at < 0 || min < at || min >= at + 60 || sent[key] === day) continue;
+        sent[key] = day; changed = true;
+        const left: string[] = fresh ? ((w.sl || {})[sl] || []) : [];
+        if (fresh && !left.length) continue;
+        const body = left.length ? `لسه: ${left.join("، ")}` : `صلّيت ${NM[sl]}؟ سجّلها وقيّمها في دقيقة`;
+        if (await send(s, { title: `سجّل ${NM[sl]}`, body, tag: "a_" + sl, url: "" })) n++;
+        break;
+      }
+    }
+    if (s.app === "zad" && p.pin !== false && min >= 360 && min < 23 * 60) {
+      if (!pinsFor.has(s.user_id)) {
+        const cm = await rest(`circle_members?user_id=eq.${s.user_id}&select=circle_id`) || [];
+        const ids = cm.map((x: any) => x.circle_id);
+        pinsFor.set(s.user_id, ids.length ? await rest(`circle_items?circle_id=in.(${ids.join(",")})&author_id=neq.${s.user_id}&deleted=is.false&data->>pin=eq.${day}&select=id,author_email,data`) || [] : []);
+      }
+      const seen = sent.pins && sent.pins.day === day ? sent.pins.ids : [];
+      const fresh = (pinsFor.get(s.user_id) || []).filter((x: any) => !seen.includes(x.id));
+      if (fresh.length) {
+        sent.pins = { day, ids: [...seen, ...fresh.map((x: any) => x.id)] }; changed = true;
+        const who = String(fresh[0].author_email || "").split("@")[0] || "صاحبك";
+        const ti = fresh[0].data?.ti || String(fresh[0].data?.t || "").split("\n")[0].slice(0, 50);
+        const body = fresh.length === 1 ? `${who} ثبّت «${ti}» متفق عليه اليوم` : `${who} ثبّت ${ar(fresh.length)} حاجات متفق عليها اليوم`;
+        if (await send(s, { title: "📌 متفق عليه اليوم", body, tag: "pin", url: "" })) n++;
+      }
+    }
+    if (changed) await rest(`push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "PATCH", body: JSON.stringify({ sent }) });
+  }
+  return { subs: subs.length, sent: n, day, min };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const sc = await secrets();
+    if (req.headers.get("x-cron") === sc.CRON_KEY) return json(await runCron());
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const u = await fetch(`${URL0}/auth/v1/user`, { headers: { apikey: SK, Authorization: `Bearer ${tok}` } });
+    if (!u.ok) return json({ error: "auth" }, 401);
+    const uid = (await u.json()).id;
+    const body = await req.json().catch(() => ({}));
+    if (body.test) {
+      const app = body.app === "waqfa" ? "waqfa" : "zad";
+      const subs = await rest(`push_subs?user_id=eq.${uid}&app=eq.${app}&select=*`) || [];
+      let n = 0;
+      for (const s of subs) if (await send(s, { title: app === "zad" ? "زاد" : "وقفة", body: "الإشعارات شغالة ✓", tag: "test", url: "" })) n++;
+      return json({ sent: n, subs: subs.length });
+    }
+    return json({ error: "bad" }, 400);
+  } catch (e) { return json({ error: "server", detail: String(e).slice(0, 200) }, 500); }
+});
