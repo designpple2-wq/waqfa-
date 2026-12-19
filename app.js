@@ -103,7 +103,7 @@ const sl=o=>SOFT[o]||o;
 const INTENT=['intent','sintent','jintent'];
 const WITR={id:'witr',label:'الوتر',type:'one',opts:['صليته','لأ']};
 const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','لحقتها','قضاء','فاتتني']};
-const PRE={qiyam:[2,4,8,12],duha:[2,4,8],quran:[['ربع',5],['نص',10],['جزء',20],['أكتر',30]],taleem:[10,20,30,60],waqt:[30,60,90,120],dawah:[1,2,3],dua:[5,10,15],salawat:[100,300,500],ziyarat:[1,2,3]};
+const PRE={qiyam:[2,4,6,8],duha:[2,4,8],quran:[['ربع',5],['نص',10],['جزء',20],['أكتر',30]],taleem:[10,20,30,60],waqt:[30,60,90,120],dawah:[1,2,3],dua:[5,10,15],salawat:[100,300,500],ziyarat:[1,2,3]};
 const DISCLAIMER='ما يظهر هنا وصفٌ لما سجّلته أنت، وليس حكمًا على الإخلاص أو القبول؛ فذلك إلى الله وحده.';
 const FGROUPS=[['lisan','أخلاق اللسان'],['qalb','أخلاق القلب والنفس'],['other','أخلاق تانية']];
 const VIRT={'الغيبة':'حفظ اللسان','النميمة':'الستر والإصلاح','الجدال':'ترك المراء','الكِبر':'التواضع','العُجب':'رؤية فضل الله','حب الظهور':'الإخلاص','شُحّ النفس':'السخاء','الأنانية':'الإيثار','حب الراحة':'المجاهدة'};
@@ -232,17 +232,18 @@ const dname=(d,k=view.day)=>d.nameK&&mode(k)==='k'?d.nameK:d.name;
 const logOf=k=>db.logs[k]||(db.logs[k]={});
 const E=(id,k=view.day)=>{const l=logOf(k);return l[id]||(l[id]={a:{}})};
 const ans=(e,f)=>((e||{}).a||{})[f];
-const perfOf=d=>d.id==='qiyam'&&!(d.perf||[]).some(f=>f.id==='witr')?[...(d.perf||[]),WITR]:(d.perf||[]);
+const perfOf=d=>d.perf||[];
 const fieldsOf=d=>[...perfOf(d),...(d.heart||[]),...(d.noClose?[]:CLOSE)];
 const simple=()=>db.settings.simple!==false;
 const isPrayer=d=>d.cat==='salah'&&(d.perf||[]).some(f=>f.id==='idrak');
 const pqVal=e=>{const p=ans(e,'perf');return p==='في وقتها'?(ans(e,'idrak')==='تكبيرة الإحرام'?'تكبيرة الإحرام':'لحقتها'):p||null};
-function simpleFields(d){if(isPrayer(d))return [PQF,...['place','sunnah'].map(id=>findF(d,id)).filter(Boolean)];
+function simpleFields(d){const hq=(d.heart||[]).find(f=>!INTENT.includes(f.id)&&f.type==='one');
+  if(isPrayer(d))return [PQF,findF(d,'sunnah'),hq].filter(Boolean);
   const st=d.st||{},P=perfOf(d).filter(f=>f.type!=='text');let F=[];
   if(st.avg)F=P;else{const key=st.f||st.num||st.counts||st.many,m=P.find(f=>f.id===key);if(m)F.push(m);
-    if(st.f){const o=P.find(f=>f!==m&&(f.type==='one'||f.type==='faults'));if(o)F.push(o)}
-    if(d.id==='qiyam')F.push(findF(d,'witr'));if(!F.length)F=P.slice(0,2)}
-  const it=(d.heart||[]).find(f=>INTENT.includes(f.id));if(it)F.push(it);return F}
+    const it=(d.heart||[]).find(f=>INTENT.includes(f.id));
+    if(st.f&&!(it&&hq)){const o=P.find(f=>f!==m&&(f.type==='one'||f.type==='faults'));if(o)F.push(o)}if(!F.length)F=P.slice(0,2);if(it)F.push(it)}
+  if(hq&&!st.avg)F.push(hq);return F.slice(0,3)}
 const findF=(d,fid)=>fieldsOf(d).find(f=>f.id===fid);
 function visible(f,e,k){if(f.mode&&f.mode!==mode(k))return false;
   return (f.when||[]).every(c=>(c.orMode&&mode(k)===c.orMode)||c.in.includes(ans(e,c.f)))}
@@ -252,7 +253,7 @@ function status(d,e,k){if(!e)return null;if(e.miss)return 'miss';const st=d.st||
   if(d.cat==='nafs'&&st.f)return Object.values(e.a||{}).some(v=>v!=null&&v!==''&&!(Array.isArray(v)&&!v.length)&&!(typeof v==='object'&&!Array.isArray(v)&&!Object.values(v).some(Number)))?'done':null;
   if(isPrayer(d)&&M){const p=pqVal(e);if(!p)return null;if(p==='فاتتني')return 'miss';const sf=findF(d,'sunnah');return p==='تكبيرة الإحرام'&&(!sf||(ans(e,'sunnah')||[]).length>=sf.opts.length)?'done':'part'}
   if(st.f){const v=ans(e,st.f);return (st.map||{})[v]||null}
-  if(st.num){const f=findF(d,st.num),v=Number(ans(e,st.num)||0);if(!v)return (st.orText||[]).some(x=>hasText(ans(e,x)))?'part':null;if(!M)return 'done';return v>=(d.mq||f&&f.goal||1)?(d.id==='qiyam'&&ans(e,'witr')!=='صليته'?'part':'done'):'part'}
+  if(st.num){const f=findF(d,st.num),v=Number(ans(e,st.num)||0);if(!v)return (st.orText||[]).some(x=>hasText(ans(e,x)))?'part':null;if(!M)return 'done';return v>=(d.mq||f&&f.goal||1)?'done':'part'}
   if(st.counts){const f=findF(d,st.counts),c=ans(e,st.counts)||{};const vs=f.items.map(it=>Number(c[it.n]||0));if(!vs.some(Boolean))return null;if(!M)return 'done';
     const req=d.mq&&typeof d.mq==='object'?Object.entries(d.mq).filter(([,g])=>+g>0):f.items.map(it=>[it.n,it.goal||1]);return req.every(([n,g])=>Number(c[n]||0)>=+g)?'done':'part'}
   if(st.many){const v=ans(e,st.many)||[];if(!v.length)return null;return !M||v.length>=(d.mq||st.goal||1)?'done':'part'}
@@ -263,10 +264,17 @@ function plusOf(d,e,s){if(!s||s==='miss'||!e)return false;if(!d.must)return true
   if(st.num){const f=findF(d,st.num);return Number(ans(e,st.num)||0)>(d.mq||f&&f.goal||1)}
   if(st.counts&&d.mq&&typeof d.mq==='object'){const c=ans(e,st.counts)||{};return Object.entries(c).some(([n,v])=>+v>0&&!(+d.mq[n]>0))||Object.entries(d.mq).some(([n,g])=>+g>0&&Number(c[n]||0)>+g)}
   return false}
+function dLabel(d,e,k){const s=status(d,e,k);if(!s)return '';if(s==='miss')return d.must?'المرة الجاية':'مش النهارده';if(!d.must)return '⭐ زيادة خير';
+  if(s==='part')return isPrayer(d)?(pqVal(e)==='تكبيرة الإحرام'?'فاضل السنة':'صليتها'):'بداية';return plusOf(d,e,s)?'تم ⭐ وزيادة':'تم'}
+function qDef(d,e){const st=d.st||{};e.a=e.a||{};
+  if(isPrayer(d)){e.a.perf='في وقتها';if(d.must||findF(d,'idrak'))e.a.idrak='تكبيرة الإحرام';const sf=findF(d,'sunnah');if(sf&&d.must)e.a.sunnah=[...sf.opts];return true}
+  if(st.num){const x=(PRE[d.id]||[1])[0];e.a[st.num]=d.mq||(Array.isArray(x)?x[1]:x);return true}
+  if(st.f&&d.cat!=='nafs'){const f=findF(d,st.f),o=f&&f.opts&&f.opts.find(o=>(st.map||{})[o]==='done');if(o){e.a[st.f]=o;return true}}
+  return false}
 function dBadge(d,e,k){const s=status(d,e,k);if(!s)return d.must?'<span class="badge">لسه</span>':'<span class="badge soft">زيادة</span>';
   if(s==='miss')return `<span class="badge miss">${d.must?'المرة الجاية':'مش النهارده'}</span>`;
   if(!d.must)return '<span class="badge plus">⭐ زيادة خير</span>';
-  if(s==='part')return `<span class="badge part">${isPrayer(d)?(pqVal(e)==='تكبيرة الإحرام'?'فاضل السنة':'صليتها'):d.id==='qiyam'&&Number(ans(e,'n')||0)>=(d.mq||1)?'فاضل الوتر':'بداية'}</span>`;
+  if(s==='part')return `<span class="badge part">${isPrayer(d)?(pqVal(e)==='تكبيرة الإحرام'?'فاضل السنة':'صليتها'):'بداية'}</span>`;
   return `<span class="badge done">تم${plusOf(d,e,s)?' ⭐':''}</span>`}
 const W=s=>({done:1,part:.5,miss:0})[s]??0;
 function summary(d,e,k){if(!e||!e.a)return '';const out=[];if(isPrayer(d)&&pqVal(e))out.push(pqVal(e));
@@ -313,8 +321,8 @@ const xbtn=(act,attrs,label='امسح')=>`<button class="x" data-act="${act}" ${
 function deedRow(d,k){const e=(db.logs[k]||{})[d.id],s=status(d,e,k),sm=summary(d,e,k);let ex='';
   if(d.period){const ps=periodStart(k,d.period);let when=null;for(let x=ps;x<=k;x=shift(x,1))if(stOf(d,x)==='done')when=x;ex=when?`اتعمل ${d.period==='week'?'الأسبوع ده':'الشهر ده'} يوم ${fmt(when,{weekday:'long'})}`:`لسه ما اتعملش ${d.period==='week'?'الأسبوع ده':'الشهر ده'}`}
   const hd=`<span class="ic">${ico(d.cat)}</span><span class="t"><b>${esc(dname(d,k))}</b><span>${esc(sm||ex||(simple()?'':'اضغط للتسجيل'))}</span></span>${dBadge(d,e,k)}`;
-  const q=simple()?quickH(d,e):'';
-  if(q)return `<div class="row qrow st-${s||'none'}${d.must?'':' xtra'}"><button class="rh" data-act="open" data-id="${d.id}">${hd}</button><div class="qk">${q}</div></div>`;
+  if(simple()){const lb=dLabel(d,e,k),sub=[sm,lb].filter(Boolean).join(' · ')||(d.must?'':'زيادة خير');
+    return `<div class="row qrow st-${s||'none'}${d.must?'':' xtra'}"><button class="rh" data-act="open" data-id="${d.id}"><span class="ic">${ico(d.cat)}</span><span class="t"><b>${esc(dname(d,k))}</b><span>${esc(sub)}</span></span></button><button class="qchk ${s?'s-'+s:''}${s&&plusOf(d,e,s)?' plus':''}" data-act="qdone" data-id="${d.id}" aria-label="${s?'مسح التسجيل':'تم'}">${s==='miss'?'–':s==='part'?'½':s?(d.must?ico('ok'):'⭐'):''}</button></div>`}
   return `<button class="row st-${s||'none'}${d.must?'':' xtra'}" data-act="open" data-id="${d.id}">${hd}</button>`}
 function quickH(d,e){const f=simpleFields(d)[0];if(!f)return '';const A=`data-id="${d.id}" data-f="${f.id}"`;
   if(f.type==='one'){const v=f.id==='pq'?pqVal(e):ans(e,f.id);return f.opts.map(o=>`<button class="qc" data-act="${f.id==='pq'?'pq':'one'}" ${A} data-v="${esc(o)}" aria-pressed="${v===o}">${esc(sl(o))}</button>`).join('')}
@@ -1385,6 +1393,8 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id,d=id&&byId(id),k=view.day,fid=b.dataset.f,v=b.dataset.v;
   /* answers */
   if(a==='full'){view.full=!view.full;return paintSheet()}
+  if(a==='qdone'&&d){const k=view.day,L=logOf(k);buzz();if(stOf(d,k)){L[d.id]={a:{}};save();return render()}
+    const e=E(id);if(!qDef(d,e))return openDeed(id);delete e.miss;save();return render()}
   if(a==='simple'){db.settings.simple=v==='1';save();return render()}
   if(a==='must-open'){view.dhBack=null;return mustSheet()}
   if(a==='d-must'&&d){d.must=v==='1';if(d.must&&d.st&&d.st.num&&!d.mq){const x=(PRE[d.id]||[1])[0];d.mq=Array.isArray(x)?x[1]:x}save();if(sheetEl)paintSheet();return render()}
