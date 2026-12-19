@@ -103,7 +103,7 @@ const sl=o=>SOFT[o]||o;
 const INTENT=['intent','sintent','jintent'];
 const WITR={id:'witr',label:'الوتر',type:'one',opts:['صليته','لأ']};
 const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','لحقتها','قضاء','فاتتني']};
-const PRE={qiyam:[2,4,6,8],duha:[2,4,8],quran:[['ربع',5],['نص',10],['جزء',20],['أكتر',30]],taleem:[10,20,30,60],waqt:[30,60,90,120],dawah:[1,2,3],dua:[5,10,15],salawat:[100,300,500],ziyarat:[1,2,3]};
+const PRE={qiyam:[1,3,5,7,9,11],duha:[2,4,8],quran:[['ربع',5],['نص',10],['جزء',20],['أكتر',30]],taleem:[10,20,30,60],waqt:[30,60,90,120],dawah:[1,2,3],dua:[5,10,15],salawat:[100,300,500],ziyarat:[1,2,3]};
 const DISCLAIMER='ما يظهر هنا وصفٌ لما سجّلته أنت، وليس حكمًا على الإخلاص أو القبول؛ فذلك إلى الله وحده.';
 const FGROUPS=[['lisan','أخلاق اللسان'],['qalb','أخلاق القلب والنفس'],['other','أخلاق تانية']];
 const VIRT={'الغيبة':'حفظ اللسان','النميمة':'الستر والإصلاح','الجدال':'ترك المراء','الكِبر':'التواضع','العُجب':'رؤية فضل الله','حب الظهور':'الإخلاص','شُحّ النفس':'السخاء','الأنانية':'الإيثار','حب الراحة':'المجاهدة'};
@@ -337,7 +337,7 @@ function fieldHTML(d,f,e,k){if(!visible(f,e,k))return '';const v=ans(e,f.id),A=`
     if(f.cmt){const c=((e||{}).c||{})[f.id]||'';h+=`<input class="inp" data-act="cmt" ${A} value="${esc(c)}" placeholder="تعليق">`}}
   else if(f.type==='many'){const arr=v||[];h+=`<div class="chips">${f.opts.map(o=>`<button class="chip" data-act="many" ${A} data-v="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div>`}
   else if(f.type==='num'&&simple()&&!view.full&&PRE[d.id]&&(d.st||{}).num===f.id){const n=Number(v||0);
-    h+=`<div class="seg">${PRE[d.id].map(x=>{const [l,val]=Array.isArray(x)?x:[num(x),x];return `<button data-act="nset" ${A} data-v="${val}" aria-pressed="${n===val}">${l}</button>`}).join('')}</div><div class="row-in"><span class="small muted">أو اكتب العدد</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="0" data-act="numin" ${A} value="${n||''}" placeholder="0"><span class="small muted">${esc(f.unit||'')}${d.must&&d.mq?` · المسلّم ${num(d.mq)}`:''}</span></div>`}
+    h+=`<div class="seg">${PRE[d.id].map(x=>{const [l,val]=Array.isArray(x)?x:[num(x),x];return `<button data-act="nset" ${A} data-v="${val}" aria-pressed="${n===val}">${l}</button>`}).join('')}</div>${['qiyam','duha'].includes(d.id)?'':`<div class="row-in"><span class="small muted">أو اكتب العدد</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="0" data-act="numin" ${A} value="${n||''}" placeholder="0"><span class="small muted">${esc(f.unit||'')}</span></div>`}${d.must&&d.mq?`<span class="small muted">المسلّم: ${num(d.mq)} ${esc(f.unit||'')}${d.id==='qiyam'?' بالوتر':''}</span>`:''}`}
   else if(f.type==='num'){const n=Number(v||0),st=f.step||1,g=d.must&&d.mq&&(d.st||{}).num===f.id?d.mq:f.goal;
     h+=`<div class="stepper"><button class="sb" data-act="inc" ${A} data-n="${-st}" aria-label="أقل">−</button><input type="number" inputmode="numeric" min="0" data-act="numin" ${A} value="${n||''}" placeholder="0"><button class="sb" data-act="inc" ${A} data-n="${st}" aria-label="أكتر">+</button><span class="u">${esc(f.unit||'')}${g?` · ${d.must?'المسلّم':'الهدف'} ${num(g)}`:''}</span></div>${g?`<div class="meter"><i style="width:${Math.min(100,n/g*100)}%"></i></div>`:''}`}
   else if(f.type==='text'&&f.kb){const arr=kbArr(v),more=f.kb==='حديث'?'تاني':'تانية';
@@ -388,7 +388,7 @@ const fitTA=(root=document)=>root.querySelectorAll('textarea.inp').forEach(x=>{c
   if(x===document.activeElement&&want>h0&&x.selectionEnd>=x.value.length-2){const r=x.getBoundingClientRect(),vh=window.visualViewport?window.visualViewport.height:innerHeight,sp=S[0]&&S[0][0];if(sp&&r.bottom>vh-12)sp.scrollTop+=r.bottom-vh+40}});
 function paintSheet(keepScroll=true){if(!sheetEl)return;const r=sheetRender();const b=sheetEl.querySelector('.sh-b'),st=b.scrollTop;
   sheetEl.querySelector('.hh').innerHTML=r.head;b.innerHTML=r.body;sheetEl.querySelector('.sh-f').innerHTML=r.foot||'<button class="btn" data-act="close-sheet">تم</button>';fitTA(b);if(keepScroll)b.scrollTop=st;keepOpen();tickProg();rtDock()}
-function closeSheet(silent){if(sheetEl){sheetEl.remove();sheetEl=null;document.body.classList.remove('lock');if(!silent){view.openK='';keepOpen();if(window.__rl)return location.reload();if(bgPend)setTimeout(bgPaint,50);render();if(view.kbiBack){const fb=view.kbiBack;view.kbiBack=null;openFault(fb)}else if(view.dhBack){const db2=view.dhBack;view.dhBack=null;openDeedHist(db2)}}}}
+function closeSheet(silent){if(sheetEl){sheetEl.remove();sheetEl=null;document.body.classList.remove('lock');if(!silent){view.openK='';keepOpen();if(window.__rl)return location.reload();if(bgPend)setTimeout(bgPaint,50);render();if(view.kbiBack){const fb=view.kbiBack;view.kbiBack=null;openFault(fb)}else if(view.dhBack){const db2=view.dhBack;view.dhBack=null;openDeedHist(db2)}else if(view.mustBack){view.mustBack=false;mustSheet()}}}}
 function openDeed(id,k=view.day){const d=byId(id);if(!d)return;view.full=false;
   openSheet(()=>{return {head:`<div class="ch"><span class="eyebrow">${esc((CATS.find(c=>c[0]===d.cat)||[])[1]||'')}${d.must?' · من مسلّماتي':''}${k!==dayKey()?' · '+fmt(k,{weekday:'long',day:'numeric',month:'long'}):''}</span>${dBadge(d,(db.logs[k]||{})[d.id],k)}</div><h2 class="title">${esc(dname(d,k))}</h2>`,body:deedBody(d,k)}})}
 
@@ -1338,15 +1338,15 @@ function mqEd(d){if(!d.must)return '<span class="small muted">أي حاجة تع
   if(st.counts){const f=findF(d,st.counts)||{items:[]},M=d.mq&&typeof d.mq==='object'?d.mq:{};return `<span class="small muted">اكتب العدد المسلّم، وسيب الباقي فاضي لو زيادة خير:</span>${f.items.map(it=>`<div class="row-in"><span class="small" style="flex:1">${esc(it.n)}</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="0" data-act="d-mqc" data-id="${d.id}" data-k="${esc(it.n)}" value="${M[it.n]||''}" placeholder="0"></div>`).join('')}`}
   if(st.many)return `<div class="row-in"><span class="small">أقل عدد اختيارات</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="1" data-act="d-mq" data-id="${d.id}" value="${d.mq||''}" placeholder="1"></div>`;
   return '<span class="small muted">يتحسب لما تسجّله «تم».</span>'}
-function mustLine(d){const st=d.st||{};if(isPrayer(d))return 'تكبيرة الإحرام والسنن';if(st.num&&d.mq){const f=findF(d,st.num)||{};return `${num(d.mq)} ${f.unit||''}`}
-  if(st.counts&&d.mq&&typeof d.mq==='object')return Object.entries(d.mq).filter(([,g])=>+g>0).map(([n,g])=>`${n} ${num(+g)}`).join('، ');return ''}
+function mustLine(d){const st=d.st||{};if(isPrayer(d))return 'تكبيرة الإحرام والسنن';if(st.num&&d.mq){const f=findF(d,st.num)||{};return `${num(d.mq)} ${esc(f.unit||'')}`}
+  if(st.counts&&d.mq&&typeof d.mq==='object')return Object.entries(d.mq).filter(([,g])=>+g>0).map(([n,g])=>`${esc(n)} ${num(+g)}`).join('، ');return ''}
 function mustCard(){const M=db.deeds.filter(d=>d.on&&d.must);
   return `<section class="card rise"><div class="ch"><h2>طريقة التسجيل</h2></div><div class="seg"><button data-act="simple" data-v="1" aria-pressed="${simple()}">بسيط</button><button data-act="simple" data-v="0" aria-pressed="${!simple()}">مفصّل</button></div>
    <p class="small muted">${simple()?'سؤال أو اتنين لكل عمل، وتقدر تفتح كل التفاصيل من جوه العمل.':'كل الأسئلة لكل عمل.'}</p></section>
    <button class="card journey" data-act="must-open" style="text-align:start"><span class="ic">${ico('ok')}</span><span class="t"><b>مسلّماتي</b><span class="small muted">${M.length?`${num(M.length)} عمل ثابتين في يومك، والباقي زيادة خير`:'اختار الأعمال الثابتة في يومك'}</span></span>${ico('fwd')}</button>`}
-function mustSheet(){openSheet(()=>{const L=db.deeds.filter(d=>d.on&&d.cat!=='adab'),G=[['يومي',L.filter(d=>!d.period&&!d.days)],['أيام معيّنة',L.filter(d=>!d.period&&d.days)],['أسبوعي وشهري',L.filter(d=>d.period)]];
+function mustSheet(){openSheet(function mustR(){const L=db.deeds.filter(d=>d.on&&d.cat!=='adab'),G=[['يومي',L.filter(d=>!d.period&&!d.days)],['أيام معيّنة',L.filter(d=>!d.period&&d.days)],['أسبوعي وشهري',L.filter(d=>d.period)]];
   return {head:'<span class="eyebrow">الحاجات الثابتة في يومك</span><h2 class="title">مسلّماتي</h2>',
-   body:`<p class="small muted">لو جبت مسلّماتك يبقى يومك تمام، وأي حاجة فوقها أو برّاها زيادة خير. دوس على أي عمل تغيّر كميته.</p>`+G.filter(g=>g[1].length).map(([t,a])=>`<h3 class="lb" style="margin-top:14px">${t}</h3><div class="list">${a.map(d=>`<div class="row"><button class="tick" data-act="d-must" data-id="${d.id}" data-v="${d.must?0:1}" aria-pressed="${!!d.must}" aria-label="مسلّم">${ico('ok')}</button><button class="t" data-act="edit-deed" data-id="${d.id}" style="text-align:start"><b>${esc(d.name)}</b><span>${d.must?esc(mustLine(d)||'مسلّم'):'زيادة خير'}</span></button></div>`).join('')}</div>`).join(''),
+   body:`<p class="small muted">لو جبت مسلّماتك يبقى يومك تمام، وأي حاجة فوقها أو برّاها زيادة خير. دوس على أي عمل تغيّر كميته.</p>`+G.filter(g=>g[1].length).map(([t,a])=>`<h3 class="lb" style="margin-top:14px">${t}</h3><div class="list">${a.map(d=>`<div class="row"><button class="tick" data-act="d-must" data-id="${d.id}" data-v="${d.must?0:1}" aria-pressed="${!!d.must}" aria-label="مسلّم">${ico('ok')}</button><button class="t" data-act="edit-deed" data-id="${d.id}" style="text-align:start"><b>${esc(d.name)}</b><span>${d.must?(mustLine(d)||'مسلّم'):'زيادة خير'}</span></button></div>`).join('')}</div>`).join(''),
    foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
 function openDeedEditor(id){openSheet(()=>{const d=byId(id);if(!d){closeSheet();return {head:'',body:''}}
   const fEd=(f,sec)=>`<div class="ed-f"><div class="row-in"><input class="inp" data-act="fl-label" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${esc(f.label)}"><span class="badge">${(FTYPES.find(x=>x[0]===f.type)||[0,f.type==='counts'?'أعداد':'عيوب'])[1]}</span>${xbtn('fl-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}"`,'امسح السؤال')}</div>
@@ -1530,7 +1530,7 @@ document.addEventListener('click',ev=>{
   if(a==='month'){const [y,m]=view.month.split('-').map(Number),dt=new Date(y,m-1+Number(b.dataset.n),1);view.month=dt.getFullYear()+'-'+pad(dt.getMonth()+1);return render()}
   if(a==='range'){view.range=Number(v);return render()}
   /* customize */
-  if(a==='edit-deed')return openDeedEditor(id);
+  if(a==='edit-deed'){view.mustBack=sheetEl&&sheetRender&&sheetRender.name==='mustR';return openDeedEditor(id)}
   if(a==='mv'&&d){const i=db.deeds.indexOf(d),same=db.deeds.map((x,j)=>[x,j]).filter(([x])=>x.cat===d.cat),pos=same.findIndex(([x])=>x===d),to=same[pos+Number(b.dataset.n)];if(!to)return;db.deeds[i]=to[0];db.deeds[to[1]]=d;return upd()}
   if(a==='d-on'&&d){d.on=v==='1';return upd()}
   if(a==='d-per'&&d){if(v)d.period=v;else delete d.period;return upd()}
