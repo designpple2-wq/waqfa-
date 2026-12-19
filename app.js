@@ -230,7 +230,7 @@ const timeline=(k=view.day)=>daily(k).filter(d=>d.slot!=='review');
 const periodic=(k=view.day)=>db.deeds.filter(d=>d.on&&d.period&&fits(d,k));
 const dname=(d,k=view.day)=>d.nameK&&mode(k)==='k'?d.nameK:d.name;
 const logOf=k=>db.logs[k]||(db.logs[k]={});
-const E=(id,k=view.day)=>{const l=logOf(k);return l[id]||(l[id]={a:{}})};
+const E=(id,k=view.day)=>{const l=logOf(k),e=l[id]||(l[id]={a:{}});e.t=Date.now();return e};
 const ans=(e,f)=>((e||{}).a||{})[f];
 const perfOf=d=>d.perf||[];
 const fieldsOf=d=>[...perfOf(d),...(d.heart||[]),...(d.noClose?[]:CLOSE)];
@@ -738,7 +738,7 @@ const ZTYPES=()=>db.kbTypes&&db.kbTypes.length?db.kbTypes:['فائدة','حدي�
 const addSeg=(act,cur)=>{if(APP!=='zad')return `<div class="chips tsel"><button class="chip" aria-pressed="true">خطوة</button><button class="chip" data-act="fq-open">عيب</button></div>`;const t=view.kbn?view.kbn.type:cur==='plan'?'':'';return `<div class="chips tsel">${ZTYPES().map(x=>`<button class="chip" data-act="kbn-type" data-v="${esc(x)}" aria-pressed="${t===x}">${esc(x)}</button>`).join('')}<button class="chip" data-act="kbt-mgr" aria-label="تعديل الأنواع" title="تعديل الأنواع">${ico('pen')}</button></div>`};
 function kbRef(r){if(r.n){const n=db.notes.find(x=>x.id===r.n);const o=n&&{get t(){return n.text},set t(v){n.text=v},get h(){return n.h},set h(v){n.h=v},get ti(){return n.ti},set ti(v){n.ti=v},get tags(){return n.topics},set tags(v){n.topics=v},get k(){return n.k},get src(){return n.src},set src(v){n.src=v},get by(){return n.by},set by(v){n.by=v},get pin(){return n.pin},set pin(v){n.pin=v},type:'فائدة'};return {o,save:()=>save(),del:()=>{db.notes=db.notes.filter(x=>x.id!==r.n);save()}}}if(r.c){const o=(db.shared||{})[r.c];return {o,save:()=>{if(o){o._dirty=1;save()}},del:()=>{if(o){o.deleted=true;o._dirty=1;save()}}}}if(r.s){const o=(db.kb||[]).find(x=>x.id===r.s);return {o,save:()=>save(),del:()=>{db.kb=db.kb.filter(x=>x.id!==r.s);save()}}}
   const e=(db.logs[r.k]||{})[r.id];if(!e||!e.a)return {o:null,save(){},del(){}};const arr=kbArr(e.a[r.f]),o=arr.find(x=>x.id===r.e);
-  return {o,save:()=>{e.a[r.f]=arr;save()},del:()=>{e.a[r.f]=arr.filter(x=>x.id!==r.e);save()}}}
+  return {o,save:()=>{e.a[r.f]=arr;e.t=Date.now();save()},del:()=>{e.a[r.f]=arr.filter(x=>x.id!==r.e);e.t=Date.now();save()}}}
 function tagPick(tags,act,newAct,inputId){const all=[...new Set([...(db.tags||[]),...(db.noteCfg.topics||[]),...tags])];
   return `<div class="tagbox">${all.length?`<div class="tagrow">${all.map(x=>`<button class="chip" data-act="${act}" data-v="${esc(x)}" aria-pressed="${tags.includes(x)}">${esc(x)}</button>`).join('')}</div>`:''}
     <div class="row-in"><input class="inp" id="${inputId}" placeholder="تصنيف جديد، زي: الصبر"><button class="btn ghost sm" data-act="${newAct}">إضافة</button></div></div>`}
@@ -1010,7 +1010,7 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   if(b.vows&&(b.vows.u||0)>((a.vows||{}).u||0))m.vows=b.vows;{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
   for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
-  for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){if(!la[id]||JSON.stringify(lb[id]).length>JSON.stringify(la[id]).length)la[id]=lb[id]}}
+  for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){const A=la[id],B=lb[id];if(!A||!B)la[id]=A||B;else if(A.t||B.t){if((B.t||0)>(A.t||0))la[id]=B}else if(JSON.stringify(B).length>JSON.stringify(A).length)la[id]=B}}
   normNotes(m);return m}
 const cloudState=()=>!auth?['miss','غير متزامن']:sync.busy?['','بيحفظ…']:!navigator.onLine?['part','من غير نت']:sync.state==='error'?['miss','مشكلة في الحفظ']:db.meta.dirty?['part','لم يُحفظ بعد']:['done','✓ محفوظ'];
 const cloudChip=()=>{const [c,l]=cloudState();return `<span class="badge ${c}" data-cloud>${l}</span>`};
@@ -1393,7 +1393,7 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id,d=id&&byId(id),k=view.day,fid=b.dataset.f,v=b.dataset.v;
   /* answers */
   if(a==='full'){view.full=!view.full;return paintSheet()}
-  if(a==='qdone'&&d){const k=view.day,L=logOf(k);buzz();if(stOf(d,k)){L[d.id]={a:{}};save();return render()}
+  if(a==='qdone'&&d){const k=view.day,L=logOf(k);buzz();if(stOf(d,k)){L[d.id]={a:{},t:Date.now()};save();return render()}
     const e=E(id);if(!qDef(d,e))return openDeed(id);delete e.miss;save();return render()}
   if(a==='simple'){db.settings.simple=v==='1';save();return render()}
   if(a==='must-open'){view.dhBack=null;return mustSheet()}
