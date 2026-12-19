@@ -677,6 +677,8 @@ function sessQueue(only){const td=dayKey(),R2=db.kbr||{};
   return {pin,due:nd,neu:nn,q:[...pin,...nd,...nn].map(kbKey)}}
 function startSess(only,label){if(!only){let ch=0;kbItems().forEach(x=>{if(x.pin===dayKey()&&!inHz(x)){setHz(kbKey(x),true);ch=1}});if(ch)save()}const Q=sessQueue(only);if(!Q.q.length){toast(only==='lib'?'كل عناصر المكتبة في الحفظ':only?'المجموعة فارغة':'لا توجد مراجعة الآن');return}
   view.sess={q:Q.q,i:0,open:false,t0:Date.now(),min:view.sessMin??15,stats:{n:0,ok:0},again:{},label:label||(only==='lib'?'مراجعة المكتبة':''),lib:only==='lib'};view.sub='sess';render();scrollTo(0,0)}
+function sessClock(){const S=view.sess;if(!S||!S.t0)return '0:00';const t=Math.max(0,Math.floor((Date.now()-S.t0)/1000));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`}
+setInterval(()=>{const el=document.getElementById('sessT');if(el){el.textContent=sessClock();const S=view.sess;if(S&&S.min&&!S.ovr&&Date.now()-S.t0>=S.min*60000){S.ovr=1;toast('خلص وقت المراجعة، تقدر تكمّل أو تنهي');el.style.color='var(--forest)'}}},1000);
 function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome()}const map=new Map(kbItems().map(x=>[kbKey(x),x]));
   const el=Math.floor((Date.now()-S.t0)/60000),over=S.min&&el>=S.min;
   if(S.i>=S.q.length||S.done){const pct=S.stats.n?Math.round(S.stats.ok/S.stats.n*100):0;
@@ -685,7 +687,7 @@ function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome(
   const key=S.q[S.i],x=map.get(key);if(!x){S.i++;return renderSess()}const r=(db.kbr||{})[key],isNew=!r||!r.reps;
   const words=x.text.split(/\s+/),hint=words.slice(0,Math.min(8,Math.ceil(words.length/4))).join(' ');
   const nx=[0,1,2,3].map(q=>ivLabel(srsNext(r,q).ivl));
-  return `<header class="sess-top rise"><button class="iconbtn" data-act="sess-end" aria-label="إنهاء">${ico('x')}</button><div class="meter"><i style="width:${Math.round(S.i/S.q.length*100)}%"></i></div><span class="small muted"><bdi>${S.i+1}</bdi> من <bdi>${S.q.length}</bdi>${S.min?` · ${ico('clock')}<bdi>${el}</bdi> من <bdi>${S.min}</bdi> دقيقة`:''}</span></header>
+  return `<header class="sess-top rise"><button class="iconbtn" data-act="sess-end" aria-label="إنهاء">${ico('x')}</button><div class="meter"><i style="width:${Math.round(S.i/S.q.length*100)}%"></i></div><span class="small muted"><bdi>${S.i+1}</bdi> من <bdi>${S.q.length}</bdi>${S.min?` · ${ico('clock')}<bdi dir="ltr" id="sessT">${sessClock()}</bdi> من <bdi>${S.min}</bdi> د`:''}</span></header>
    ${over?'<p class="note-c">انتهى الوقت المحدد. يمكنك المتابعة أو الإنهاء.</p>':''}
    <section class="card sess-card rise"><div class="ch"><span class="badge done">${esc(x.type)}</span>${isNew?'<span class="badge">جديد</span>':''}${x.tags.length?`<span class="small muted">${esc(x.tags.slice(0,2).join(' · '))}</span>`:''}</div>
     ${x.ti?`<h2 class="sess-ti">${esc(x.ti)}</h2>`:''}${S.open?`<div class="rv sess-txt">${richView(x)}</div>${x.ti?'':`<input class="inp" data-act="sess-ti" data-key="${esc(key)}" placeholder="أضف عنوانًا يذكّرك به في المرة القادمة">`}`:x.ti?`<p class="small muted">استحضر النص كاملًا، ثم اضغط «إظهار».</p>`:`<p class="sess-hint">${esc(hint)} …</p><p class="small muted">افتكره كله، وبعدين اكشف.</p>`}</section>
