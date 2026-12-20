@@ -814,7 +814,7 @@ async function capRun(){const c=capOf(),notes=(($('#capText')||{}).value||c.t||'
   if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال. ما كتبته محفوظ، وتستطيع المتابعة عند عودة الاتصال');return}
   delete c.msg;capRun_.add(c.id);view.capEdit=false;paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),150000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'organize',notes,mode:c.mode==='sum'?'sum':'tidy',topics:TOPS(),types:ITYPES(),ins:(c.ins||'').trim()})});
-    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'خدمة الذكاء الاصطناعي مزدحمة حاليًا. ما كتبته محفوظ، حاول بعد قليل');
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='limit'?'وصلت للحد اليومي للذكاء الاصطناعي، جرّب بكرة إن شاء الله':j.error==='login'?'سجّل دخول الأول عشان تستخدم الذكاء الاصطناعي':'خدمة الذكاء الاصطناعي مزدحمة حاليًا. ما كتبته محفوظ، حاول بعد قليل');
     if(j.docFailed&&c.mode!=='sum')toast('تعذّر الترتيب هذه المرة، واستُخرجت النصوص فقط. حاول بعد قليل');
     const sm=j.summary&&j.summary.sections&&j.summary.sections.length?[{type:'ملخص',sum:j.summary,title:j.summary.title||'ملخص البيان',text:'',confidence:'high',on:true,from:'كل ملاحظاتك'}]:[];if(sm.length)sm[0].text=capSumText(sm[0]);
     if(j.doc&&j.doc.sections&&j.doc.sections.length&&!((notes||'').trim().length<300&&(j.items||[]).length&&j.doc.sections.reduce((n,x)=>n+(x.lines||[]).length,0)<=3)){const dd={type:'بيان',doc:j.doc,title:j.doc.title||'البيان',confidence:'high',on:true,from:'كل ملاحظاتك'};dd.text=docText(dd);dd.h=docHTML(dd);sm.unshift(dd)}
@@ -834,7 +834,7 @@ async function fixRun(where){const txt=where==='kbn'?(kbnTxt()||'').trim():((kbR
   if(!txt){toast('اكتب شيئًا أولًا');return}if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
   if(where==='kbn')view.kbn.t=txt;delete PST.fix;view.fix={where,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'complete',notes:txt,topics:TOPS(),types:ITYPES()})});
-    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items||!j.items.length)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'تعذّر التعرّف عليه. حاول مرة أخرى');
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.items||!j.items.length)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='limit'?'وصلت للحد اليومي للذكاء الاصطناعي، جرّب بكرة إن شاء الله':j.error==='login'?'سجّل دخول الأول عشان تستخدم الذكاء الاصطناعي':'تعذّر التعرّف عليه. حاول مرة أخرى');
     if(where==='kbn'&&j.items.length>1){const c={id:uid('cap'),t:txt,k:dayKey(),src:view.kbn.src||'',items:j.items.filter(x=>x&&x.text).map(x=>({...capMap(x,ZTYPES().includes(view.kbn.type)?view.kbn.type:'فائدة'),hz:!!view.kbn.hz,pin:!!view.kbn.pin}))};db.caps=[c,...(db.caps||[])];setCapCur(c.id);save();dropDraft();view.fix=null;view.capEdit=false;openCap();toast(`وُجدت ${num(j.items.length)} عناصر منفصلة. راجعها ثم أضفها`);return}
     view.fix={where,res:j.items[0]}}
   catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
@@ -843,7 +843,7 @@ function rvText(w){const F=view.fix;if(F&&F.where===w&&F.res)return {t:(F.res.te
 async function rvRun(w){const ins=(($('#rvIns')||{}).value||'').trim();if(!ins){toast('اكتب طلبك أولًا');return}const T=rvText(w);if(!T.t){toast('لا يوجد نص لتعديله');return}if(!auth){toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){toast('لا يوجد اتصال بالإنترنت');return}
   if(w==='kbn')view.kbn.t=T.t;view.rvOpen=null;delete PST.fix;view.fix={where:w,busy:true};paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
   try{const r=await afetch(SB+'/functions/v1/revise',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({text:T.t,title:T.ti,type:T.type,ins})});const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.items||!j.items[0]||!j.items[0].text)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'تعذّر التعديل هذه المرة. حاول مرة أخرى');view.fix={where:w,res:{...j.items[0],type:T.type,source:''},rv:1}}
+    if(!r.ok||!j.items||!j.items[0]||!j.items[0].text)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='limit'?'وصلت للحد اليومي للذكاء الاصطناعي، جرّب بكرة إن شاء الله':j.error==='login'?'سجّل دخول الأول عشان تستخدم الذكاء الاصطناعي':'تعذّر التعديل هذه المرة. حاول مرة أخرى');view.fix={where:w,res:{...j.items[0],type:T.type,source:''},rv:1}}
   catch(e){view.fix=null;toast(e.name==='AbortError'?'الخدمة بطيئة حاليًا. حاول بعد قليل':e.message)}finally{clearTimeout(tm);if(sheetEl)paintSheet()}}
 const mdClean=t=>String(t||'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/==(.+?)==/g,'$1').replace(/`([^`\n]+)`/g,'$1').replace(/^[ \t]*[*\-][ \t]+/gm,'• ').replace(/^#+[ \t]*/gm,'').replace(/\n{3,}/g,'\n\n').trim();
 const FC={ayah:'#0a6b3a',hadith:'#9a4f0a',say:'#0f6670',src:'#5a675e',hl:'#fbe7c2',hd:'#1c9151'};
@@ -1135,7 +1135,7 @@ async function sendAI(payload,T,label){if(!auth){toast('سجّل الدخول أ
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),130000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({...payload,kind:T.kind})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error==='no_key'?'لسه مفتاح Gemini ما اتحطّش في Supabase':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='key'?'مفتاح Gemini فيه مشكلة':j.error==='too_big'?'التسجيل طويل. اجعله أقل من دقيقتين':j.error==='model'?'الخدمة مزدحمة حاليًا. حاول بعد دقيقة':'حصلت مشكلة. جرّب تاني');
+    if(!r.ok)throw new Error(j.error==='no_key'?'لسه مفتاح Gemini ما اتحطّش في Supabase':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='limit'?'وصلت للحد اليومي للذكاء الاصطناعي، جرّب بكرة إن شاء الله':j.error==='login'?'سجّل دخول الأول عشان تستخدم الذكاء الاصطناعي':j.error==='key'?'مفتاح Gemini فيه مشكلة':j.error==='too_big'?'التسجيل طويل. اجعله أقل من دقيقتين':j.error==='model'?'الخدمة مزدحمة حاليًا. حاول بعد دقيقة':'حصلت مشكلة. جرّب تاني');
     const txt=(j.text||'').trim();if(!txt||txt==='لا يوجد نص')throw new Error(payload.image?'لم يُعثر على نص واضح. قرّب الكاميرا وحسّن الإضاءة':'مسمعتش كلام واضح. جرّب تاني');
     const sel=T.put(txt);view.aiBusy=null;paintKB();const el=document.querySelector(sel);if(el)el.scrollIntoView({block:'center'})
     toast('تم التفريغ. راجعه وعدّل ما يلزم')}
@@ -1261,7 +1261,7 @@ function fRel(f){const keys=[vName(f),f.name].filter(Boolean);return {kb:kbItems
 async function suggestFault(id,auto){let f=db.faults.find(x=>x.id===id);if(!f)return;if(!auth){if(!auto)toast('سجّل الدخول أولًا من الإعدادات');return}if(!navigator.onLine){if(!auto)toast('لا يوجد اتصال بالإنترنت');return}
   view.fSug=id;if(sheetEl)paintSheet();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),100000);
   try{const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',signal:ac.signal,headers:{},body:JSON.stringify({task:'tazkiya',virtue:f.virtue||'',fault:f.name||''})});
-    const j=await r.json().catch(()=>({}));f=db.faults.find(x=>x.id===id)||f;if(!r.ok||!j.plan)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':'الخدمة مزدحمة حاليًا. حاول بعد قليل');
+    const j=await r.json().catch(()=>({}));f=db.faults.find(x=>x.id===id)||f;if(!r.ok||!j.plan)throw new Error(r.status===401?'الجلسة خلصت. ادخل تاني من ⚙︎':j.error==='rate'?'استنى دقيقة وجرّب تاني':j.error==='limit'?'وصلت للحد اليومي للذكاء الاصطناعي، جرّب بكرة إن شاء الله':j.error==='login'?'سجّل دخول الأول عشان تستخدم الذكاء الاصطناعي':'الخدمة مزدحمة حاليًا. حاول بعد قليل');
     const P=j.plan,s=x=>String(x||'').trim();if(!f.virtue&&s(P.virtue))f.virtue=s(P.virtue);if(!f.name&&s(P.fault))f.name=s(P.fault);
     f.rules=f.rules||[];(P.rules||[]).forEach(x=>{const ra=s(x.if||x.a),rb=s(x.then||x.b);if(ra&&rb&&!f.rules.some(y=>y.a===ra))f.rules.push({id:uid('r'),a:ra,b:rb})});
     ['drill','signs','when','kaff'].forEach(k=>{if(!s(f[k])&&s(P[k]))f[k]=s(P[k])});save();toast('هذه مقترحات، عدّل ما لا يناسبك')}

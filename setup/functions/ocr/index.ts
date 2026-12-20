@@ -162,9 +162,20 @@ async function jsonTask(key: string, models: [string, number][], prompt: string,
   return { err: json({ error: "model" }, 502) };
 }
 
+const SBU = Deno.env.get("SUPABASE_URL") || "", SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", AI_LIMIT = 30;
+async function gate(req: Request): Promise<Response | null> {
+  const r = await fetch(SBU + "/auth/v1/user", { headers: { authorization: req.headers.get("authorization") || "", apikey: SRK } });
+  if (!r.ok) return json({ error: "login" }, 401);
+  const u = await r.json().catch(() => ({}));
+  if (!u || !u.id) return json({ error: "login" }, 401);
+  const h = await fetch(SBU + "/rest/v1/rpc/ai_hit", { method: "POST", headers: { apikey: SRK, authorization: "Bearer " + SRK, "content-type": "application/json" }, body: JSON.stringify({ uid: u.id, lim: AI_LIMIT }) });
+  if (h.ok && (await h.json().catch(() => true)) === false) return json({ error: "limit" }, 429);
+  return null;
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
+  { const g = await gate(req); if (g) return g; }
   try {
     const body = await req.json();
     const ty = Array.isArray(body.types) && body.types.length ? body.types.map((x: unknown) => String(x).slice(0, 20)).slice(0, 12).join("|") : undefined;
