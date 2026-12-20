@@ -398,3 +398,19 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .qchk.s-part{background:#fbe7c2;border-color:#f0cf8f;color:#7a4b00}
 .qchk.s-miss{background:var(--fog);color:var(--muted)}
 .row.xtra .qchk:not([class*=s-]){border-style:dashed}
+/* زاد اليوم */
+.zt .ch{align-items:flex-start}
+.zt-l{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--white)}
+.zt-i+.zt-i{border-top:1px solid var(--line)}
+.zt-h{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;text-align:start}
+.zt-h b{flex:1;font-size:15px}
+.zt-h svg{width:18px;height:18px;color:var(--muted)}
+.zt-i.ok .zt-h b{color:var(--muted);font-weight:500}
+.zt-ok{color:var(--forest)}
+.zt-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.zt-x{margin:0;font-size:16px;line-height:1.9}
+.zt-x.q{font-size:17px;font-weight:600;color:var(--brand-forest-deep,#0a4f2c)}
+.zt-m{margin:0;color:var(--muted);font-size:14px;line-height:1.8}
+.zt-r{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.zt-a{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.btn.sm{padding:7px 14px;font-size:13px;width:auto}

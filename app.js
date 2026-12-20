@@ -693,6 +693,35 @@ function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome(
     ${x.ti?`<h2 class="sess-ti">${esc(x.ti)}</h2>`:''}${S.open?`<div class="rv sess-txt">${richView(x)}</div>${x.ti?'':`<input class="inp" data-act="sess-ti" data-key="${esc(key)}" placeholder="أضف عنوانًا يذكّرك به في المرة القادمة">`}`:x.ti?`<p class="small muted">استحضر النص كاملًا، ثم اضغط «إظهار».</p>`:`<p class="sess-hint">${esc(hint)} …</p><p class="small muted">افتكره كله، وبعدين اكشف.</p>`}</section>
    ${S.open?`<div class="rate4 rise">${[['نسيت',0],['صعب',1],['جيد',2],['سهل',3]].map(([l,q])=>`<button data-act="sess-rate" data-v="${q}" class="q${q}"><b>${l}</b><span>${nx[q]}</span></button>`).join('')}</div>`
      :`<button class="btn block rise" data-act="sess-open">إظهار</button>`}`}
+const ZT=()=>db.zt||(db.zt={d:{},st:{},n:{},top:[]}),ZTY=['آية','حديث','قصة','دعاء','مسألة'],ZTS=['يقين','صلاة','علم وذكر','إكرام','إخلاص','دعوة','تشكيل','مسؤولية'];
+let ZB=null;try{ZB=JSON.parse(localStorage.getItem('zad.bank')||'null')}catch(e){}
+async function zbLoad(){try{const r=await fetch('bank.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const ch=!ZB||ZB.v!==j.v||ZB.items.length!==j.items.length;ZB=j;try{localStorage.setItem('zad.bank',JSON.stringify(j))}catch(e){}if(ch&&!sheetEl)render()}catch(e){}}
+if(APP==='zad')setTimeout(zbLoad,300);
+const ztSt=id=>(ZT().st[id]||{}).v,ztMap=()=>new Map(((ZB&&ZB.items)||[]).map(x=>[x.id,x]));
+function ztUsed(k){return new Set(Object.entries(ZT().d).filter(([d])=>d!==k).flatMap(([,a])=>a))}
+function ztPick(t,k,ex){const Z=ZT(),used=ztUsed(k),top=Z.top||[];const L=((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!ex.includes(x.id));
+  const sc=x=>(used.has(x.id)?(ztSt(x.id)==='s'?4:2):0)+(top.length&&!top.includes(x.s)?1:0);return L.map((x,i)=>[sc(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(z=>z[2])[0]}
+function ztDay(k){if(!ZB)return [];const Z=ZT();if(Z.d[k])return Z.d[k];const a=[];ZTY.forEach(t=>{const x=ztPick(t,k,a);if(x)a.push(x.id)});if(a.length){Z.d[k]=a;save()}return a}
+function ztLeft(){const used=ztUsed(dayKey()),td=new Set(ZT().d[dayKey()]||[]);return Math.min(...ZTY.map(t=>((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!used.has(x.id)&&!td.has(x.id)).length))}
+function ztCard(){if(!ZB||!ZB.items)return '';const k=dayKey(),ids=ztDay(k),M=ztMap(),Z=ZT(),n=Object.values(Z.st).filter(x=>x.v==='l').length,left=ztLeft();if(!ids.length)return '';
+  const done=ids.filter(i=>ztSt(i)==='l').length;
+  return `<section class="card rise zt"><div class="ch"><div><span class="eyebrow">زاد اليوم · ${num(done)} من ${num(ids.length)}</span><h2>${n?`اتعلمت ${num(n)} ${n<=10&&n>2?'حاجات':'حاجة'} لحد دلوقتي`:'ابدأ بأول حاجة النهارده'}</h2></div><button class="link" data-act="zt-set">المواضيع</button></div>
+   <div class="zt-l">${ids.map(i=>{const x=M.get(i);if(!x)return '';const st=ztSt(i),op=view.ztOpen===i;
+    return `<article class="zt-i${st==='l'?' ok':''}${op?' op':''}"><button class="zt-h" data-act="zt-open" data-v="${i}"><span class="badge${st==='l'?' done':''}">${esc(x.t)}</span><b>${esc(x.ti)}</b>${st==='l'?`<span class="zt-ok">${ico('ok')}</span>`:ico(op?'up':'down')}</button>
+     ${op?`<div class="zt-b"><p class="zt-x${x.t==='آية'||x.t==='حديث'||x.t==='دعاء'?' q':''}">${esc(x.x)}</p>${x.m?`<p class="zt-m">${esc(x.m)}</p>`:''}${x.n?`<p class="zt-m">${esc(x.n)}</p>`:''}
+      <div class="zt-r">${x.r?`<span class="small muted">${esc(x.r)}</span>`:''}${x.u?`<a class="link" href="${esc(x.u)}" target="_blank" rel="noopener">${x.t==='قصة'?'اقرأها في حياة الصحابة':x.t==='حديث'?'تأكد في الدرر السنية':'افتح الآية'}</a>`:''}</div>
+      ${Z.n[i]?`<p class="small muted">ملاحظتك: ${esc(Z.n[i])}</p>`:''}
+      <div class="zt-a">${st==='l'?`<button class="btn ghost sm" data-act="zt-undo" data-v="${i}">رجّعها</button>`:`<button class="btn sm" data-act="zt-ok" data-v="${i}">✓ اتعلمتها</button><button class="btn ghost sm" data-act="zt-star" data-v="${i}">⭐ احفظها</button>`}
+       <button class="link" data-act="zt-skip" data-v="${i}">مش النهارده</button><button class="link" data-act="zt-del" data-v="${i}">شيلها</button><button class="link" data-act="zt-note" data-v="${i}">ملاحظة</button></div></div>`:''}</article>`}).join('')}</div>
+   <p class="small muted" style="margin:0">${left<=5?`البنك قرب يخلص (فاضل ${num(left)} يوم). قول لـ Claude «جدّد زاد اليوم».`:`فاضل في البنك ${num(left)} يوم`}</p></section>`}
+function ztSheet(){openSheet(()=>{const Z=ZT(),M=ztMap(),X=Object.entries(Z.st).filter(([,v])=>v.v==='x').map(([i])=>M.get(i)).filter(Boolean),L=Object.entries(Z.st).filter(([,v])=>v.v==='l').sort((a,b)=>b[1].t-a[1].t).map(([i])=>M.get(i)).filter(Boolean);
+  return {head:'<span class="eyebrow">زاد اليوم</span><h2 class="title">الإعدادات</h2>',body:`<div class="fld"><span class="lb">مواضيع تحب تركّز عليها</span><span class="small muted">لو ما اخترتش حاجة، الاقتراحات متنوعة.</span><div class="chips">${ZTS.map(t=>`<button class="chip" data-act="zt-top" data-v="${t}" aria-pressed="${(Z.top||[]).includes(t)}">${t}</button>`).join('')}</div></div>
+   ${X.length?`<div class="fld"><span class="lb">اللي شلتها</span>${X.map(x=>`<div class="row-in"><span style="flex:1">${esc(x.t)} · ${esc(x.ti)}</span><button class="link" data-act="zt-undo" data-v="${x.id}">رجّعها</button></div>`).join('')}</div>`:''}
+   ${L.length?`<div class="fld"><span class="lb">اللي اتعلمته (${num(L.length)})</span>${L.map(x=>`<div class="small">${esc(x.t)} · ${esc(x.ti)}</div>`).join('')}</div>`:''}`,foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
+function ztSwap(id){const k=dayKey(),Z=ZT(),a=Z.d[k]||[],i=a.indexOf(id),x=ztMap().get(id);if(i<0||!x)return;const nx=ztPick(x.t,k,a);if(nx){a[i]=nx.id;view.ztOpen=nx.id}else{a.splice(i,1)}}
+function ztLib(x){const tags=[x.s],tx=x.t==='مسألة'?`${x.x}\n\n${x.n||''}`.trim():`${x.x}${x.m?'\n\n'+x.m:''}${x.r?'\n'+x.r:''}${x.u&&x.t==='قصة'?'\n'+x.u:''}`;
+  if(x.t==='مسألة'){const nid=uid('n');setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),k:dayKey(),mosque:curMosque(),text:tx,ti:x.ti,by:'',src:'',topics:tags})}
+  else{db.kb=db.kb||[];const sid=uid('kb');setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),k:dayKey(),type:x.t,ti:x.ti,t:tx,by:'',tags,src:''})}}
 function zadReviewCard(){const Q=sessQueue(),m=view.sessMin??15;
   return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة الحفظ</span>${Q.pin.length?`<p class="small" style="margin:0">تبدأ بـ <bdi>${Q.pin.length}</bdi> متفق عليها اليوم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>للمراجعة</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
    <div class="chips">${[[10,'10 د'],[15,'15 د'],[30,'30 د'],[0,'بلا حد']].map(([v,l])=>`<button class="chip" data-act="sess-min" data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div>
@@ -704,7 +733,7 @@ function hzList(){const S=memStats(),q=nzS((view.hzQ||'').trim()),qw=q.split(' '
    .sort((a,b)=>(HZ()[kbKey(b)].d||'').localeCompare(HZ()[kbKey(a)].d||''));
   return L.length?L.map(kbCard).join(''):'<p class="empty">لا توجد نتائج.</p>'}
 function renderZHome(){const S=memStats(),types=[...new Set(S.hz.map(x=>x.type))],pl=t=>t==='آية'?'آيات':t==='حديث'?'أحاديث':t==='قصة'?'قصص':t;
-  return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'الحفظ',gearBtn)+zadReviewCard()+pinCard()
+  return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'الحفظ',gearBtn)+ztCard()+zadReviewCard()+pinCard()
    +(S.hz.length?`<section class="rise hzsec"><span class="eyebrow">محفوظاتي</span>
      <div class="tstrip">${[['محفوظ',S.mast],['قيد الحفظ',S.learn],['جديد',S.neu]].map(([k,n])=>`<button class="tpill" data-act="hz-s" data-v="${k}" aria-pressed="${view.hzS===k}"><b>${num(n)}</b>${k}</button>`).join('')}</div>
      ${types.length>1?`<div class="tgrid">${types.map(t=>`<button class="chip" data-act="hz-t" data-v="${esc(t)}" aria-pressed="${view.hzT===t}">${esc(pl(t))} · ${num(S.hz.filter(x=>x.type===t).length)}</button>`).join('')}</div>`:''}
@@ -1009,7 +1038,8 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   MKEYS.forEach(k=>m[k]=ua(a[k]||[],b[k]||[]).filter(ng));m.gone=gone;{const H={...(b.hifz||{})},A=a.hifz||{};for(const k in A){const y=H[k];if(!y||(A[k].t||0)>=(y.t||0))H[k]=A[k]}m.hifz=H}if((b.tagsV||0)>(a.tagsV||0)){m.tags=[...(b.tags||[])];m.noteCfg={...(m.noteCfg||{}),topics:[...((b.noteCfg||{}).topics||[])]};m.tagsV=b.tagsV}else if((a.tagsV||0)>(b.tagsV||0))m.tags=[...(a.tags||[])];else m.tags=[...new Set([...(a.tags||[]),...(b.tags||[])])];
   m.gsecs=ua(a.gsecs,b.gsecs).filter(ng).map(s=>{const o=(b.gsecs||[]).find(x=>x.id===s.id);return o?{...s,items:ua(s.items,o.items).filter(ng)}:s});
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
-  if(b.vows&&(b.vows.u||0)>((a.vows||{}).u||0))m.vows=b.vows;{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
+  if(b.vows&&(b.vows.u||0)>((a.vows||{}).u||0))m.vows=b.vows;
+  if(a.zt||b.zt){const A=a.zt||{},B=b.zt||{},st={...(B.st||{})};for(const i in A.st||{})if(!st[i]||(A.st[i].t||0)>=(st[i].t||0))st[i]=A.st[i];m.zt={d:{...(B.d||{}),...(A.d||{})},st,n:{...(B.n||{}),...(A.n||{})},top:(A.tu||0)>=(B.tu||0)?(A.top||[]):(B.top||[]),tu:Math.max(A.tu||0,B.tu||0)}}{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
   for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
   for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){const A=la[id],B=lb[id];if(!A||!B)la[id]=A||B;else if(A.t||B.t){if((B.t||0)>(A.t||0))la[id]=B}else if(JSON.stringify(B).length>JSON.stringify(A).length)la[id]=B}}
@@ -1395,6 +1425,16 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id,d=id&&byId(id),k=view.day,fid=b.dataset.f,v=b.dataset.v;
   /* answers */
   if(a==='full'){view.full=!view.full;return paintSheet()}
+  if(a.startsWith('zt-')){const Z=ZT(),now=Date.now(),x=ztMap().get(v);
+    if(a==='zt-open'){view.ztOpen=view.ztOpen===v?null:v;return render()}
+    if(a==='zt-set')return ztSheet();
+    if(a==='zt-top'){const T=Z.top||(Z.top=[]),i=T.indexOf(v);if(i>=0)T.splice(i,1);else T.push(v);Z.tu=now;save();return paintSheet()}
+    if(a==='zt-ok'){Z.st[v]={v:'l',t:now};buzz();toast('بارك الله فيك ✨');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
+    if(a==='zt-star'&&x){ztLib(x);Z.st[v]={v:'l',t:now,s:1};buzz();toast('اتضافت للمكتبة والحفظ ⭐');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
+    if(a==='zt-undo'){Z.st[v]={v:'u',t:now};save();if(sheetEl)paintSheet();return render()}
+    if(a==='zt-skip'){Z.st[v]={v:'s',t:now};ztSwap(v);save();return render()}
+    if(a==='zt-del'){if(!confirm('تشيلها ومش تظهرلك تاني؟ (تقدر ترجّعها من الإعدادات)'))return;Z.st[v]={v:'x',t:now};ztSwap(v);save();toast('اتشالت');return render()}
+    if(a==='zt-note'){const t=prompt('ملاحظتك على دي (غلطة أو تعديل):',Z.n[v]||'');if(t!=null){Z.n[v]=t.trim();save();render();if(t.trim())toast('اتحفظت الملاحظة')}return}}
   if(a==='qdone'&&d){const k=view.day,L=logOf(k);buzz();if(stOf(d,k)){L[d.id]={a:{},t:Date.now()};save();return render()}
     const e=E(id);if(!qDef(d,e))return openDeed(id);delete e.miss;save();return render()}
   if(a==='simple'){db.settings.simple=v==='1';save();return render()}
