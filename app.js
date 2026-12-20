@@ -97,12 +97,12 @@ const DEFAULT_DEEDS=[
  {id:'waqt_e',name:'الوقت والطاقة',cat:'nafs',slot:'review',noClose:true,perf:[{id:'perf',label:'استغلال الوقت',type:'one',opts:['استغليته','متوسط','ضاع كتير']},{id:'focus',label:'التركيز',type:'one',opts:['ركّزت','متوسط','تشتّت']},{id:'drain',label:'إيه اللي استنزفني؟',type:'many',opts:['الموبايل','الكلام الزائد','النوم الزائد','السرحان','الأكل الكتير']},{id:'text',label:'أكثر حاجة ضيّعت وقتي أو شتّتتني',type:'text'}],heart:[],st:{f:'perf',map:{'استغليته':'done','متوسط':'part','ضاع كتير':'miss'}}}
 ];
 const SLOTS=[['night','آخر الليل'],['fajr','الفجر'],['duha','الضحى'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء'],['any','طول اليوم']];
-const STL={done:'تم',part:'جزء',miss:'المرة الجاية'};
-const SOFT={'قصّرت':'المرة الجاية أحسن','ضعيف':'محتاج أقوّيه','نسيت':'هفتكرها المرة الجاية','غلبتني':'محتاج مجاهدة أكتر','ما قلتهاش':'مش النهارده','ما قريتهاش':'مش النهارده','ما اتعملش':'مش النهارده','ما طلعتش':'مش النهارده','ما لحقتهاش':'مش النهارده','غبت':'ما حضرتش','ضاع كتير':'محتاج أنظّمه','تشتّت':'محتاج تركيز أكتر','تثاقلت':'كان تقيل عليّ','قليل':'محتاج أفهم أكتر','حكيته لغيري':'اتكلمت عنه','زوّدت':'محتاج أقلّل'};
+const STL={done:'تم',part:'جزء',miss:'المرة القادمة'};
+const SOFT={'قصّرت':'المرة القادمة أفضل','ضعيف':'يحتاج إلى تقوية','نسيت':'سأتذكّرها المرة القادمة','غلبتني':'أحتاج مجاهدة أكثر','ما قلتهاش':'ليس اليوم','ما قريتهاش':'ليس اليوم','ما اتعملش':'ليس اليوم','ما طلعتش':'ليس اليوم','ما لحقتهاش':'ليس اليوم','غبت':'لم أحضر','ضاع كتير':'يحتاج إلى تنظيم','تشتّت':'أحتاج تركيزًا أكثر','تثاقلت':'كان ثقيلًا عليّ','قليل':'أحتاج فهمًا أعمق','حكيته لغيري':'تحدّثت عنه','زوّدت':'أحتاج أن أقلّل'};
 const sl=o=>SOFT[o]||o;
 const INTENT=['intent','sintent','jintent'];
 const WITR={id:'witr',label:'الوتر',type:'one',opts:['صليته','لأ']};
-const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','لحقتها','قضاء','فاتتني']};
+const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','أدركتها','قضاء','فاتتني']};
 const PRE={qiyam:[1,3,5,7,9,11],duha:[2,4,8],quran:[['ربع',5],['نص',10],['جزء',20],['أكتر',30]],taleem:[10,20,30,60],waqt:[30,60,90,120],dawah:[1,2,3],dua:[5,10,15],salawat:[100,300,500],ziyarat:[1,2,3]};
 const DISCLAIMER='ما يظهر هنا وصفٌ لما سجّلته أنت، وليس حكمًا على الإخلاص أو القبول؛ فذلك إلى الله وحده.';
 const FGROUPS=[['lisan','أخلاق اللسان'],['qalb','أخلاق القلب والنفس'],['other','أخلاق تانية']];
@@ -236,7 +236,7 @@ const perfOf=d=>d.perf||[];
 const fieldsOf=d=>[...perfOf(d),...(d.heart||[]),...(d.noClose?[]:CLOSE)];
 const simple=()=>db.settings.simple!==false;
 const isPrayer=d=>d.cat==='salah'&&(d.perf||[]).some(f=>f.id==='idrak');
-const pqVal=e=>{const p=ans(e,'perf');return p==='في وقتها'?(ans(e,'idrak')==='تكبيرة الإحرام'?'تكبيرة الإحرام':'لحقتها'):p||null};
+const pqVal=e=>{const p=ans(e,'perf');return p==='في وقتها'?(ans(e,'idrak')==='تكبيرة الإحرام'?'تكبيرة الإحرام':'أدركتها'):p||null};
 function simpleFields(d){const hq=(d.heart||[]).find(f=>!INTENT.includes(f.id)&&f.type==='one');
   if(isPrayer(d))return [PQF,findF(d,'sunnah'),hq].filter(Boolean);
   const st=d.st||{},P=perfOf(d).filter(f=>f.type!=='text');let F=[];
@@ -264,17 +264,17 @@ function plusOf(d,e,s){if(!s||s==='miss'||!e)return false;if(!d.must)return true
   if(st.num){const f=findF(d,st.num);return Number(ans(e,st.num)||0)>(d.mq||f&&f.goal||1)}
   if(st.counts&&d.mq&&typeof d.mq==='object'){const c=ans(e,st.counts)||{};return Object.entries(c).some(([n,v])=>+v>0&&!(+d.mq[n]>0))||Object.entries(d.mq).some(([n,g])=>+g>0&&Number(c[n]||0)>+g)}
   return false}
-function dLabel(d,e,k){const s=status(d,e,k);if(!s)return '';if(s==='miss')return d.must?'المرة الجاية':'مش النهارده';if(!d.must)return '⭐ زيادة خير';
-  if(s==='part')return isPrayer(d)?(pqVal(e)==='تكبيرة الإحرام'?'فاضل السنة':'صليتها'):'بداية';return plusOf(d,e,s)?'تم ⭐ وزيادة':'تم'}
+function dLabel(d,e,k){const s=status(d,e,k);if(!s)return '';if(s==='miss')return d.must?'المرة القادمة':'ليس اليوم';if(!d.must)return '⭐ زيادة خير';
+  if(s==='part')return isPrayer(d)?(pqVal(e)==='تكبيرة الإحرام'?'بقيت السنة':'صليتها'):'بداية';return plusOf(d,e,s)?'تم ⭐ وزيادة':'تم'}
 function qDef(d,e){const st=d.st||{};e.a=e.a||{};
   if(isPrayer(d)){e.a.perf='في وقتها';if(d.must||findF(d,'idrak'))e.a.idrak='تكبيرة الإحرام';const sf=findF(d,'sunnah');if(sf&&d.must)e.a.sunnah=[...sf.opts];return true}
   if(st.num){const x=(PRE[d.id]||[1])[0];e.a[st.num]=d.mq||(Array.isArray(x)?x[1]:x);return true}
   if(st.f&&d.cat!=='nafs'){const f=findF(d,st.f),o=f&&f.opts&&f.opts.find(o=>(st.map||{})[o]==='done');if(o){e.a[st.f]=o;return true}}
   return false}
-function dBadge(d,e,k){const s=status(d,e,k);if(!s)return d.must?'<span class="badge">لسه</span>':'<span class="badge soft">زيادة</span>';
-  if(s==='miss')return `<span class="badge miss">${d.must?'المرة الجاية':'مش النهارده'}</span>`;
+function dBadge(d,e,k){const s=status(d,e,k);if(!s)return d.must?'<span class="badge">لم يُسجَّل</span>':'<span class="badge soft">زيادة</span>';
+  if(s==='miss')return `<span class="badge miss">${d.must?'المرة القادمة':'ليس اليوم'}</span>`;
   if(!d.must)return '<span class="badge plus">⭐ زيادة خير</span>';
-  if(s==='part')return `<span class="badge part">${isPrayer(d)?(pqVal(e)==='تكبيرة الإحرام'?'فاضل السنة':'صليتها'):'بداية'}</span>`;
+  if(s==='part')return `<span class="badge part">${isPrayer(d)?(pqVal(e)==='تكبيرة الإحرام'?'بقيت السنة':'صليتها'):'بداية'}</span>`;
   return `<span class="badge done">تم${plusOf(d,e,s)?' ⭐':''}</span>`}
 const W=s=>({done:1,part:.5,miss:0})[s]??0;
 function summary(d,e,k){if(!e||!e.a)return '';const out=[];if(isPrayer(d)&&pqVal(e))out.push(pqVal(e));
@@ -315,7 +315,7 @@ function windowNow(){const k=dayKey(),P=timesFor(k),d=new Date(),now=d.getHours(
 const top=(eyebrow,title,extra='')=>`<header class="top rise"><div class="tt"><span class="eyebrow">${eyebrow}</span><h1 class="title">${title}</h1></div>${extra}</header>`;
 const gearBtn=`<span class="hacts"><button class="appsw" data-act="${APP==='zad'?'go-waqfa':'go-zad'}">${APP==='zad'?'وقفة':'زاد'}</button><button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ico('gear')}</button></span>`;
 const backTop=(title,eyebrow='',act='back',extra='')=>`<header class="top rise"><div class="back"><button class="iconbtn" data-act="${act}" aria-label="رجوع">${ico('back')}</button><div class="tt"><span class="eyebrow">${eyebrow}</span><h1 class="title" style="font-size:24px">${title}</h1></div></div>${extra}</header>`;
-const badge=s=>s?`<span class="badge ${s}">${STL[s]}</span>`:'<span class="badge">لسه</span>';
+const badge=s=>s?`<span class="badge ${s}">${STL[s]}</span>`:'<span class="badge">لم يُسجَّل</span>';
 const tick=(act,attrs,on)=>`<button class="tick" data-act="${act}" ${attrs} aria-pressed="${!!on}" aria-label="تم">${ico('ok')}</button>`;
 const xbtn=(act,attrs,label='امسح')=>`<button class="x" data-act="${act}" ${attrs} aria-label="${label}">${ico('x')}</button>`;
 function deedRow(d,k){const e=(db.logs[k]||{})[d.id],s=status(d,e,k),sm=summary(d,e,k);let ex='';
@@ -354,7 +354,7 @@ function fieldHTML(d,f,e,k){if(!visible(f,e,k))return '';const v=ans(e,f.id),A=`
     if(oth.length){const open=view.fmore||!foc.length;h+=open?`<span class="lb">${foc.length?'باقي العيوب':'وقعت في إيه؟'}</span><div>${oth.map(x=>ctr(x,f.id,c,esc(x.name))).join('')}</div>`:`<button class="link" data-act="fmore" style="align-self:flex-start">باقي العيوب (${num(oth.length)})</button>`}
     h+=`<p class="fdua">«اللهم اهدني لأحسن الأخلاق، لا يهدي لأحسنها إلا أنت، واصرف عني سيئها، لا يصرف عني سيئها إلا أنت»</p><button class="link" data-act="zad-go" data-v="faults" style="align-self:flex-start">التزكية</button>`}
   return h+'</div>'}
-function deedBody(d,k){const e=(db.logs[k]||{})[d.id]||{a:{}},mb=d.st&&!d.st.f&&!d.st.avg&&!isPrayer(d)?`<button class="missbtn" data-act="miss" data-id="${d.id}">${e.miss?'رجّعها: لسه هسجّل':'مش النهارده'}</button>`:'';
+function deedBody(d,k){const e=(db.logs[k]||{})[d.id]||{a:{}},mb=d.st&&!d.st.f&&!d.st.avg&&!isPrayer(d)?`<button class="missbtn" data-act="miss" data-id="${d.id}">${e.miss?'رجّعها: لسه هسجّل':'ليس اليوم'}</button>`:'';
   const lk=(d.link==='shura'&&activeJ()?`<button class="btn ghost" data-act="go" data-v="shura">فتح المشورة</button>`:'')+(d.link==='kb'?`<button class="btn ghost" data-act="zad-go" data-v="kb">المكتبة</button>`:'')+(d.link==='duas'?`<button class="btn ghost" data-act="zad-go" data-v="duas">فتح الأدعية</button>`:'');
   if(simple()&&!view.full)return `<div class="sec">${simpleFields(d).map(f=>fieldHTML(d,f,e,k)).join('')}${mb}</div><button class="link" data-act="full" style="align-self:flex-start">كل التفاصيل والأسئلة</button>${lk}`;
   let h=`<div class="sec">${perfOf(d).map(f=>fieldHTML(d,f,e,k)).join('')}${mb}</div>`;
@@ -407,10 +407,10 @@ function render(){
   if(sheetEl)paintSheet()}
 function ring(p,m){const r=44,c=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="${r}"/><circle class="fg" cx="52" cy="52" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(1,p))}"/></svg><div class="v"><span>${m&&m.mN?`<b>${num(m.mDone)}</b><br><span>من ${num(m.mN)} مسلّمات</span>`:`<b>${num(m?m.rec:0)}</b><br><span>عمل</span>`}</span></div></div>`}
 function cheer(m){const r=m.mN?m.mDone/m.mN:0;
-  if(m.mN&&m.mDone>=m.mN)return m.plus?`جبت مسلّماتك و${num(m.plus)} زيادة خير، يوم مبارك ✨`:'جبت مسلّماتك كلها، يومك تمام ✨';
-  if(r>=.6)return m.plus?`ما شاء الله، قرّبت، و${num(m.plus)} زيادة خير`:'ما شاء الله، قرّبت تخلّص مسلّماتك';
-  if(r>=.25||m.rec>=3)return m.plus?`ماشي كويس، و${num(m.plus)} زيادة خير، كمّل`:'ماشي كويس، كمّل';
-  if(m.rec)return 'بداية حلوة، كل عمل بيفرق';
+  if(m.mN&&m.mDone>=m.mN)return m.plus?`أتممت مسلّماتك و${num(m.plus)} زيادة خير، يوم مبارك ✨`:'أتممت مسلّماتك كلها، يوم موفّق ✨';
+  if(r>=.6)return m.plus?`ما شاء الله، اقتربت، و${num(m.plus)} زيادة خير`:'ما شاء الله، اقتربت من إتمام مسلّماتك';
+  if(r>=.25||m.rec>=3)return m.plus?`تسير بخير، و${num(m.plus)} زيادة خير، واصل`:'تسير بخير، واصل';
+  if(m.rec)return 'بداية طيبة، وكل عمل له أثر';
   return '«أحب الأعمال إلى الله أدومها وإن قلّ»'}
 function planCard(k,title='خطة اليوم',editable=true){const pl=plan(k),d=pl.filter(x=>x.done).length;
   return `<section class="card rise"><div class="ch"><h2>${title}</h2>${pl.length?`<span class="badge ${d===pl.length?'done':''}">${num(d)} من ${num(pl.length)}</span>`:''}</div>
@@ -437,7 +437,7 @@ function vowsSheet(){const V=db.vows||{};openSheet(()=>({head:'<span class="eyeb
 function renderToday(){
   const k=view.day,today=dayKey(),isT=k===today,m=metrics(k),w=windowNow(),j=activeJ();
   let h=top(`${fmt(k,{weekday:'long',day:'numeric',month:'long'})} · ${esc(hijri(k))}`,isT?'يومك':fmt(k,{weekday:'long'}),`<div class="hb"><button data-act="settings" aria-label="الحفظ أونلاين">${cloudChip()}</button>${gearBtn}</div>`);
-  h+=`<div class="dnav"><button class="link" data-act="day-shift" data-n="-1">‹ اليوم اللي قبله</button>${isT?'':`<button class="link" data-act="go-today">النهارده</button><button class="link" data-act="day-shift" data-n="1">اللي بعده ›</button>`}</div>`;
+  h+=`<div class="dnav"><button class="link" data-act="day-shift" data-n="-1">‹ اليوم السابق</button>${isT?'':`<button class="link" data-act="go-today">اليوم</button><button class="link" data-act="day-shift" data-n="1">التالي ›</button>`}</div>`;
   if(isT&&!auth)h+=`<div class="notice"><span>بياناتك على هذا الجهاز فقط. فعّل النسخ الاحتياطي حتى لا تضيع.</span><button class="link" data-act="settings">حفظ</button></div>`;
   const lb=db.settings.lastBackup;if(isT&&auth&&0&&Object.keys(db.logs).length>3&&(!lb||diffDays(lb,today)>=7))h+=`<div class="notice"><span>بقالك أسبوع من غير نسخة احتياطية</span><button class="link" data-act="backup">اعتماد</button></div>`;
   if(isT){const P=w.P;let extra='';
@@ -472,14 +472,14 @@ function renderReview(){const k=view.day,i=view.step,[sid,st]=STEPS[i],m=metrics
   let h=backTop(st,`محاسبة الليلة · ${num(i+1)} من ${num(STEPS.length)}`,'back')+`<div class="wz-bar">${STEPS.map((_,x)=>`<i class="${x<=i?'on':''}"></i>`).join('')}</div>`;
   if(sid==='day'){const tl=timeline(k),miss=tl.filter(d=>(d.must||!db.deeds.some(x=>x.must))&&(!stOf(d,k)||stOf(d,k)==='miss'));
     h+=`<p class="lead">${cheer(m)}</p><div class="stats rise"><div class="stat"><b>${m.mN?`${num(m.mDone)}/${num(m.mN)}`:num(m.rec)}</b><span>${m.mN?'من مسلّماتك':'عمل'}</span></div><div class="stat"><b>${m.heart==null?'–':num(Math.round(m.heart*100),'%')}</b><span>حضور القلب في الصلاة</span></div><div class="stat"><b>${m.quality==null?'–':num(Math.round(m.quality*100),'%')}</b><span>جودة الأعمال</span></div></div>
-     <p class="lead">${DISCLAIMER}</p>${miss.length?`<section class="slot"><div class="slot-h"><span>مسلّمات لسه ما سجّلتهاش (${num(miss.length)})</span></div><div class="list">${miss.map(d=>deedRow(d,k)).join('')}</div></section>`:'<div class="notice"><span>ما شاء الله، سجّلت مسلّماتك كلها.</span></div>'}`}
+     <p class="lead">${DISCLAIMER}</p>${miss.length?`<section class="slot"><div class="slot-h"><span>مسلّمات لم تُسجَّل بعد (${num(miss.length)})</span></div><div class="list">${miss.map(d=>deedRow(d,k)).join('')}</div></section>`:'<div class="notice"><span>ما شاء الله، سجّلت مسلّماتك كلها.</span></div>'}`}
   if(sid==='adab')h+=`<p class="lead">كنت فين من كل نقطة؟</p>`+daily(k).filter(d=>d.cat==='adab').map(d=>{const e=l[d.id]||{a:{}};return `<section class="card rise"><div class="ch"><h2>${esc(d.name)}</h2>${dBadge(d,e,k)}</div>${d.perf.map(f=>`<div class="point"><b>${esc(f.label)}</b>${fieldHTML(d,{...f,label:''},e,k).replace('<span class="lb"></span>','')}</div>`).join('')}</section>`}).join('');
   if(sid==='tazkiya'||sid==='nafs'){const ids=sid==='tazkiya'?['tazkiya']:['muamala','waqt_e'];h+=ids.map(byId).filter(d=>d&&d.on).map(d=>`<section class="card rise"><div class="ch"><h2>${esc(dname(d,k))}</h2>${dBadge(d,(db.logs[k]||{})[d.id],k)}</div>${deedBody(d,k)}</section>`).join('')}
   if(sid==='plans')h+=(plan(k).length?planCard(k,'خطة اليوم: اتنفذ إيه؟',false):'<div class="notice"><span>ما كانش فيه خطة لليوم ده.</span></div>')+p40Card(k);
   if(sid==='tomorrow')h+=`<p class="lead">بتظهرلك الصبح وتعلّم عليها.</p>`+planCard(shift(k,1),'خطة '+fmt(shift(k,1),{weekday:'long'}));
-  if(sid==='close'){const r=db.reviews[k]||{};h+=`<section class="card rise"><div class="fld"><span class="lb">أديت أعمالك النهارده زي ما نويت؟</span><div class="seg">${['لا','إلى حدٍّ ما','نعم'].map(o=>`<button data-act="rv1" data-f="niyya" data-v="${o}" aria-pressed="${r.niyya===o}">${o}</button>`).join('')}</div></div>
-    <div class="fld"><span class="lb">حاجة أعملها أحسن بكرة</span><textarea class="inp" data-act="rv" data-f="better">${esc(r.better||'')}</textarea></div>
-    <div class="fld"><span class="lb">حاجة تانية اجتهدت فيها</span><textarea class="inp" data-act="rv" data-f="more">${esc(r.more||'')}</textarea></div>
+  if(sid==='close'){const r=db.reviews[k]||{};h+=`<section class="card rise"><div class="fld"><span class="lb">هل أدّيت أعمالك اليوم كما نويت؟</span><div class="seg">${['لا','إلى حدٍّ ما','نعم'].map(o=>`<button data-act="rv1" data-f="niyya" data-v="${o}" aria-pressed="${r.niyya===o}">${o}</button>`).join('')}</div></div>
+    <div class="fld"><span class="lb">أمر أُحسنه غدًا</span><textarea class="inp" data-act="rv" data-f="better">${esc(r.better||'')}</textarea></div>
+    <div class="fld"><span class="lb">أمر آخر اجتهدت فيه</span><textarea class="inp" data-act="rv" data-f="more">${esc(r.more||'')}</textarea></div>
     <div class="fld"><span class="lb">حاجة أشكر ربنا عليها النهارده</span><textarea class="inp" data-act="rv" data-f="thanks">${esc(r.thanks||'')}</textarea></div></section><p class="ayah">﴿بَلِ الْإِنسَانُ عَلَىٰ نَفْسِهِ بَصِيرَةٌ﴾</p>`}
   return h+'<div style="height:60px"></div>'}
 function renderWzNav(){let n=$('.wz-nav');if(!n){n=document.createElement('div');n.className='wz-nav';document.body.appendChild(n)}
@@ -532,9 +532,9 @@ function harvest(k){const m=metrics(k),list=daily(k),cats=CATS.map(([c,n])=>{con
   return {m,cats}}
 const pcs=v=>v==null?'–':Math.round(v*100);
 function summaryText(k,H){const {m,cats}=H,y=metrics(shift(k,-1)),S=[];const P=v=>`${Math.round(v*100)}%`;
-  let s=m.mN?`جبت ${num(m.mDone)} من ${num(m.mN)} من مسلّماتك`:`سجّلت ${num(m.rec)} عمل`;if(m.plus)s+=`، و${num(m.plus)} زيادة خير`;if(y.rec&&m.pct-y.pct>=.03)s+='، وأحسن من إمبارح، الحمد لله';S.push(s+'.');
-  const rk=cats.filter(c=>c.v!=null).sort((a,b)=>b.v-a.v);if(rk.length>1&&rk[0].v-rk[rk.length-1].v>.1)S.push(`أقوى حاجة كانت ${rk[0].n}، ومحتاج تهتم أكتر بـ${rk[rk.length-1].n}.`);
-  const miss=cats.flatMap(c=>c.ds).filter(x=>x.d.must&&(!x.s||x.s==='miss')).map(x=>dname(x.d,k));if(miss.length)S.push(`ركّز بكرة على: ${miss.slice(0,4).join('، ')}${miss.length>4?` و${miss.length-4} كمان`:''}.`);else if(m.mN)S.push('ما شاء الله، مسلّماتك كاملة.');
+  let s=m.mN?`أتممت ${num(m.mDone)} من ${num(m.mN)} من مسلّماتك`:`سجّلت ${num(m.rec)} عمل`;if(m.plus)s+=`، و${num(m.plus)} زيادة خير`;if(y.rec&&m.pct-y.pct>=.03)s+='، وهو أفضل من أمس، الحمد لله';S.push(s+'.');
+  const rk=cats.filter(c=>c.v!=null).sort((a,b)=>b.v-a.v);if(rk.length>1&&rk[0].v-rk[rk.length-1].v>.1)S.push(`أقوى أعمالك: ${rk[0].n}، ويحتاج «${rk[rk.length-1].n}» إلى عناية أكبر.`);
+  const miss=cats.flatMap(c=>c.ds).filter(x=>x.d.must&&(!x.s||x.s==='miss')).map(x=>dname(x.d,k));if(miss.length)S.push(`ركّز غدًا على: ${miss.slice(0,4).join('، ')}${miss.length>4?` و${miss.length-4} كمان`:''}.`);else if(m.mN)S.push('ما شاء الله، مسلّماتك كاملة.');
   if(m.heart!=null){const c={};m.distract.forEach(x=>c[x]=(c[x]||0)+1);const tp=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];S.push(`حضور قلبك في الصلاة ${P(m.heart)}${tp?`، وأكتر حاجة شغلتك: ${tp[0]}`:''}.`)}
   const mr=n=>`${n} ${n>2&&n<11?'مرات':'مرة'}`;if(m.faults>0||m.wins>0){const tp=Object.entries(m.fc).sort((a,b)=>b[1]-a[1])[0],nm=tp&&Number(tp[1])&&(db.faults.find(f=>f.id===tp[0])||{}).name;S.push([m.faults?`جاهدت نفسك في العيوب، ووقعت ${mr(m.faults)}${nm?`، أكترها: ${nm}`:''}`:'',m.wins?`انتصرت على نفسك ${mr(m.wins)}`:''].filter(Boolean).join('، و')+'.')}
   if(m.pn)S.push(`نفّذت ${m.pd} من ${m.pn} من خطة اليوم.`);
@@ -703,25 +703,29 @@ function ztPick(t,k,ex){const Z=ZT(),used=ztUsed(k),top=Z.top||[];const L=((ZB&&
   const sc=x=>(used.has(x.id)?(ztSt(x.id)==='s'?4:2):0)+(top.length&&!top.includes(x.s)?1:0);return L.map((x,i)=>[sc(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(z=>z[2])[0]}
 function ztDay(k){if(!ZB)return [];const Z=ZT();if(Z.d[k])return Z.d[k];const a=[];ZTY.forEach(t=>{const x=ztPick(t,k,a);if(x)a.push(x.id)});if(a.length){Z.d[k]=a;save()}return a}
 function ztLeft(){const used=ztUsed(dayKey()),td=new Set(ZT().d[dayKey()]||[]);return Math.min(...ZTY.map(t=>((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!used.has(x.id)&&!td.has(x.id)).length))}
+function ztLink(x){return x.u?`<a class="link" href="${esc(x.u)}" target="_blank" rel="noopener">${x.t==='قصة'?'اقرأ القصة في حياة الصحابة':x.t==='حديث'?'تحقّق من الحديث في الدرر السنية':'افتح الآية في المصحف'}</a>`:''}
 function ztCard(){if(!ZB||!ZB.items)return '';const k=dayKey(),ids=ztDay(k),M=ztMap(),Z=ZT(),n=Object.values(Z.st).filter(x=>x.v==='l').length,left=ztLeft();if(!ids.length)return '';
-  const done=ids.filter(i=>ztSt(i)==='l').length;
-  return `<section class="card rise zt"><div class="ch"><div><span class="eyebrow">زاد اليوم · ${num(done)} من ${num(ids.length)}</span><h2>${n?`اتعلمت ${num(n)} ${n<=10&&n>2?'حاجات':'حاجة'} لحد دلوقتي`:'ابدأ بأول حاجة النهارده'}</h2></div><button class="link" data-act="zt-set">المواضيع</button></div>
+  const done=ids.filter(i=>ztSt(i)==='l').length,lib=Z.lib||{};
+  return `<section class="card rise zt"><div class="ch"><div><span class="eyebrow">زاد اليوم · ${num(done)} من ${num(ids.length)}</span><h2>${n?`تعلّمت ${num(n)} حتى الآن`:'ابدأ بأول موضوع اليوم'}</h2></div><button class="link" data-act="zt-set">المواضيع</button></div>
    <div class="zt-l">${ids.map(i=>{const x=M.get(i);if(!x)return '';const st=ztSt(i),op=view.ztOpen===i;
     return `<article class="zt-i${st==='l'?' ok':''}${op?' op':''}"><button class="zt-h" data-act="zt-open" data-v="${i}"><span class="badge${st==='l'?' done':''}">${esc(x.t)}</span><b>${esc(x.ti)}</b>${st==='l'?`<span class="zt-ok">${ico('ok')}</span>`:ico(op?'up':'down')}</button>
-     ${op?`<div class="zt-b"><p class="zt-x${x.t==='آية'||x.t==='حديث'||x.t==='دعاء'?' q':''}">${esc(x.x)}</p>${x.m?`<p class="zt-m">${esc(x.m)}</p>`:''}${x.n?`<p class="zt-m">${esc(x.n)}</p>`:''}
-      <div class="zt-r">${x.r?`<span class="small muted">${esc(x.r)}</span>`:''}${x.u?`<a class="link" href="${esc(x.u)}" target="_blank" rel="noopener">${x.t==='قصة'?'اقرأها في حياة الصحابة':x.t==='حديث'?'تأكد في الدرر السنية':'افتح الآية'}</a>`:''}</div>
+     ${op?`<div class="zt-b"><div class="zt-x">${mdHTML(x.x,x.t)}</div>
+      ${x.e?`<p class="zt-m"><b>المعنى:</b> ${esc(x.e)}</p>`:''}${x.n?`<p class="zt-m"><b>في المذاهب:</b> ${esc(x.n)}</p>`:''}${x.m?`<p class="zt-m"><b>الرسالة:</b> ${esc(x.m)}</p>`:''}
+      <div class="zt-r">${x.r?`<span class="small muted">${esc(x.r)}</span>`:''}${ztLink(x)}</div>
       ${Z.n[i]?`<p class="small muted">ملاحظتك: ${esc(Z.n[i])}</p>`:''}
-      <div class="zt-a">${st==='l'?`<button class="btn ghost sm" data-act="zt-undo" data-v="${i}">رجّعها</button>`:`<button class="btn sm" data-act="zt-ok" data-v="${i}">✓ اتعلمتها</button><button class="btn ghost sm" data-act="zt-star" data-v="${i}">⭐ احفظها</button>`}
-       <button class="link" data-act="zt-skip" data-v="${i}">مش النهارده</button><button class="link" data-act="zt-del" data-v="${i}">شيلها</button><button class="link" data-act="zt-note" data-v="${i}">ملاحظة</button></div></div>`:''}</article>`}).join('')}</div>
-   <p class="small muted" style="margin:0">${left<=5?`البنك قرب يخلص (فاضل ${num(left)} يوم). قول لـ Claude «جدّد زاد اليوم».`:`فاضل في البنك ${num(left)} يوم`}</p></section>`}
+      <div class="zt-a">${st==='l'?`<button class="btn ghost sm" data-act="zt-undo" data-v="${i}">تراجع</button>`:`<button class="btn sm" data-act="zt-ok" data-v="${i}">✓ تعلّمتها</button><button class="btn ghost sm" data-act="zt-star" data-v="${i}">⭐ أضفها للحفظ</button>`}
+       ${lib[i]?`<button class="link" data-act="zt-lib" data-v="${i}">افتحها في المكتبة</button>`:''}<button class="link" data-act="zt-skip" data-v="${i}">لاحقًا</button><button class="link" data-act="zt-del" data-v="${i}">احذفها</button><button class="link" data-act="zt-note" data-v="${i}">ملاحظة</button></div></div>`:''}</article>`}).join('')}</div>
+   <p class="small muted" style="margin:0">${left<=5?`البنك أوشك على النفاد (متبقٍّ ${num(left)} أيام). اطلب من Claude: «جدّد زاد اليوم».`:`المتبقي في البنك: ${num(left)} يومًا`}</p></section>`}
 function ztSheet(){openSheet(()=>{const Z=ZT(),M=ztMap(),X=Object.entries(Z.st).filter(([,v])=>v.v==='x').map(([i])=>M.get(i)).filter(Boolean),L=Object.entries(Z.st).filter(([,v])=>v.v==='l').sort((a,b)=>b[1].t-a[1].t).map(([i])=>M.get(i)).filter(Boolean);
-  return {head:'<span class="eyebrow">زاد اليوم</span><h2 class="title">الإعدادات</h2>',body:`<div class="fld"><span class="lb">مواضيع تحب تركّز عليها</span><span class="small muted">لو ما اخترتش حاجة، الاقتراحات متنوعة.</span><div class="chips">${ZTS.map(t=>`<button class="chip" data-act="zt-top" data-v="${t}" aria-pressed="${(Z.top||[]).includes(t)}">${t}</button>`).join('')}</div></div>
-   ${X.length?`<div class="fld"><span class="lb">اللي شلتها</span>${X.map(x=>`<div class="row-in"><span style="flex:1">${esc(x.t)} · ${esc(x.ti)}</span><button class="link" data-act="zt-undo" data-v="${x.id}">رجّعها</button></div>`).join('')}</div>`:''}
-   ${L.length?`<div class="fld"><span class="lb">اللي اتعلمته (${num(L.length)})</span>${L.map(x=>`<div class="small">${esc(x.t)} · ${esc(x.ti)}</div>`).join('')}</div>`:''}`,foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
+  return {head:'<span class="eyebrow">زاد اليوم</span><h2 class="title">الإعدادات</h2>',body:`<div class="fld"><span class="lb">المواضيع التي تريد التركيز عليها</span><span class="small muted">إن لم تختر شيئًا تأتي الاقتراحات متنوعة.</span><div class="chips">${ZTS.map(t=>`<button class="chip" data-act="zt-top" data-v="${t}" aria-pressed="${(Z.top||[]).includes(t)}">${t}</button>`).join('')}</div></div>
+   ${X.length?`<div class="fld"><span class="lb">المحذوفة</span>${X.map(x=>`<div class="row-in"><span style="flex:1">${esc(x.t)} · ${esc(x.ti)}</span><button class="link" data-act="zt-undo" data-v="${x.id}">استعادة</button></div>`).join('')}</div>`:''}
+   ${L.length?`<div class="fld"><span class="lb">ما تعلّمته (${num(L.length)})</span>${L.map(x=>`<div class="small">${esc(x.t)} · ${esc(x.ti)}</div>`).join('')}</div>`:''}`,foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
 function ztSwap(id){const k=dayKey(),Z=ZT(),a=Z.d[k]||[],i=a.indexOf(id),x=ztMap().get(id);if(i<0||!x)return;const nx=ztPick(x.t,k,a);if(nx){a[i]=nx.id;view.ztOpen=nx.id}else{a.splice(i,1)}}
-function ztLib(x){const tags=[x.s],tx=x.t==='مسألة'?`${x.x}\n\n${x.n||''}`.trim():`${x.x}${x.m?'\n\n'+x.m:''}${x.r?'\n'+x.r:''}${x.u&&x.t==='قصة'?'\n'+x.u:''}`;
-  if(x.t==='مسألة'){const nid=uid('n');setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),k:dayKey(),mosque:curMosque(),text:tx,ti:x.ti,by:'',src:'',topics:tags})}
-  else{db.kb=db.kb||[];const sid=uid('kb');setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),k:dayKey(),type:x.t,ti:x.ti,t:tx,by:'',tags,src:''})}}
+function ztLib(x,hz){const Z=ZT(),L=Z.lib||(Z.lib={});if(L[x.id]){if(hz)setHz((L[x.id].k)+'|'+L[x.id].id,true);return L[x.id]}
+  const tags=[x.s],tx=[x.x,x.e?'المعنى: '+x.e:'',x.n?'في المذاهب: '+x.n:'',x.m?'الرسالة: '+x.m:'',x.r||''].filter(Boolean).join('\n\n');
+  if(x.t==='مسألة'){const nid=uid('n');if(hz)setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),k:dayKey(),mosque:curMosque(),text:tx,ti:x.ti,by:'',src:'',topics:tags,...(x.u?{url:x.u}:{})});L[x.id]={k:'n',id:nid}}
+  else{db.kb=db.kb||[];const sid=uid('kb');if(hz)setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),k:dayKey(),type:x.t,ti:x.ti,t:tx,by:'',tags,src:'',...(x.u?{url:x.u}:{})});L[x.id]={k:'s',id:sid}}
+  return L[x.id]}
 function zadReviewCard(){const Q=sessQueue(),m=view.sessMin??15;
   return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة الحفظ</span>${Q.pin.length?`<p class="small" style="margin:0">تبدأ بـ <bdi>${Q.pin.length}</bdi> متفق عليها اليوم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>للمراجعة</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
    <div class="chips">${[[10,'10 د'],[15,'15 د'],[30,'30 د'],[0,'بلا حد']].map(([v,l])=>`<button class="chip" data-act="sess-min" data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div>
@@ -776,7 +780,7 @@ function tagPick(tags,act,newAct,inputId){const all=[...new Set([...(db.tags||[]
 function openKBItem(r){view.nextK='kbi';view.kbi=r;view.fix=null;view.kbiTag=false;view.kbn=null;openSheet(()=>{const R2=kbRef(r),o=R2.o;if(!o){closeSheet();return {head:'',body:''}}
   const x=kbItems().find(y=>r.n?y.nid===r.n:r.c?y.cid===r.c:r.s?y.sid===r.s:(y.k===r.k&&y.id===r.id&&y.f===r.f&&y.eid===r.e))||{},type=x.type||o.type,tags=o.tags||[],dk=r.n||r.c||r.s?o.k:r.k;
   return {head:`<span class="eyebrow">${esc(type)} · ${fmt(dk,{weekday:'long',day:'numeric',month:'long'})}</span><h2 class="title">${KBTITLE[type]||esc(type)}</h2>`,
-   body:`<div class="airow"><button class="tg add ${inHz(kbKey(x))?'on':''}" data-act="kbi-hz" data-v="${esc(kbKey(x))}">⭐ للحفظ</button><button class="tg add ${o.pin===dayKey()?'on':''}" data-act="kbi-pin">📌 متفق عليه اليوم</button></div><input class="inp ti" data-act="kbi-ti" value="${esc(tiOf(o))}" placeholder="العنوان: جملة تذكّرك بالموضوع">${richBox('kbi-rich',o)}<div class="airow"><button class="tg add ${view.rt?'on':''}" data-act="rt-tog">${ico('pen')}تنسيق</button><button class="tg add" data-act="fix-run" data-v="kbi">${ico('spark')}تدقيق وإكمال</button><button class="tg add" data-act="rv-open" data-v="kbi">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='kbi'?'':rvRow('kbi')}${fixBox('kbi')}
+   body:`<div class="airow"><button class="tg add ${inHz(kbKey(x))?'on':''}" data-act="kbi-hz" data-v="${esc(kbKey(x))}">⭐ للحفظ</button><button class="tg add ${o.pin===dayKey()?'on':''}" data-act="kbi-pin">📌 متفق عليه اليوم</button></div><input class="inp ti" data-act="kbi-ti" value="${esc(tiOf(o))}" placeholder="العنوان: جملة تذكّرك بالموضوع">${o.url?`<a class="link" href="${esc(o.url)}" target="_blank" rel="noopener" style="align-self:flex-start">${type==='قصة'?'اقرأ القصة في حياة الصحابة':type==='حديث'?'تحقّق من الحديث في الدرر السنية':'افتح المصدر'}</a>`:''}${richBox('kbi-rich',o)}<div class="airow"><button class="tg add ${view.rt?'on':''}" data-act="rt-tog">${ico('pen')}تنسيق</button><button class="tg add" data-act="fix-run" data-v="kbi">${ico('spark')}تدقيق وإكمال</button><button class="tg add" data-act="rv-open" data-v="kbi">${ico('pen')}تعديل بطلب</button></div>${view.fix&&view.fix.where==='kbi'?'':rvRow('kbi')}${fixBox('kbi')}
     <div class="fld"><span class="lb">التصنيفات</span><div class="tagrow">${tags.map(s=>`<span class="tg">${esc(s)}</span>`).join('')}<button class="tg add" data-act="kbi-tagbox">${ico('tag')}${tags.length?'تعديل':'تصنيف'}</button></div>${view.kbiTag?tagPick(tags,'kbi-tag','kbi-tagnew','kbiTag'):''}</div>
     ${(db.cols||[]).length?`<div class="fld"><span class="lb">المجموعات</span><div class="tagrow">${db.cols.map(c=>`<button class="chip" data-act="col-tog" data-c="${c.id}" data-key="${esc(kbKey(x))}" aria-pressed="${c.items.includes(kbKey(x))}">${esc(c.name)}</button>`).join('')}</div></div>`:''}
     <div class="fld"><span class="lb">المراجعة</span><span class="small muted">${x.k?kbNext(x):''}</span></div>
@@ -1039,7 +1043,7 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   m.gsecs=ua(a.gsecs,b.gsecs).filter(ng).map(s=>{const o=(b.gsecs||[]).find(x=>x.id===s.id);return o?{...s,items:ua(s.items,o.items).filter(ng)}:s});
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
   if(b.vows&&(b.vows.u||0)>((a.vows||{}).u||0))m.vows=b.vows;
-  if(a.zt||b.zt){const A=a.zt||{},B=b.zt||{},st={...(B.st||{})};for(const i in A.st||{})if(!st[i]||(A.st[i].t||0)>=(st[i].t||0))st[i]=A.st[i];m.zt={d:{...(B.d||{}),...(A.d||{})},st,n:{...(B.n||{}),...(A.n||{})},top:(A.tu||0)>=(B.tu||0)?(A.top||[]):(B.top||[]),tu:Math.max(A.tu||0,B.tu||0)}}{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
+  if(a.zt||b.zt){const A=a.zt||{},B=b.zt||{},st={...(B.st||{})};for(const i in A.st||{})if(!st[i]||(A.st[i].t||0)>=(st[i].t||0))st[i]=A.st[i];m.zt={d:{...(B.d||{}),...(A.d||{})},st,lib:{...(B.lib||{}),...(A.lib||{})},n:{...(B.n||{}),...(A.n||{})},top:(A.tu||0)>=(B.tu||0)?(A.top||[]):(B.top||[]),tu:Math.max(A.tu||0,B.tu||0)}}{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
   for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
   for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){const A=la[id],B=lb[id];if(!A||!B)la[id]=A||B;else if(A.t||B.t){if((B.t||0)>(A.t||0))la[id]=B}else if(JSON.stringify(B).length>JSON.stringify(A).length)la[id]=B}}
@@ -1134,7 +1138,7 @@ function ntfCard(){const ios=/iphone|ipad/i.test(navigator.userAgent),standalone
   if(Notification.permission==='denied')return `<section class="card"><h2>الإشعارات</h2><p class="small muted">الإشعارات مقفولة من إعدادات الموبايل. افتح الإعدادات ← الإشعارات ← ${APP==='zad'?'زاد':'وقفة'} وشغّلها.</p></section>`;
   if(!NT.on)return `<section class="card"><h2>الإشعارات</h2><p class="small muted">${APP==='zad'?'تذكير بمراجعة الحفظ كل يوم، وتنبيه لما حد من مجموعتك يثبّت حاجة متفق عليها.':'تذكير بوقفة آخر اليوم لو لسه ما سجلتهاش.'}</p><button class="btn" data-act="ntf-on" ${view.ntBusy?'disabled':''}>${view.ntBusy?'جارٍ التشغيل…':'تشغيل الإشعارات'}</button></section>`;
   const P=NT.prefs||NDEF,row=(k,lb,sub)=>`<div class="nrow"><span class="t"><b>${lb}</b><span class="small muted">${sub}</span></span><span class="nctl">${P[k]?`<input type="time" class="inp sm" data-act="ntf-t" data-k="${k}" value="${esc(P[k])}">`:''}<button class="nsw ${P[k]?'on':''}" data-act="ntf-k" data-k="${k}" role="switch" aria-checked="${!!P[k]}" aria-label="${lb}"><i></i></button></span></div>`;
-  return `<section class="card"><h2>الإشعارات</h2>${APP==='zad'?row('rev','مراجعة الحفظ','كل يوم في المعاد ده، لو عندك حاجة تراجعها')+`<div class="nrow"><span class="t"><b>📌 متفق عليه اليوم</b><span class="small muted">لما حد من مجموعتك يثبّت حاجة</span></span><span class="nctl"><button class="nsw ${P.pin!==false?'on':''}" data-act="ntf-pin" role="switch" aria-checked="${P.pin!==false}" aria-label="متفق عليه اليوم"><i></i></button></span></div>`:`<div class="nrow"><span class="t"><b>بعد كل صلاة</b><span class="small muted">تذكير تسجّل الصلاة وأعمالها لو لسه</span></span><span class="nctl">${P.aft?`<select class="inp sm" data-act="ntf-aft">${[10,20,30,45,60].map(m=>`<option value="${m}"${+P.aft===m?' selected':''}>بعد ${num(m)} د</option>`).join('')}</select>`:''}<button class="nsw ${P.aft?'on':''}" data-act="ntf-k" data-k="aft" role="switch" aria-checked="${!!P.aft}" aria-label="بعد كل صلاة"><i></i></button></span></div>`+row('wq','وقفة اليوم','تذكير لو لسه ما خلصتش وقفة اليوم')}
+  return `<section class="card"><h2>الإشعارات</h2>${APP==='zad'?row('rev','مراجعة الحفظ','كل يوم في المعاد ده، لو عندك حاجة تراجعها')+`<div class="nrow"><span class="t"><b>📌 متفق عليه اليوم</b><span class="small muted">لما حد من مجموعتك يثبّت حاجة</span></span><span class="nctl"><button class="nsw ${P.pin!==false?'on':''}" data-act="ntf-pin" role="switch" aria-checked="${P.pin!==false}" aria-label="متفق عليه اليوم"><i></i></button></span></div>`:`<div class="nrow"><span class="t"><b>بعد كل صلاة</b><span class="small muted">تذكير بتسجيل الصلاة وأعمالها إن لم تُسجَّل</span></span><span class="nctl">${P.aft?`<select class="inp sm" data-act="ntf-aft">${[10,20,30,45,60].map(m=>`<option value="${m}"${+P.aft===m?' selected':''}>بعد ${num(m)} د</option>`).join('')}</select>`:''}<button class="nsw ${P.aft?'on':''}" data-act="ntf-k" data-k="aft" role="switch" aria-checked="${!!P.aft}" aria-label="بعد كل صلاة"><i></i></button></span></div>`+row('wq','وقفة اليوم','تذكير لو لسه ما خلصتش وقفة اليوم')}
     <div class="ch"><button class="btn ghost sm" data-act="ntf-test">إرسال إشعار تجربة</button><button class="link danger" data-act="ntf-off">إيقاف الإشعارات</button></div></section>`}
 function accountCard(){if(!auth)return `<section class="card"><h2>احفظ بياناتك أونلاين</h2><p class="lead">سجّل بإيميلك، وبياناتك تتحفظ أونلاين وتلاقيها من أي موبايل.</p>
    <input class="inp" type="email" id="acc-email" placeholder="الإيميل" autocomplete="email" dir="ltr" value="${esc(view.accE||'')}"><input class="inp" type="password" id="acc-pass" placeholder="الباسورد (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr" value="${esc(view.accP||'')}">
@@ -1345,7 +1349,7 @@ const pickList=(all,v)=>all.map(x=>{const on=x.tags.includes(v);return `<button 
 
 /* ---------- settings & customize ---------- */
 function renderSettings(){const s=db.settings;if(APP==='zad')return backTop('الإعدادات','زاد','back')+accountCard()+ntfCard()+circleCard()+`<a class="card journey" href="../" style="text-align:start;color:inherit;text-decoration:none"><span class="ic">${ico('nafs')}</span><span class="t"><b>وقفة</b><span class="small muted">محاسبة النفس</span></span>${ico('fwd')}</a>`;
-  return backTop('الإعدادات','وقفة','back')+(APP!=='zad'?mustCard():'')+`<button class="card journey" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>وضع الخروج</b><span class="small muted">${activeJ()?'شغّال دلوقتي':'شغّله لما تخرج: ٣ أيام، ٤٠ يوم، أو ٤ شهور'}</span></span>${ico('fwd')}</button>`+accountCard()+ntfCard()+`
+  return backTop('الإعدادات','وقفة','back')+(APP!=='zad'?mustCard():'')+`<button class="card journey" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>وضع الخروج</b><span class="small muted">${activeJ()?'مفعّل الآن':'فعّله عند الخروج: ٣ أيام، أو ٤٠ يومًا، أو ٤ أشهر'}</span></span>${ico('fwd')}</button>`+accountCard()+ntfCard()+`
   <button class="card journey" data-act="go" data-v="sched" style="text-align:start"><span class="ic">${ico('salah')}</span><span class="t"><b>جدول اليوم</b><span class="small muted">برنامج الخروج ومواعيده، والعمل الجاي</span></span>${ico('fwd')}</button>
   <a class="card journey" href="widget.html" style="text-align:start;color:inherit;text-decoration:none"><span class="ic">${ico('map')}</span><span class="t"><b>ويدجت للشاشة الرئيسية</b><span class="small muted">الصلاة الجاية والعمل الجاي على شاشة الآيفون</span></span>${ico('fwd')}</a>
   <button class="card journey" data-act="p40-edit" style="text-align:start"><span class="ic">${ico('adab')}</span><span class="t"><b>خطة الأربعين</b><span class="small muted">${db.p40.length?`${num(db.p40.length)} بند يومي`:'بنودك اليومية طول الخروج'}</span></span>${ico('fwd')}</button>
@@ -1364,21 +1368,21 @@ function renderCat(){const c=view.cat,list=db.deeds.filter(d=>d.cat===c);
   return backTop((CATS.find(x=>x[0]===c)||[])[1],'تخصيص','go-custom')+`<div class="list">${list.map((d,i)=>`<div class="row"><span class="t"><b>${esc(d.name)}</b><span>${d.on?'ظاهر':'مقفول'}${d.modes?(d.modes[0]==='k'?' · في الخروج بس':' · في البيت بس'):''}${d.period?(d.period==='week'?' · أسبوعي':' · شهري'):''}</span></span>
     <button class="x" data-act="mv" data-id="${d.id}" data-n="-1" aria-label="لفوق">${ico('up')}</button><button class="x" data-act="mv" data-id="${d.id}" data-n="1" aria-label="لتحت">${ico('down')}</button><button class="btn ghost sm" data-act="edit-deed" data-id="${d.id}">تعديل</button></div>`).join('')}</div>
    <section class="card"><h2>عمل جديد</h2><input class="inp" id="nd-name" placeholder="اسم العمل"><div class="fld"><span class="lb">وقته في اليوم</span><select class="inp" id="nd-slot">${SLOTS.concat([['review','في محاسبة الليلة']]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div><button class="btn block" data-act="d-add" data-v="${c}">إضافة العمل</button></section>`}
-function mqEd(d){if(!d.must)return '<span class="small muted">أي حاجة تعملها منه تتحسب زيادة خير.</span>';const st=d.st||{};
+function mqEd(d){if(!d.must)return '<span class="small muted">كل ما تعمله منه يُحسب زيادة خير.</span>';const st=d.st||{};
   if(isPrayer(d))return '<span class="small muted">المسلّم: تكبيرة الإحرام والسنن الرواتب.</span>';
-  if(st.num){const f=findF(d,st.num)||{};return `<div class="row-in"><span class="small">الكمية المسلّمة</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="1" data-act="d-mq" data-id="${d.id}" value="${d.mq||''}" placeholder="${f.goal||''}"><span class="small">${esc(f.unit||'')}</span></div><span class="small muted">أي حاجة فوقها تتحسب ⭐ زيادة خير.</span>`}
-  if(st.counts){const f=findF(d,st.counts)||{items:[]},M=d.mq&&typeof d.mq==='object'?d.mq:{};return `<span class="small muted">اكتب العدد المسلّم، وسيب الباقي فاضي لو زيادة خير:</span>${f.items.map(it=>`<div class="row-in"><span class="small" style="flex:1">${esc(it.n)}</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="0" data-act="d-mqc" data-id="${d.id}" data-k="${esc(it.n)}" value="${M[it.n]||''}" placeholder="0"></div>`).join('')}`}
+  if(st.num){const f=findF(d,st.num)||{};return `<div class="row-in"><span class="small">الكمية المسلّمة</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="1" data-act="d-mq" data-id="${d.id}" value="${d.mq||''}" placeholder="${f.goal||''}"><span class="small">${esc(f.unit||'')}</span></div><span class="small muted">ما زاد عليها يُحسب ⭐ زيادة خير.</span>`}
+  if(st.counts){const f=findF(d,st.counts)||{items:[]},M=d.mq&&typeof d.mq==='object'?d.mq:{};return `<span class="small muted">اكتب العدد المسلّم، واترك الباقي فارغًا إن كان زيادة خير:</span>${f.items.map(it=>`<div class="row-in"><span class="small" style="flex:1">${esc(it.n)}</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="0" data-act="d-mqc" data-id="${d.id}" data-k="${esc(it.n)}" value="${M[it.n]||''}" placeholder="0"></div>`).join('')}`}
   if(st.many)return `<div class="row-in"><span class="small">أقل عدد اختيارات</span><input class="inp" style="flex:0 0 90px" type="number" inputmode="numeric" min="1" data-act="d-mq" data-id="${d.id}" value="${d.mq||''}" placeholder="1"></div>`;
-  return '<span class="small muted">يتحسب لما تسجّله «تم».</span>'}
+  return '<span class="small muted">يُحسب عند تسجيله «تم».</span>'}
 function mustLine(d){const st=d.st||{};if(isPrayer(d))return 'تكبيرة الإحرام والسنن';if(st.num&&d.mq){const f=findF(d,st.num)||{};return `${num(d.mq)} ${esc(f.unit||'')}`}
   if(st.counts&&d.mq&&typeof d.mq==='object')return Object.entries(d.mq).filter(([,g])=>+g>0).map(([n,g])=>`${esc(n)} ${num(+g)}`).join('، ');return ''}
 function mustCard(){const M=db.deeds.filter(d=>d.on&&d.must);
   return `<section class="card rise"><div class="ch"><h2>طريقة التسجيل</h2></div><div class="seg"><button data-act="simple" data-v="1" aria-pressed="${simple()}">بسيط</button><button data-act="simple" data-v="0" aria-pressed="${!simple()}">مفصّل</button></div>
-   <p class="small muted">${simple()?'سؤال أو اتنين لكل عمل، وتقدر تفتح كل التفاصيل من جوه العمل.':'كل الأسئلة لكل عمل.'}</p></section>
-   <button class="card journey" data-act="must-open" style="text-align:start"><span class="ic">${ico('ok')}</span><span class="t"><b>مسلّماتي</b><span class="small muted">${M.length?`${num(M.length)} عمل ثابتين في يومك، والباقي زيادة خير`:'اختار الأعمال الثابتة في يومك'}</span></span>${ico('fwd')}</button>`}
+   <p class="small muted">${simple()?'سؤال أو سؤالان لكل عمل، ويمكنك فتح كل التفاصيل من داخل العمل.':'كل الأسئلة لكل عمل.'}</p></section>
+   <button class="card journey" data-act="must-open" style="text-align:start"><span class="ic">${ico('ok')}</span><span class="t"><b>مسلّماتي</b><span class="small muted">${M.length?`${num(M.length)} أعمال ثابتة في يومك، والباقي زيادة خير`:'اختر الأعمال الثابتة في يومك'}</span></span>${ico('fwd')}</button>`}
 function mustSheet(){openSheet(function mustR(){const L=db.deeds.filter(d=>d.on&&d.cat!=='adab'),G=[['يومي',L.filter(d=>!d.period&&!d.days)],['أيام معيّنة',L.filter(d=>!d.period&&d.days)],['أسبوعي وشهري',L.filter(d=>d.period)]];
   return {head:'<span class="eyebrow">الحاجات الثابتة في يومك</span><h2 class="title">مسلّماتي</h2>',
-   body:`<p class="small muted">لو جبت مسلّماتك يبقى يومك تمام، وأي حاجة فوقها أو برّاها زيادة خير. دوس على أي عمل تغيّر كميته.</p>`+G.filter(g=>g[1].length).map(([t,a])=>`<h3 class="lb" style="margin-top:14px">${t}</h3><div class="list">${a.map(d=>`<div class="row"><button class="tick" data-act="d-must" data-id="${d.id}" data-v="${d.must?0:1}" aria-pressed="${!!d.must}" aria-label="مسلّم">${ico('ok')}</button><button class="t" data-act="edit-deed" data-id="${d.id}" style="text-align:start"><b>${esc(d.name)}</b><span>${d.must?(mustLine(d)||'مسلّم'):'زيادة خير'}</span></button></div>`).join('')}</div>`).join(''),
+   body:`<p class="small muted">إذا أتممت مسلّماتك فيومك تام، وما زاد عليها أو كان خارجها فهو زيادة خير. اضغط على أي عمل لتعديل كميته.</p>`+G.filter(g=>g[1].length).map(([t,a])=>`<h3 class="lb" style="margin-top:14px">${t}</h3><div class="list">${a.map(d=>`<div class="row"><button class="tick" data-act="d-must" data-id="${d.id}" data-v="${d.must?0:1}" aria-pressed="${!!d.must}" aria-label="مسلّم">${ico('ok')}</button><button class="t" data-act="edit-deed" data-id="${d.id}" style="text-align:start"><b>${esc(d.name)}</b><span>${d.must?(mustLine(d)||'مسلّم'):'زيادة خير'}</span></button></div>`).join('')}</div>`).join(''),
    foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
 function openDeedEditor(id){openSheet(()=>{const d=byId(id);if(!d){closeSheet();return {head:'',body:''}}
   const fEd=(f,sec)=>`<div class="ed-f"><div class="row-in"><input class="inp" data-act="fl-label" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${esc(f.label)}"><span class="badge">${(FTYPES.find(x=>x[0]===f.type)||[0,f.type==='counts'?'أعداد':'عيوب'])[1]}</span>${xbtn('fl-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}"`,'امسح السؤال')}</div>
@@ -1389,9 +1393,9 @@ function openDeedEditor(id){openSheet(()=>{const d=byId(id);if(!d){closeSheet();
   return {head:`<span class="eyebrow">تعديل العمل</span><h2 class="title">${esc(d.name)}</h2>`,
    body:`<div class="fld"><span class="lb">الاسم</span><input class="inp" data-act="d-name" data-id="${d.id}" value="${esc(d.name)}"></div>
     <div class="fld"><span class="lb">الظهور</span><div class="seg">${[['1','ظاهر'],['0','مقفول']].map(([v,t])=>`<button data-act="d-on" data-id="${d.id}" data-v="${v}" aria-pressed="${d.on===(v==='1')}">${t}</button>`).join('')}</div></div>
-    <div class="fld"><span class="lb">من مسلّماتي؟</span><div class="seg"><button data-act="d-must" data-id="${d.id}" data-v="1" aria-pressed="${!!d.must}">آه، مسلّم</button><button data-act="d-must" data-id="${d.id}" data-v="0" aria-pressed="${!d.must}">زيادة خير</button></div>${mqEd(d)}</div>
-    <div class="fld"><span class="lb">بيتكرر</span><div class="seg">${[['','يومي'],['week','أسبوعي'],['month','شهري']].map(([v,t])=>`<button data-act="d-per" data-id="${d.id}" data-v="${v}" aria-pressed="${(d.period||'')===v}">${t}</button>`).join('')}</div>
-     ${d.period?`<span class="small muted">بيفضل ظاهر لحد ما تعمله ${d.period==='week'?'في الأسبوع':'في الشهر'}.</span>`:`<span class="small muted">${d.days?'بيظهر في الأيام المعلّمة بس:':'بيظهر كل يوم. اختار يوم لو عايزه في أيام معيّنة:'}</span><div class="chips">${[[6,'السبت'],[0,'الأحد'],[1,'الاتنين'],[2,'التلات'],[3,'الأربع'],[4,'الخميس'],[5,'الجمعة']].map(([n,t])=>`<button class="chip" data-act="d-day" data-id="${d.id}" data-v="${n}" aria-pressed="${!!d.days&&d.days.includes(n)}">${t}</button>`).join('')}</div>`}</div>
+    <div class="fld"><span class="lb">من مسلّماتي؟</span><div class="seg"><button data-act="d-must" data-id="${d.id}" data-v="1" aria-pressed="${!!d.must}">نعم، من المسلّمات</button><button data-act="d-must" data-id="${d.id}" data-v="0" aria-pressed="${!d.must}">زيادة خير</button></div>${mqEd(d)}</div>
+    <div class="fld"><span class="lb">التكرار</span><div class="seg">${[['','يومي'],['week','أسبوعي'],['month','شهري']].map(([v,t])=>`<button data-act="d-per" data-id="${d.id}" data-v="${v}" aria-pressed="${(d.period||'')===v}">${t}</button>`).join('')}</div>
+     ${d.period?`<span class="small muted">يبقى ظاهرًا حتى تؤديه ${d.period==='week'?'في الأسبوع':'في الشهر'}.</span>`:`<span class="small muted">${d.days?'يظهر في الأيام المحددة فقط:':'يظهر كل يوم. اختر يومًا إن أردته في أيام معيّنة:'}</span><div class="chips">${[[6,'السبت'],[0,'الأحد'],[1,'الاثنين'],[2,'الثلاثاء'],[3,'الأربعاء'],[4,'الخميس'],[5,'الجمعة']].map(([n,t])=>`<button class="chip" data-act="d-day" data-id="${d.id}" data-v="${n}" aria-pressed="${!!d.days&&d.days.includes(n)}">${t}</button>`).join('')}</div>`}</div>
     <div class="fld"><span class="lb">وقته في اليوم</span><select class="inp" data-act="d-slot" data-id="${d.id}">${SLOTS.concat([['review','في محاسبة الليلة']]).map(([v,t])=>`<option value="${v}"${d.slot===v?' selected':''}>${t}</option>`).join('')}</select></div>
     <div class="sec"><h3>${d.cat==='adab'?'النقط':'الأداء والتفاصيل'}</h3>${(d.perf||[]).map(f=>fEd(f,'perf')).join('')}${addF('perf')}</div>
     ${d.cat==='adab'||d.noClose?'':`<div class="sec"><h3>وقفة القلب</h3>${(d.heart||[]).map(f=>fEd(f,'heart')).join('')}${addF('heart')}</div>`}`,
@@ -1429,12 +1433,13 @@ document.addEventListener('click',ev=>{
     if(a==='zt-open'){view.ztOpen=view.ztOpen===v?null:v;return render()}
     if(a==='zt-set')return ztSheet();
     if(a==='zt-top'){const T=Z.top||(Z.top=[]),i=T.indexOf(v);if(i>=0)T.splice(i,1);else T.push(v);Z.tu=now;save();return paintSheet()}
-    if(a==='zt-ok'){Z.st[v]={v:'l',t:now};buzz();toast('بارك الله فيك ✨');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
-    if(a==='zt-star'&&x){ztLib(x);Z.st[v]={v:'l',t:now,s:1};buzz();toast('اتضافت للمكتبة والحفظ ⭐');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
+    if(a==='zt-ok'){if(x)ztLib(x,false);Z.st[v]={v:'l',t:now};buzz();toast('بارك الله فيك، أُضيفت إلى مكتبتك');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
+    if(a==='zt-star'&&x){ztLib(x,true);Z.st[v]={v:'l',t:now,s:1};buzz();toast('أُضيفت إلى المكتبة وقائمة الحفظ ⭐');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
     if(a==='zt-undo'){Z.st[v]={v:'u',t:now};save();if(sheetEl)paintSheet();return render()}
+    if(a==='zt-lib'){const L=(Z.lib||{})[v];if(L)return openKBItem(L.k==='n'?{n:L.id}:{s:L.id});return}
     if(a==='zt-skip'){Z.st[v]={v:'s',t:now};ztSwap(v);save();return render()}
-    if(a==='zt-del'){if(!confirm('تشيلها ومش تظهرلك تاني؟ (تقدر ترجّعها من الإعدادات)'))return;Z.st[v]={v:'x',t:now};ztSwap(v);save();toast('اتشالت');return render()}
-    if(a==='zt-note'){const t=prompt('ملاحظتك على دي (غلطة أو تعديل):',Z.n[v]||'');if(t!=null){Z.n[v]=t.trim();save();render();if(t.trim())toast('اتحفظت الملاحظة')}return}}
+    if(a==='zt-del'){if(!confirm('حذف هذا الموضوع من زاد اليوم؟ يمكنك استعادته من «المواضيع».'))return;Z.st[v]={v:'x',t:now};ztSwap(v);save();toast('حُذف');return render()}
+    if(a==='zt-note'){const t=prompt('ملاحظتك (خطأ أو تعديل مقترح):',Z.n[v]||'');if(t!=null){Z.n[v]=t.trim();save();render();if(t.trim())toast('حُفظت الملاحظة')}return}}
   if(a==='qdone'&&d){const k=view.day,L=logOf(k);buzz();if(stOf(d,k)){L[d.id]={a:{},t:Date.now()};save();return render()}
     const e=E(id);if(!qDef(d,e))return openDeed(id);delete e.miss;save();return render()}
   if(a==='simple'){db.settings.simple=v==='1';save();return render()}
@@ -1442,8 +1447,8 @@ document.addEventListener('click',ev=>{
   if(a==='d-must'&&d){d.must=v==='1';if(d.must&&d.st&&d.st.num&&!d.mq){const x=(PRE[d.id]||[1])[0];d.mq=Array.isArray(x)?x[1]:x}save();if(sheetEl)paintSheet();return render()}
   if(a==='rv1'){const r=db.reviews[k]||(db.reviews[k]={});r[fid]=r[fid]===v?null:v;save();return render()}
   if(['one','many','inc','cinc','finc','miss','pq','nset'].includes(a)&&d){const e=E(id);e.a=e.a||{};buzz();
-    if(a==='pq'){const cur=pqVal(e);if(cur===v){e.a.perf=null;if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null}else if(v==='تكبيرة الإحرام'){e.a.perf='في وقتها';e.a.idrak='تكبيرة الإحرام'}else if(v==='لحقتها'){e.a.perf='في وقتها';if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null}else e.a.perf=v;delete e.miss;
-      if(d.must&&v==='لحقتها')toast('الحمد لله صليتها، وتكبيرة الإحرام المرة الجاية إن شاء الله')}
+    if(a==='pq'){const cur=pqVal(e);if(cur===v){e.a.perf=null;if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null}else if(v==='تكبيرة الإحرام'){e.a.perf='في وقتها';e.a.idrak='تكبيرة الإحرام'}else if(v==='أدركتها'){e.a.perf='في وقتها';if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null}else e.a.perf=v;delete e.miss;
+      if(d.must&&v==='أدركتها')toast('الحمد لله، أدركت الصلاة، وتكبيرة الإحرام في المرة القادمة إن شاء الله')}
     if(a==='nset'){e.a[fid]=Number(e.a[fid]||0)===+v?0:+v;delete e.miss}
     if(a==='one'){e.a[fid]=e.a[fid]===v?null:v;delete e.miss}
     if(a==='many'){e.a[fid]=toggle(e.a[fid]||[],v);delete e.miss}
@@ -1576,7 +1581,7 @@ document.addEventListener('click',ev=>{
   if(a==='mv'&&d){const i=db.deeds.indexOf(d),same=db.deeds.map((x,j)=>[x,j]).filter(([x])=>x.cat===d.cat),pos=same.findIndex(([x])=>x===d),to=same[pos+Number(b.dataset.n)];if(!to)return;db.deeds[i]=to[0];db.deeds[to[1]]=d;return upd()}
   if(a==='d-on'&&d){d.on=v==='1';return upd()}
   if(a==='d-per'&&d){if(v)d.period=v;else delete d.period;return upd()}
-  if(a==='d-day'&&d){const n=+v;if(!d.days){d.days=[n];return upd()}const D=[...d.days],i=D.indexOf(n);if(i>=0){if(D.length===1)return toast('لازم يوم واحد على الأقل');D.splice(i,1)}else D.push(n);if(D.length===7)delete d.days;else d.days=D.sort();return upd()}
+  if(a==='d-day'&&d){const n=+v;if(!d.days){d.days=[n];return upd()}const D=[...d.days],i=D.indexOf(n);if(i>=0){if(D.length===1)return toast('يجب اختيار يوم واحد على الأقل');D.splice(i,1)}else D.push(n);if(D.length===7)delete d.days;else d.days=D.sort();return upd()}
   if(a==='d-del'&&d){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط تاني';return}db.deeds=db.deeds.filter(x=>x!==d);(db.removed=db.removed||[]).push(d.id);db.p40.forEach(p=>{if(p.link===d.id)p.link=null});closeSheet();toast('تم حذف العمل');return}
   if(a==='d-add'){const name=$('#nd-name').value.trim();if(!name){toast('اكتب اسم العمل');return}
     const nd={id:uid('c'),name,cat:v,slot:$('#nd-slot').value,on:true,perf:[{id:'perf',label:'الأداء',type:'one',opts:['اتعمل','جزء منه','ما اتعملش']}],heart:H('heart'),st:{f:'perf',map:{'اتعمل':'done','جزء منه':'part','ما اتعملش':'miss'}}};

@@ -57,7 +57,7 @@ async function runCron() {
         sent[key] = day; changed = true;
         const left: string[] = fresh ? ((w.sl || {})[sl] || []) : [];
         if (fresh && !left.length) continue;
-        const body = left.length ? `لسه: ${left.join("، ")}` : `صلّيت ${NM[sl]}؟ سجّلها وقيّمها في دقيقة`;
+        const body = left.length ? `لم تُسجَّل بعد: ${left.join("، ")}` : `هل صلّيت ${NM[sl]}؟ سجّلها وقيّمها في دقيقة`;
         if (await send(s, { title: `سجّل ${NM[sl]}`, body, tag: "a_" + sl, url: "" })) n++;
         break;
       }
