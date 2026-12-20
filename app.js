@@ -698,11 +698,15 @@ let ZB=null;try{ZB=JSON.parse(localStorage.getItem('zad.bank')||'null')}catch(e)
 async function zbLoad(){try{const r=await fetch('bank.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const ch=!ZB||ZB.v!==j.v||ZB.items.length!==j.items.length;ZB=j;try{localStorage.setItem('zad.bank',JSON.stringify(j))}catch(e){}if(ch&&!sheetEl)render()}catch(e){}}
 if(APP==='zad')setTimeout(zbLoad,300);
 const ztSt=id=>(ZT().st[id]||{}).v,ztMap=()=>new Map(((ZB&&ZB.items)||[]).map(x=>[x.id,x]));
+let ztDC={n:-1,s:new Set()};
+function ztCore(x){const q=[...x.x.matchAll(/[«﴿]([^»﴾]+)[»﴾]/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];return capWords(q||x.x.split(/\s+/).slice(0,40).join(' '))}
+function ztDups(){const mine=new Set(Object.values(ZT().lib||{}).map(l=>l.id)),L=kbItems().filter(y=>!mine.has(y.sid)&&!mine.has(y.nid));if(ztDC.n===L.length)return ztDC.s;
+  const W=L.map(y=>capWords((y.ti||'')+' '+y.text)),S=new Set();((ZB&&ZB.items)||[]).forEach(x=>{const A=ztCore(x);if(A.size<4)return;if(W.some(B=>{const m=Math.min(A.size,B.size);if(m<5)return false;let c=0;A.forEach(w=>{if(B.has(w))c++});return c/m>=.7}))S.add(x.id)});ztDC={n:L.length,s:S};return S}
 function ztUsed(k){return new Set(Object.entries(ZT().d).filter(([d])=>d!==k).flatMap(([,a])=>a))}
-function ztPick(t,k,ex){const Z=ZT(),used=ztUsed(k),top=Z.top||[];const L=((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!ex.includes(x.id));
+function ztPick(t,k,ex){const Z=ZT(),used=ztUsed(k),top=Z.top||[];const D=ztDups(),L=((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!ex.includes(x.id)&&!D.has(x.id));
   const sc=x=>(used.has(x.id)?(ztSt(x.id)==='s'?4:2):0)+(top.length&&!top.includes(x.s)?1:0);return L.map((x,i)=>[sc(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(z=>z[2])[0]}
-function ztDay(k){if(!ZB)return [];const Z=ZT();if(Z.d[k])return Z.d[k];const a=[];ZTY.forEach(t=>{const x=ztPick(t,k,a);if(x)a.push(x.id)});if(a.length){Z.d[k]=a;save()}return a}
-function ztLeft(){const used=ztUsed(dayKey()),td=new Set(ZT().d[dayKey()]||[]);return Math.min(...ZTY.map(t=>((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!used.has(x.id)&&!td.has(x.id)).length))}
+function ztDay(k){if(!ZB)return [];const Z=ZT();if(Z.d[k]){const D=ztDups(),a=Z.d[k];let ch=0;a.slice().forEach(i=>{if(D.has(i)&&ztSt(i)!=='l'){ztSwap(i);ch=1}});if(ch)save();return Z.d[k]}const a=[];ZTY.forEach(t=>{const x=ztPick(t,k,a);if(x)a.push(x.id)});if(a.length){Z.d[k]=a;save()}return a}
+function ztLeft(){const used=ztUsed(dayKey()),td=new Set(ZT().d[dayKey()]||[]),D=ztDups();return Math.min(...ZTY.map(t=>((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!used.has(x.id)&&!td.has(x.id)&&!D.has(x.id)).length))}
 function ztLink(x){return x.u?`<a class="link" href="${esc(x.u)}" target="_blank" rel="noopener">${x.t==='قصة'?'اقرأ القصة في حياة الصحابة':x.t==='حديث'?'تحقّق من الحديث في الدرر السنية':'افتح الآية في المصحف'}</a>`:''}
 function ztCard(){if(!ZB||!ZB.items)return '';const k=dayKey(),ids=ztDay(k),M=ztMap(),Z=ZT(),n=Object.values(Z.st).filter(x=>x.v==='l').length,left=ztLeft();if(!ids.length)return '';
   const done=ids.filter(i=>ztSt(i)==='l').length,lib=Z.lib||{};
@@ -713,8 +717,8 @@ function ztCard(){if(!ZB||!ZB.items)return '';const k=dayKey(),ids=ztDay(k),M=zt
       ${x.e?`<p class="zt-m"><b>المعنى:</b> ${esc(x.e)}</p>`:''}${x.n?`<p class="zt-m"><b>في المذاهب:</b> ${esc(x.n)}</p>`:''}${x.m?`<p class="zt-m"><b>الرسالة:</b> ${esc(x.m)}</p>`:''}
       <div class="zt-r">${x.r?`<span class="small muted">${esc(x.r)}</span>`:''}${ztLink(x)}</div>
       ${Z.n[i]?`<p class="small muted">ملاحظتك: ${esc(Z.n[i])}</p>`:''}
-      <div class="zt-a">${st==='l'?`<button class="btn ghost sm" data-act="zt-undo" data-v="${i}">تراجع</button>`:`<button class="btn sm" data-act="zt-ok" data-v="${i}">✓ تعلّمتها</button><button class="btn ghost sm" data-act="zt-star" data-v="${i}">⭐ أضفها للحفظ</button>`}
-       ${lib[i]?`<button class="link" data-act="zt-lib" data-v="${i}">افتحها في المكتبة</button>`:''}<button class="link" data-act="zt-skip" data-v="${i}">لاحقًا</button><button class="link" data-act="zt-del" data-v="${i}">احذفها</button><button class="link" data-act="zt-note" data-v="${i}">ملاحظة</button></div></div>`:''}</article>`}).join('')}</div>
+      <div class="zt-a">${st==='l'?`<button class="btn ghost sm" data-act="zt-undo" data-v="${i}">تراجع</button>`:`<button class="btn sm" data-act="zt-star" data-v="${i}">✓ تعلّمتها</button>`}
+       ${lib[i]?`<button class="link" data-act="zt-lib" data-v="${i}">افتحها في المكتبة</button>`:''}<button class="link" data-act="zt-skip" data-v="${i}">لاحقًا</button><button class="link" data-act="zt-del" data-v="${i}">احذفها</button></div></div>`:''}</article>`}).join('')}</div>
    <p class="small muted" style="margin:0">${left<=5?`البنك أوشك على النفاد (متبقٍّ ${num(left)} أيام). اطلب من Claude: «جدّد زاد اليوم».`:`المتبقي في البنك: ${num(left)} يومًا`}</p></section>`}
 function ztSheet(){openSheet(()=>{const Z=ZT(),M=ztMap(),X=Object.entries(Z.st).filter(([,v])=>v.v==='x').map(([i])=>M.get(i)).filter(Boolean),L=Object.entries(Z.st).filter(([,v])=>v.v==='l').sort((a,b)=>b[1].t-a[1].t).map(([i])=>M.get(i)).filter(Boolean);
   return {head:'<span class="eyebrow">زاد اليوم</span><h2 class="title">الإعدادات</h2>',body:`<div class="fld"><span class="lb">المواضيع التي تريد التركيز عليها</span><span class="small muted">إن لم تختر شيئًا تأتي الاقتراحات متنوعة.</span><div class="chips">${ZTS.map(t=>`<button class="chip" data-act="zt-top" data-v="${t}" aria-pressed="${(Z.top||[]).includes(t)}">${t}</button>`).join('')}</div></div>
@@ -1434,7 +1438,7 @@ document.addEventListener('click',ev=>{
     if(a==='zt-set')return ztSheet();
     if(a==='zt-top'){const T=Z.top||(Z.top=[]),i=T.indexOf(v);if(i>=0)T.splice(i,1);else T.push(v);Z.tu=now;save();return paintSheet()}
     if(a==='zt-ok'){if(x)ztLib(x,false);Z.st[v]={v:'l',t:now};buzz();toast('بارك الله فيك، أُضيفت إلى مكتبتك');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
-    if(a==='zt-star'&&x){ztLib(x,true);Z.st[v]={v:'l',t:now,s:1};buzz();toast('أُضيفت إلى المكتبة وقائمة الحفظ ⭐');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
+    if(a==='zt-star'&&x){ztLib(x,true);Z.st[v]={v:'l',t:now,s:1};buzz();toast('بارك الله فيك، أُضيفت إلى مكتبتك وقائمة الحفظ');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
     if(a==='zt-undo'){Z.st[v]={v:'u',t:now};save();if(sheetEl)paintSheet();return render()}
     if(a==='zt-lib'){const L=(Z.lib||{})[v];if(L)return openKBItem(L.k==='n'?{n:L.id}:{s:L.id});return}
     if(a==='zt-skip'){Z.st[v]={v:'s',t:now};ztSwap(v);save();return render()}
