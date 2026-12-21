@@ -180,7 +180,10 @@ function migrate(d){const b=blank();
 function normNotes(d){if((d.kb||[]).some(x=>x.type==='فائدة')){d.kbr=d.kbr||{};d.kb.filter(x=>x.type==='فائدة').forEach(x=>{if(!d.notes.some(n=>n.id===x.id))d.notes.push({id:x.id,k:x.k,text:x.t,ti:x.ti||'',h:x.h||'',src:x.src||'',topics:x.tags||[]});if(d.kbr['s|'+x.id]){d.kbr['n|'+x.id]=d.kbr['s|'+x.id];delete d.kbr['s|'+x.id]}});d.kb=d.kb.filter(x=>x.type!=='فائدة')}
   d.notes.forEach(n=>{if(!n.topics){n.topics=n.tag?[n.tag]:[];delete n.tag}n.topics.forEach(x=>{if(!d.noteCfg.topics.includes(x))d.noteCfg.topics.push(x)});if(n.src==null)n.src=''})}
 function load(){try{const s=localStorage.getItem(KEY);if(s)return migrate(JSON.parse(s))}catch(e){}return blank()}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+let lsTag=(()=>{try{return localStorage.getItem('waqfa.lw')}catch(e){return null}})();
+function lsForeign(){try{const t=localStorage.getItem('waqfa.lw');if(!t||t===lsTag)return null;const raw=localStorage.getItem(KEY);return raw?{t,d:migrate(JSON.parse(raw))}:null}catch(e){return null}}
+function saveLocal(){try{const f=lsForeign();if(f){const dirty=db.meta.dirty||f.d.meta&&f.d.meta.dirty;db=mergeDB(db,f.d);db.meta.dirty=!!dirty;lastIds=idsOf(db);lastSig=sigAll(db)}lsTag=uid('w');localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem('waqfa.lw',lsTag)}catch(e){}}
+function lsAbsorb(){const f=lsForeign();if(!f)return false;const dirty=db.meta.dirty||f.d.meta&&f.d.meta.dirty;db=mergeDB(db,f.d);db.meta.dirty=!!dirty;lsTag=f.t;lastIds=idsOf(db);lastSig=sigAll(db);return true}
 let pushT=null;
 const MKEYS=['notes','p40','journeys','people','duas','faults','deeds','kb','cols','caps'];
 function idsOf(d){const S=new Set();MKEYS.forEach(k=>(d[k]||[]).forEach(o=>o&&o.id&&S.add(o.id)));(d.gsecs||[]).forEach(g=>{S.add(g.id);(g.items||[]).forEach(o=>o&&o.id&&S.add(o.id))});Object.values(d.goals||{}).forEach(a=>(a||[]).forEach(o=>o&&o.id&&S.add(o.id)));return S}
@@ -695,7 +698,7 @@ function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome(
      :`<button class="btn block rise" data-act="sess-open">إظهار</button>`}`}
 const ZT=()=>db.zt||(db.zt={d:{},st:{},n:{},top:[]}),ZTY=['آية','حديث','قصة','دعاء','مسألة'],ZTS=['يقين','صلاة','علم وذكر','إكرام','إخلاص','دعوة','تشكيل','مسؤولية'];
 let ZB=null;try{ZB=JSON.parse(localStorage.getItem('zad.bank')||'null')}catch(e){}
-async function zbLoad(){try{const r=await fetch('bank.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const ch=!ZB||ZB.v!==j.v||ZB.items.length!==j.items.length;ZB=j;try{localStorage.setItem('zad.bank',JSON.stringify(j))}catch(e){}if(ch&&!sheetEl)render()}catch(e){}}
+async function zbLoad(){try{const r=await fetch('bank.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const ch=!ZB||ZB.v!==j.v||ZB.items.length!==j.items.length;ZB=j;try{localStorage.setItem('zad.bank',JSON.stringify(j))}catch(e){}if(ch&&!sheetEl)bgPaint()}catch(e){}}
 if(APP==='zad')setTimeout(zbLoad,300);
 const ztSt=id=>(ZT().st[id]||{}).v,ztMap=()=>new Map(((ZB&&ZB.items)||[]).map(x=>[x.id,x]));
 let ztDC={n:-1,s:new Set()};
@@ -1049,7 +1052,7 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
   if(b.vows&&(b.vows.u||0)>((a.vows||{}).u||0))m.vows=b.vows;
   if(a.zt||b.zt){const A=a.zt||{},B=b.zt||{},st={...(B.st||{})};for(const i in A.st||{})if(!st[i]||(A.st[i].t||0)>=(st[i].t||0))st[i]=A.st[i];m.zt={d:{...(B.d||{}),...(A.d||{})},st,lib:{...(B.lib||{}),...(A.lib||{})},n:{...(B.n||{}),...(A.n||{})},top:(A.tu||0)>=(B.tu||0)?(A.top||[]):(B.top||[]),tu:Math.max(A.tu||0,B.tu||0)}}{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
-  for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);
+  for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);for(const k in m.plans||{})m.plans[k]=(m.plans[k]||[]).filter(ng);
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
   for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){const A=la[id],B=lb[id];if(!A||!B)la[id]=A||B;else if(A.t||B.t){if((B.t||0)>(A.t||0))la[id]=B}else if(JSON.stringify(B).length>JSON.stringify(A).length)la[id]=B}}
   normNotes(m);return m}
@@ -1518,7 +1521,7 @@ document.addEventListener('click',ev=>{
   if(a==='qk-save'){const t=$('#qText').value.trim();if(!t){toast('اكتب النص أولًا');return}if(view.qk==='note')addNote(t,NTAGS[0]);else plan(dayKey()).push({id:uid('p'),t,done:false});save();closeSheet();toast('تم الحفظ');return}
   /* plans */
   if(a==='pl-tog'){const x=plan(b.dataset.k)[b.dataset.i];x.done=!x.done;buzz();return upd()}
-  if(a==='pl-del'){plan(b.dataset.k).splice(b.dataset.i,1);return upd()}
+  if(a==='pl-del'){const x=plan(b.dataset.k).splice(b.dataset.i,1)[0];if(x&&x.id)(db.gone||(db.gone={}))[x.id]=Date.now();return upd()}
   if(a==='pl-add'){const inp=document.getElementById('pl-'+b.dataset.k),val=inp.value.trim();if(!val){toast('اكتب الخطوة أولًا');return}plan(b.dataset.k).push({id:uid('p'),t:val,done:false});upd();const n2=document.getElementById('pl-'+b.dataset.k);n2&&n2.focus();return}
   if(a==='mic'){if(b.dataset.capm)return toggleMic(tgtCap());if(b.dataset.kbn)return toggleMic(tgtNew());if(d){const f=findF(d,fid);if(f)toggleMic(tgtDeed(d,f))}return}
   if(a==='kbadd'&&d){const e=E(id);e.a=e.a||{};const arr=kbArr(e.a[fid]).filter(o=>(o.t||'').trim());const nid=uid('e');arr.push({id:nid,t:''});e.a[fid]=arr;save();if(sheetEl)paintSheet();else render();
@@ -1795,9 +1798,9 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='rv
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!e.target.closest('input,textarea,select'))e.preventDefault();lastTouch=n},{passive:false});
 window.addEventListener('online',syncNow);window.addEventListener('offline',paintCloud);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(lsAbsorb()){saveLocal();bgPaint()}syncNow()}});addEventListener('storage',ev=>{if(ev.key==='waqfa.lw'&&lsAbsorb())bgPaint()});
 setInterval(()=>{if(auth&&db.meta.dirty)syncNow()},120000);
-setInterval(()=>{if(view.tab==='today'&&!view.sub&&!sheetEl&&!document.activeElement.matches('input,textarea,select')){const k=dayKey();if(view.day!==k&&view.day===shift(k,-1))view.day=k;render()}},60000);
+setInterval(()=>{if(view.tab==='today'&&!view.sub&&!sheetEl&&!document.activeElement.matches('input,textarea,select')){const k=dayKey();if(view.day!==k&&view.day===shift(k,-1))view.day=k;bgPaint()}},60000);
 if(APP==='zad')jrnlRestore();render();if(APP==='zad')restoreOpen();
 if(auth)syncNow();
 setInterval(()=>{if(!document.hidden)circleSync()},45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)circleSync()});
