@@ -415,10 +415,11 @@ function cheer(m){const r=m.mN?m.mDone/m.mN:0;
   if(r>=.25||m.rec>=3)return m.plus?`تسير بخير، و${num(m.plus)} زيادة خير، واصل`:'تسير بخير، واصل';
   if(m.rec)return 'بداية طيبة، وكل عمل له أثر';
   return '«أحب الأعمال إلى الله أدومها وإن قلّ»'}
-function planCard(k,title='خطة اليوم',editable=true){const pl=plan(k),d=pl.filter(x=>x.done).length;
+function planCarry(k){if(k!==dayKey())return;let ch=0;for(let i=1;i<=7;i++){const d=shift(k,-i);(db.plans[d]||[]).forEach(x=>{if(x.done||x.mv)return;x.mv=1;x.u=Date.now();ch=1;const pl=plan(k);if(!pl.some(z=>z.t===x.t&&!z.done))pl.push({id:uid('p'),t:x.t,done:false,from:d})})}if(ch)save()}
+function planCard(k,title='خطة اليوم',editable=true){if(editable)planCarry(k);const pl=plan(k),d=pl.filter(x=>x.done).length;
   return `<section class="card rise"><div class="ch"><h2>${title}</h2>${pl.length?`<span class="badge ${d===pl.length?'done':''}">${num(d)} من ${num(pl.length)}</span>`:''}</div>
-   ${pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t">${editable?`<button class="pl-t" data-act="pl-edit" data-k="${k}" data-i="${i}" style="text-align:start">${esc(x.t)}</button>`:`<span>${esc(x.t)}</span>`}</div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لا توجد خطوات بعد.</p>'}
-   ${editable?(()=>{const y=(db.plans[shift(k,-1)]||[]).filter(x=>!x.done&&!pl.some(z=>z.t===x.t));return y.length?`<button class="link" data-act="pl-carry" data-k="${k}" style="align-self:flex-start">نقل ما لم يكتمل من أمس (${num(y.length)})</button>`:''})():''}
+   ${pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t">${editable?`<button class="pl-t" data-act="pl-edit" data-k="${k}" data-i="${i}" style="text-align:start">${esc(x.t)}</button>`:`<span>${esc(x.t)}</span>`}${x.from?'<span class="small muted">منقولة من يوم سابق</span>':x.mv?'<span class="small muted">نُقلت إلى اليوم التالي</span>':''}</div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لا توجد خطوات بعد.</p>'}
+
    ${editable?`<div class="row-in"><input class="inp" id="pl-${k}" placeholder="أضف خطوة" enterkeyhint="done"><button class="btn sm" data-act="pl-add" data-k="${k}">إضافة</button></div>`:''}</section>`}
 function p40Card(k){if(!db.p40.length)return '';const d=db.p40.filter(it=>p40done(it,k)).length;
   return `<section class="card rise"><div class="ch"><h2>خطة الأربعين</h2><span class="hb"><span class="badge ${d===db.p40.length?'done':''}">${num(d)} من ${num(db.p40.length)}</span><button class="link" data-act="p40-edit">تعديل</button></span></div><div class="meter"><i style="width:${d/db.p40.length*100}%"></i></div>
