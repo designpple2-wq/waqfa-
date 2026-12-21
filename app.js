@@ -403,7 +403,7 @@ function render(){
   else if(s==='col')h=renderCol();else if(s==='sess')h=renderSess();
   else if(APP==='zad')h=view.tab==='lib'?renderIlm():view.tab==='cols'?renderCols():renderZHome();
   else h=view.tab==='today'?renderToday():view.tab==='progress'?renderProgress():(view.tab==='ilm'||view.tab==='notes')?renderIlm():renderZad();
-  $('#app').innerHTML=h;
+  {const A=$('#app');if(A.__h!==h){A.innerHTML=h;A.__h=h}}
   document.querySelectorAll('.wz-nav').forEach(x=>{if(view.sub!=='review')x.remove()});
   document.body.classList.toggle('wz',view.sub==='review');
   if(view.sub==='review')renderWzNav();
