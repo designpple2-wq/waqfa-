@@ -415,12 +415,13 @@ function cheer(m){const r=m.mN?m.mDone/m.mN:0;
   if(r>=.25||m.rec>=3)return m.plus?`تسير بخير، و${num(m.plus)} زيادة خير، واصل`:'تسير بخير، واصل';
   if(m.rec)return 'بداية طيبة، وكل عمل له أثر';
   return '«أحب الأعمال إلى الله أدومها وإن قلّ»'}
+const FOLD=(()=>{try{return JSON.parse(localStorage.getItem('waqfa.fold')||'{}')}catch(e){return {}}})(),foldSet=(k,v)=>{FOLD[k]=v;try{localStorage.setItem('waqfa.fold',JSON.stringify(FOLD))}catch(e){}};
 function planCarry(k){if(k!==dayKey())return;let ch=0;for(let i=1;i<=7;i++){const d=shift(k,-i);(db.plans[d]||[]).forEach(x=>{if(x.done||x.mv)return;x.mv=1;x.u=Date.now();ch=1;const pl=plan(k);if(!pl.some(z=>z.t===x.t&&!z.done))pl.push({id:uid('p'),t:x.t,done:false,from:d})})}if(ch)save()}
-function planCard(k,title='خطة اليوم',editable=true){if(editable)planCarry(k);const pl=plan(k),d=pl.filter(x=>x.done).length;
-  return `<section class="card rise"><div class="ch"><h2>${title}</h2>${pl.length?`<span class="badge ${d===pl.length?'done':''}">${num(d)} من ${num(pl.length)}</span>`:''}</div>
-   ${pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t">${editable?`<button class="pl-t" data-act="pl-edit" data-k="${k}" data-i="${i}" style="text-align:start">${esc(x.t)}</button>`:`<span>${esc(x.t)}</span>`}${x.from?'<span class="small muted">منقولة من يوم سابق</span>':x.mv?'<span class="small muted">نُقلت إلى اليوم التالي</span>':''}</div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لا توجد خطوات بعد.</p>'}
+function planCard(k,title='خطة اليوم',editable=true){if(editable)planCarry(k);const pl=plan(k),d=pl.filter(x=>x.done).length,open=!editable||FOLD.plan!==false;
+  return `<section class="card rise"><div class="ch">${editable?`<button class="vw-h" data-act="plan-tog" aria-expanded="${open}"><h2>${title}</h2><span class="vw-c">${open?'▾':'◂'}</span></button>`:`<h2>${title}</h2>`}${pl.length?`<span class="badge ${d===pl.length?'done':''}">${num(d)} من ${num(pl.length)}</span>`:''}</div>
+   ${!open?'':pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t">${editable?`<button class="pl-t" data-act="pl-edit" data-k="${k}" data-i="${i}" style="text-align:start">${esc(x.t)}</button>`:`<span>${esc(x.t)}</span>`}${x.from?'<span class="small muted">منقولة من يوم سابق</span>':x.mv?'<span class="small muted">نُقلت إلى اليوم التالي</span>':''}</div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لا توجد خطوات بعد.</p>'}
 
-   ${editable?`<div class="row-in"><input class="inp" id="pl-${k}" placeholder="أضف خطوة" enterkeyhint="done"><button class="btn sm" data-act="pl-add" data-k="${k}">إضافة</button></div>`:''}</section>`}
+   ${editable&&open?`<div class="row-in"><input class="inp" id="pl-${k}" placeholder="أضف خطوة" enterkeyhint="done"><button class="btn sm" data-act="pl-add" data-k="${k}">إضافة</button></div>`:''}</section>`}
 function p40Card(k){if(!db.p40.length)return '';const d=db.p40.filter(it=>p40done(it,k)).length;
   return `<section class="card rise"><div class="ch"><h2>خطة الأربعين</h2><span class="hb"><span class="badge ${d===db.p40.length?'done':''}">${num(d)} من ${num(db.p40.length)}</span><button class="link" data-act="p40-edit">تعديل</button></span></div><div class="meter"><i style="width:${d/db.p40.length*100}%"></i></div>
    <div>${db.p40.map(it=>{const ok=p40done(it,k),auto=it.link&&byId(it.link);return `<div class="check ${ok?'done':''}">${tick('p40',`data-id="${it.id}"`,ok)}<div class="t"><span>${esc(it.text)}</span>${auto?`<span class="small muted">بيتعلّم لوحده لما تسجّل ${esc(auto.name)}</span>`:''}</div></div>`}).join('')}</div></section>`}
@@ -432,7 +433,7 @@ function talkCard(k){const n=talkN(k),g=talkGoal(),pc=Math.min(1,n/g);
    <div class="tk-bar"><i style="width:${(pc*100).toFixed(0)}%"></i></div>
    <div class="ch"><button class="link" data-act="talk" data-n="-1">− تراجع</button><button class="link" data-act="talk-goal">الهدف: ${num(g)}</button></div></section>`}
 function vowsCard(){const V=db.vows;if(!V||!(V.items||[]).length)return `<section class="card rise"><div class="ch"><h2>قراراتي</h2><button class="link" data-act="vows-edit">+ اكتب قراراتك</button></div><p class="small muted">النوايا اللي طالع بيها، تفضل قدامك كل يوم.</p></section>`;
-  const open=view.vowsOpen!==false;
+  const open=FOLD.vows!==false;
   return `<section class="card vows rise"><div class="ch"><button class="vw-h" data-act="vows-tog" aria-expanded="${open}"><h2>قراراتي</h2><span class="vw-c">${open?'▾':'◂'}</span></button><button class="link" data-act="vows-edit">تعديل</button></div>
    ${V.head?`<p class="vw-in">${esc(V.head)}</p>`:''}${open?`<ol class="vw-l">${V.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</section>`}
 function vowsSheet(){const V=db.vows||{};openSheet(()=>({head:'<span class="eyebrow">بعد الخروج</span><h2 class="title">قراراتي</h2>',
@@ -1579,7 +1580,8 @@ document.addEventListener('click',ev=>{
   if(a==='filter'){view.filter=v;return render()}
   if(a==='talk'){const k=view.day||dayKey();db.talk=db.talk||{};const n=Math.max(0,talkN(k)+(+b.dataset.n));db.talk[k]={n,t:Date.now()};save();if(+b.dataset.n>0&&navigator.vibrate)navigator.vibrate(15);if(n===talkGoal()&&+b.dataset.n>0)toast('ما شاء الله، وصلت هدف النهارده');return render()}
   if(a==='talk-goal'){const g=parseInt(prompt('كام مرة في اليوم؟',talkGoal()),10);if(g>0){db.talkGoal=g;db.talkGoalU=Date.now();save();render()}return}
-  if(a==='vows-tog'){view.vowsOpen=view.vowsOpen===false;return render()}
+  if(a==='vows-tog'){foldSet('vows',FOLD.vows===false);return render()}
+  if(a==='plan-tog'){foldSet('plan',FOLD.plan===false);return render()}
   if(a==='vows-edit')return vowsSheet();
   if(a==='vows-save'){const items=(($('#vwItems')||{}).value||'').split('\n').map(x=>x.trim()).filter(Boolean);db.vows={head:(($('#vwHead')||{}).value||'').trim(),items,u:Date.now()};save();closeSheet();return render()}
   if(a==='go-today'){view.day=dayKey();return render()}
