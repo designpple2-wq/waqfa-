@@ -416,3 +416,4 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .btn.sm{padding:7px 14px;font-size:13px;width:auto}
 .pl-t{font:inherit;color:inherit;padding:0;background:none;border:0;text-align:start}
 .pl-t{outline:none;border-radius:6px;padding:2px 4px;margin:-2px -4px}.pl-t:focus{background:var(--fog,#edf1e7)}
+.zt-more{width:100%;padding:12px 14px;border-top:1px solid var(--line);color:var(--forest);font-weight:600;font-size:14px;text-align:start;background:none}
