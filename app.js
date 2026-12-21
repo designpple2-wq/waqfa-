@@ -1,7 +1,7 @@
 
 const APP=window.APP||'waqfa';
 (()=>{
-const KEY='waqfa.v1';
+const KEY=APP==='zad'?'zad.v1':'waqfa.v1',LWK=APP==='zad'?'zad.lw':'waqfa.lw',TBL=APP==='zad'?'zad_data':'user_data',STBL=APP==='zad'?'zad_snapshots':'snapshots';
 /* ================= icons ================= */
 const P={salah:'<path d="M4 20h16M6 20v-8a6 6 0 0 1 12 0v8M12 6V3"/>',dhikr:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16M8 12h8"/>',fardi:'<path d="M4 5h16v11H9l-5 4z"/>',
  jamaai:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 14.2c2.9.3 5.5 2.6 5.5 5.8"/>',adab:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
@@ -179,10 +179,10 @@ function migrate(d){const b=blank();
   d.version=4;return d}
 function normNotes(d){if((d.kb||[]).some(x=>x.type==='فائدة')){d.kbr=d.kbr||{};d.kb.filter(x=>x.type==='فائدة').forEach(x=>{if(!d.notes.some(n=>n.id===x.id))d.notes.push({id:x.id,k:x.k,text:x.t,ti:x.ti||'',h:x.h||'',src:x.src||'',topics:x.tags||[]});if(d.kbr['s|'+x.id]){d.kbr['n|'+x.id]=d.kbr['s|'+x.id];delete d.kbr['s|'+x.id]}});d.kb=d.kb.filter(x=>x.type!=='فائدة')}
   d.notes.forEach(n=>{if(!n.topics){n.topics=n.tag?[n.tag]:[];delete n.tag}n.topics.forEach(x=>{if(!d.noteCfg.topics.includes(x))d.noteCfg.topics.push(x)});if(n.src==null)n.src=''})}
-function load(){try{const s=localStorage.getItem(KEY);if(s)return migrate(JSON.parse(s))}catch(e){}return blank()}
-let lsTag=(()=>{try{return localStorage.getItem('waqfa.lw')}catch(e){return null}})();
-function lsForeign(){try{const t=localStorage.getItem('waqfa.lw');if(!t||t===lsTag)return null;const raw=localStorage.getItem(KEY);return raw?{t,d:migrate(JSON.parse(raw))}:null}catch(e){return null}}
-function saveLocal(){try{const f=lsForeign();if(f){const dirty=db.meta.dirty||f.d.meta&&f.d.meta.dirty;db=mergeDB(db,f.d);db.meta.dirty=!!dirty;lastIds=idsOf(db);lastSig=sigAll(db)}lsTag=uid('w');localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem('waqfa.lw',lsTag)}catch(e){}}
+function load(){try{let s=localStorage.getItem(KEY);if(!s&&APP==='zad'){s=localStorage.getItem('waqfa.v1');if(s){const d=migrate(JSON.parse(s));d.meta={...(d.meta||{}),base:null,dirty:true,lw:null};return d}}if(s)return migrate(JSON.parse(s))}catch(e){}return blank()}
+let lsTag=(()=>{try{return localStorage.getItem(LWK)}catch(e){return null}})();
+function lsForeign(){try{const t=localStorage.getItem(LWK);if(!t||t===lsTag)return null;const raw=localStorage.getItem(KEY);return raw?{t,d:migrate(JSON.parse(raw))}:null}catch(e){return null}}
+function saveLocal(){try{const f=lsForeign();if(f){const dirty=db.meta.dirty||f.d.meta&&f.d.meta.dirty;db=mergeDB(db,f.d);db.meta.dirty=!!dirty;lastIds=idsOf(db);lastSig=sigAll(db)}lsTag=uid('w');localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(LWK,lsTag)}catch(e){}}
 function lsAbsorb(){const f=lsForeign();if(!f)return false;const dirty=db.meta.dirty||f.d.meta&&f.d.meta.dirty;db=mergeDB(db,f.d);db.meta.dirty=!!dirty;lsTag=f.t;lastIds=idsOf(db);lastSig=sigAll(db);return true}
 let pushT=null;
 const MKEYS=['notes','p40','journeys','people','duas','faults','deeds','kb','cols','caps'];
@@ -367,7 +367,7 @@ function deedBody(d,k){const e=(db.logs[k]||{})[d.id]||{a:{}},mb=d.st&&!d.st.f&&
   return h}
 
 /* ================= sheet ================= */
-const OPK='waqfa.open';
+const OPK=APP==='zad'?'zad.open':'waqfa.open';
 function keepOpen(){try{if(!sheetEl||!view.openK)return localStorage.removeItem(OPK);const F=view.fix&&view.fix.res?view.fix:null,b=sheetEl.querySelector('.sh-b');
   localStorage.setItem(OPK,JSON.stringify({k:view.openK,kbi:view.kbi,fix:F,rt:!!view.rt,ce:!!view.capEdit,sc:b?b.scrollTop:0}))}catch(e){}}
 function flushOpen(){const el=document.activeElement;if(el&&el.matches&&el.matches('input,textarea'))el.dispatchEvent(new Event('change',{bubbles:true}));if(view.kbn&&$('#kbnText')){view.kbn.t=kbnTxt();keepDraft()}keepOpen();try{save()}catch(e){}}
@@ -1066,14 +1066,14 @@ function bgPaint(){if(typing()||sheetEl){bgPend=true;return}bgPend=false;const b
 document.addEventListener('focusout',()=>setTimeout(()=>{if(bgPend&&!typing())bgPaint()},350));
 async function syncNow(force){if(!auth||sync.busy)return paintCloud();if(!navigator.onLine){sync.state='offline';return paintCloud()}
   sync.busy=true;paintCloud();let retry=false;
-  try{const rows=await rest(`user_data?select=data,updated_at&user_id=eq.${auth.uid}`),r=rows&&rows[0];
+  try{const rows=await rest(`${TBL}?select=data,updated_at&user_id=eq.${auth.uid}`),r=rows&&rows[0];
     if(r&&r.updated_at!==db.meta.base){const rem=migrate(r.data);
       if(db.meta.dirty||!db.meta.base){markGone();db=mergeDB(db,rem);db.meta.dirty=true}else{db=rem;db.meta={...db.meta,dirty:false}}lastIds=idsOf(db);lastSig=sigAll(db);
       db.meta.base=r.updated_at;db.meta.syncedAt=r.updated_at;saveLocal();bgPaint()}
     if(!r||db.meta.dirty){const ed=db.meta.editAt;db.meta.cv=2;
-      const out=await rest('user_data?on_conflict=user_id&select=updated_at',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({user_id:auth.uid,data:db,device:navigator.userAgent.slice(0,90)})});
+      const out=await rest(TBL+'?on_conflict=user_id&select=updated_at',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({user_id:auth.uid,data:db,device:navigator.userAgent.slice(0,90)})});
       const u=out&&out[0]&&out[0].updated_at;if(u){db.meta.base=u;db.meta.syncedAt=u}if(db.meta.editAt===ed)db.meta.dirty=false;
-      if(!db.meta.snapAt||Date.now()-db.meta.snapAt>30*60e3){await rest('snapshots?on_conflict=user_id,day',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:auth.uid,day:dayKey(),data:db})});db.meta.snapAt=Date.now()}
+      if(!db.meta.snapAt||Date.now()-db.meta.snapAt>30*60e3){await rest(STBL+'?on_conflict=user_id,day',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:auth.uid,day:dayKey(),data:db})});db.meta.snapAt=Date.now()}
       saveLocal()}
     sync.state='ok';sync.msg=''}
   catch(e){if(/stale/.test(e.message||'')&&!force){retry=true;db.meta.dirty=true}else{sync.state='error';if(!sync.msg)sync.msg=errAr(e.message)}}
@@ -1801,7 +1801,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='rv
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!e.target.closest('input,textarea,select'))e.preventDefault();lastTouch=n},{passive:false});
 window.addEventListener('online',syncNow);window.addEventListener('offline',paintCloud);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(lsAbsorb()){saveLocal();bgPaint()}syncNow()}});addEventListener('storage',ev=>{if(ev.key==='waqfa.lw'&&lsAbsorb())bgPaint()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(lsAbsorb()){saveLocal();bgPaint()}syncNow()}});addEventListener('storage',ev=>{if(ev.key===LWK&&lsAbsorb())bgPaint()});
 setInterval(()=>{if(auth&&db.meta.dirty)syncNow()},120000);
 setInterval(()=>{if(view.tab==='today'&&!view.sub&&!sheetEl&&!document.activeElement.matches('input,textarea,select')){const k=dayKey();if(view.day!==k&&view.day===shift(k,-1))view.day=k;bgPaint()}},60000);
 if(APP==='zad')jrnlRestore();render();if(APP==='zad')restoreOpen();
