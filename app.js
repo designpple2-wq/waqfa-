@@ -1447,7 +1447,8 @@ document.addEventListener('click',ev=>{
     if(a==='zt-ok'){if(x)ztLib(x,false);Z.st[v]={v:'l',t:now};buzz();toast('بارك الله فيك، أُضيفت إلى مكتبتك');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
     if(a==='zt-star'&&x){const ty=x.t==='مسألة'?'فائدة':x.t,tx=[x.x,x.e?'المعنى: '+x.e:'',x.n?'في المذاهب: '+x.n:'',x.m?'الرسالة: '+x.m:'',x.r||''].filter(Boolean).join('\n\n');
       const T=allTags().map(t=>t.s).filter(Boolean),nz=t=>t.replace(/^ال/,'').replace(/\s+/g,''),tg=T.filter(t=>nz(t).includes(nz(x.s))||nz(x.s).includes(nz(t)));
-      openKBNew(ty,tx,{t:tx,ti:x.ti,tags:tg,src:'',hz:true,multiOk:true,zt:x.id,url:x.u||''});return}
+      const ex=[['المعنى',x.e],['في المذاهب',x.n],['الرسالة',x.m]].filter(z=>z[1]).map(([l,v])=>`<div><br></div><div><b>${l}:</b> ${esc(v)}</div>`).join('')+(x.r?`<div><br></div><div><span style="font-size:.85em;color:#5a675e">${esc(x.r)}</span></div>`:''),hh=mdHTML(x.x,x.t)+ex;
+      openKBNew(ty,tx,{t:tx,h:hh,ti:x.ti,tags:tg,src:'',hz:true,multiOk:true,zt:x.id,url:x.u||''});return}
     if(a==='zt-undo'){Z.st[v]={v:'u',t:now};save();if(sheetEl)paintSheet();return render()}
     if(a==='zt-lib'){const L=(Z.lib||{})[v];if(L)return openKBItem(L.k==='n'?{n:L.id}:{s:L.id});return}
     if(a==='zt-skip'){Z.st[v]={v:'s',t:now};ztSwap(v);save();return render()}
