@@ -710,7 +710,7 @@ function ztDups(){const mine=new Set(Object.values(ZT().lib||{}).map(l=>l.id)),L
   const W=L.map(y=>capWords((y.ti||'')+' '+y.text)),S=new Set();((ZB&&ZB.items)||[]).forEach(x=>{const A=ztCore(x);if(A.size<4)return;if(W.some(B=>{const m=Math.min(A.size,B.size);if(m<5)return false;let c=0;A.forEach(w=>{if(B.has(w))c++});return c/m>=.7}))S.add(x.id)});ztDC={n:L.length,s:S};return S}
 function ztUsed(k){return new Set(Object.entries(ZT().d).filter(([d])=>d!==k).flatMap(([,a])=>a))}
 function ztPick(t,k,ex){const Z=ZT(),used=ztUsed(k),top=Z.top||[];const D=ztDups(),L=((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!ex.includes(x.id)&&!D.has(x.id));
-  const sc=x=>(used.has(x.id)?(ztSt(x.id)==='s'?4:2):0)+(top.length&&!top.includes(x.s)?1:0);return L.map((x,i)=>[sc(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(z=>z[2])[0]}
+  const sc=x=>(ztSt(x.id)==='s'?4:used.has(x.id)?2:0)+(top.length&&!top.includes(x.s)?1:0);return L.map((x,i)=>[sc(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(z=>z[2])[0]}
 function ztDay(k){if(!ZB)return [];const Z=ZT();if(Z.d[k]){const D=ztDups(),a=Z.d[k];let ch=0;a.slice().forEach(i=>{if(D.has(i)&&ztSt(i)!=='l'){ztSwap(i);ch=1}});if(ch)save();return Z.d[k]}const a=[];ZTY.forEach(t=>{const x=ztPick(t,k,a);if(x)a.push(x.id)});if(a.length){Z.d[k]=a;save()}return a}
 function ztLeft(){const used=ztUsed(dayKey()),td=new Set(ZT().d[dayKey()]||[]),D=ztDups();return Math.min(...ZTY.map(t=>((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!used.has(x.id)&&!td.has(x.id)&&!D.has(x.id)).length))}
 function ztLink(x){return x.u?`<a class="link" href="${esc(x.u)}" target="_blank" rel="noopener">${x.t==='قصة'?'اقرأ القصة في حياة الصحابة':x.t==='حديث'?'تحقّق من الحديث في الدرر السنية':'افتح الآية في المصحف'}</a>`:''}
@@ -723,7 +723,7 @@ function ztCard(){if(!ZB||!ZB.items)return '';const k=dayKey(),ids=ztDay(k),M=zt
       ${x.e?`<p class="zt-m"><b>المعنى:</b> ${esc(x.e)}</p>`:''}${x.n?`<p class="zt-m"><b>في المذاهب:</b> ${esc(x.n)}</p>`:''}${x.m?`<p class="zt-m"><b>الرسالة:</b> ${esc(x.m)}</p>`:''}
       <div class="zt-r">${x.r?`<span class="small muted">${esc(x.r)}</span>`:''}${ztLink(x)}</div>
       ${Z.n[i]?`<p class="small muted">ملاحظتك: ${esc(Z.n[i])}</p>`:''}
-      <div class="zt-a">${st==='l'?(lib[i]?`<button class="link" data-act="zt-lib" data-v="${i}">افتحها في المكتبة</button>`:''):`<button class="btn sm" data-act="zt-star" data-v="${i}">✓ تعلّمتها</button><button class="link" data-act="zt-skip" data-v="${i}">لاحقًا</button><button class="link" data-act="zt-del" data-v="${i}">احذفها</button>`}</div></div>`:''}</article>`}).join('')}
+      <div class="zt-a">${st==='l'?(lib[i]?`<button class="link" data-act="zt-lib" data-v="${i}">فتح في المكتبة</button>`:''):`<button class="btn sm" data-act="zt-star" data-v="${i}">✓ تعلّمت</button><button class="link" data-act="zt-skip" data-v="${i}">تغيير</button><button class="link" data-act="zt-del" data-v="${i}">حذف</button>`}</div></div>`:''}</article>`}).join('')}
     ${left>0?`<button class="zt-more" data-act="zt-more">+ موضوع إضافي</button>`:''}</div>
    <p class="small muted" style="margin:0">${left<=5?`البنك أوشك على النفاد (متبقٍّ ${num(left)} أيام). اطلب من Claude: «جدّد زاد اليوم».`:`المتبقي في البنك: ${num(left)} يومًا`}</p></section>`}
 function ztSheet(){openSheet(()=>{const Z=ZT(),M=ztMap(),X=Object.entries(Z.st).filter(([,v])=>v.v==='x').map(([i])=>M.get(i)).filter(Boolean),L=Object.entries(Z.st).filter(([,v])=>v.v==='l').sort((a,b)=>b[1].t-a[1].t).map(([i])=>M.get(i)).filter(Boolean);
