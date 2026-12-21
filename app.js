@@ -417,7 +417,8 @@ function cheer(m){const r=m.mN?m.mDone/m.mN:0;
   return '«أحب الأعمال إلى الله أدومها وإن قلّ»'}
 function planCard(k,title='خطة اليوم',editable=true){const pl=plan(k),d=pl.filter(x=>x.done).length;
   return `<section class="card rise"><div class="ch"><h2>${title}</h2>${pl.length?`<span class="badge ${d===pl.length?'done':''}">${num(d)} من ${num(pl.length)}</span>`:''}</div>
-   ${pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t"><span>${esc(x.t)}</span></div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لا توجد خطوات بعد.</p>'}
+   ${pl.length?`<div>${pl.map((x,i)=>`<div class="check ${x.done?'done':''}">${tick('pl-tog',`data-k="${k}" data-i="${i}"`,x.done)}<div class="t">${editable?`<button class="pl-t" data-act="pl-edit" data-k="${k}" data-i="${i}" style="text-align:start">${esc(x.t)}</button>`:`<span>${esc(x.t)}</span>`}</div>${editable?xbtn('pl-del',`data-k="${k}" data-i="${i}"`):''}</div>`).join('')}</div>`:'<p class="lead">لا توجد خطوات بعد.</p>'}
+   ${editable?(()=>{const y=(db.plans[shift(k,-1)]||[]).filter(x=>!x.done&&!pl.some(z=>z.t===x.t));return y.length?`<button class="link" data-act="pl-carry" data-k="${k}" style="align-self:flex-start">نقل ما لم يكتمل من أمس (${num(y.length)})</button>`:''})():''}
    ${editable?`<div class="row-in"><input class="inp" id="pl-${k}" placeholder="أضف خطوة" enterkeyhint="done"><button class="btn sm" data-act="pl-add" data-k="${k}">إضافة</button></div>`:''}</section>`}
 function p40Card(k){if(!db.p40.length)return '';const d=db.p40.filter(it=>p40done(it,k)).length;
   return `<section class="card rise"><div class="ch"><h2>خطة الأربعين</h2><span class="hb"><span class="badge ${d===db.p40.length?'done':''}">${num(d)} من ${num(db.p40.length)}</span><button class="link" data-act="p40-edit">تعديل</button></span></div><div class="meter"><i style="width:${d/db.p40.length*100}%"></i></div>
@@ -1521,6 +1522,8 @@ document.addEventListener('click',ev=>{
   if(a==='qk-save'){const t=$('#qText').value.trim();if(!t){toast('اكتب النص أولًا');return}if(view.qk==='note')addNote(t,NTAGS[0]);else plan(dayKey()).push({id:uid('p'),t,done:false});save();closeSheet();toast('تم الحفظ');return}
   /* plans */
   if(a==='pl-tog'){const x=plan(b.dataset.k)[b.dataset.i];x.done=!x.done;buzz();return upd()}
+  if(a==='pl-edit'){const x=plan(b.dataset.k)[b.dataset.i];if(!x)return;const t=prompt('تعديل الخطوة:',x.t);if(t!=null&&t.trim()){x.t=t.trim();x.u=Date.now();upd()}return}
+  if(a==='pl-carry'){const k=b.dataset.k,pl=plan(k);(db.plans[shift(k,-1)]||[]).filter(x=>!x.done&&!pl.some(z=>z.t===x.t)).forEach(x=>pl.push({id:uid('p'),t:x.t,done:false}));buzz();toast('نُقلت الخطوات إلى اليوم');return upd()}
   if(a==='pl-del'){const x=plan(b.dataset.k).splice(b.dataset.i,1)[0];if(x&&x.id)(db.gone||(db.gone={}))[x.id]=Date.now();return upd()}
   if(a==='pl-add'){const inp=document.getElementById('pl-'+b.dataset.k),val=inp.value.trim();if(!val){toast('اكتب الخطوة أولًا');return}plan(b.dataset.k).push({id:uid('p'),t:val,done:false});upd();const n2=document.getElementById('pl-'+b.dataset.k);n2&&n2.focus();return}
   if(a==='mic'){if(b.dataset.capm)return toggleMic(tgtCap());if(b.dataset.kbn)return toggleMic(tgtNew());if(d){const f=findF(d,fid);if(f)toggleMic(tgtDeed(d,f))}return}
