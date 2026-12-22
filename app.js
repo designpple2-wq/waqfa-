@@ -414,9 +414,9 @@ function pplLists(){const P=db.people||[],q=(view.pq||'').trim(),mode=view.pm||'
   if(q){const L=P.filter(p=>(p.name||'').includes(q)||(p.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'#')||(p.area||'').includes(q));return L.length?`<div class="list">${L.map(pRow).join('')}</div>`:'<p class="lead">لا نتائج.</p>'}
   if(mode==='all'){const L=P.filter(p=>!tf||p.t===tf||(!p.t&&tf==='hab')).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v'));
     return `<div class="chips">${[['','الكل'],...PTs().map(t=>[t.id,t.name])].map(([v,l])=>`<button class="chip" data-act="ppl-tf" data-v="${v}" aria-pressed="${tf===v}">${esc(l)} ${num(v?P.filter(p=>(p.t||'hab')===v).length:P.length)}</button>`).join('')}</div><div class="list">${L.map(pRow).join('')||'<p class="lead">لا أحد في هذا النوع.</p>'}</div>`}
-  const td=dayKey(),nv=db.settings.pplV||1,vis=P.filter(p=>p.lv!==td&&pRatio(p,'v')>=.8).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v')).slice(0,nv),done=P.filter(p=>p.lv===td),vids=new Set([...vis,...done].map(p=>p.id)),
+  const td=dayKey(),X=db.settings.pplX&&db.settings.pplX.d===td?db.settings.pplX.n:0,nv=(db.settings.pplV||1)+X,done=P.filter(p=>p.lv===td),pend=P.filter(p=>p.lv!==td).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v')),vis=pend.slice(0,Math.max(0,nv-done.length)),vids=new Set([...vis,...done].map(p=>p.id)),
     cal=P.filter(p=>!vids.has(p.id)&&p.phone&&p.lc!==td&&pRatio(p,'c')>=1).sort((a,b)=>pRatio(b,'c')-pRatio(a,'c')).slice(0,5),od=P.filter(p=>pRatio(p,'v')>1).length;
-  return `<section class="slot"><div class="slot-h"><span>زيارات اليوم</span><button class="link" data-act="ppl-nv">${nv===1?'زيارة واحدة':num(nv)+' زيارات'} ▾</button></div><div class="list">${[...done,...vis].map(pRow).join('')||'<p class="lead">لا توجد زيارات مستحقة اليوم.</p>'}</div></section>
+  return `<section class="slot"><div class="slot-h"><span>زيارات اليوم</span>${done.length?`<span class="small muted">تمت ${num(done.length)}</span>`:''}</div><div class="list">${[...done,...vis].map(pRow).join('')}${pend.length>vis.length?`<button class="zt-more" data-act="ppl-more">+ زيارة أخرى</button>`:''}</div>${done.length>=nv&&done.length?'<p class="small muted" style="margin:6px 2px 0">تمت زيارات اليوم، تقبّل الله.</p>':''}</section>
    ${cal.length?`<section class="slot"><div class="slot-h"><span>اتصالات اليوم</span></div><div class="list">${cal.map(pRow).join('')}</div></section>`:''}
    ${od>vis.length?`<button class="link" data-act="ppl-m" data-v="all" style="align-self:flex-start">تأخرت زيارة ${num(od)} — عرض الكل</button>`:''}`}
 function renderPpl(){const P=db.people||[],mode=view.pm||'today';
@@ -1505,6 +1505,7 @@ document.addEventListener('click',ev=>{
   if(a.startsWith('ppl-')||a.startsWith('np-')||a.startsWith('pi-')||a.startsWith('pt-')){const P=db.people||(db.people=[]),pp=id&&P.find(x=>x.id===id),td=dayKey();
     if(a==='ppl-open')return pOpen(id);if(a==='ppl-add'){view.npT=view.npT||'new';return pAdd()}if(a==='ppl-types')return pTypes();
     if(a==='ppl-m'){view.pm=v;view.pq='';render();return scrollTo(0,0)}if(a==='ppl-tf'){view.pt=v;return render()}
+    if(a==='ppl-more'){const X=db.settings.pplX&&db.settings.pplX.d===td?db.settings.pplX.n:0,dn=P.filter(p=>p.lv===td).length,nv=(db.settings.pplV||1)+X;db.settings.pplX={d:td,n:X+1+Math.max(0,dn-nv)};save();return render()}
     if(a==='ppl-nv'){db.settings.pplV=((db.settings.pplV||1)%5)+1;save();return render()}
     if(a==='ppl-v'&&pp){buzz();if(pp.lv===td){pUnlogToday(pp);toast('أُلغيت زيارة اليوم')}else{pLog(pp,'v');toast(`سُجّلت زيارة ${pp.name}، تقبّل الله`)}save();return render()}
     if(a==='ppl-call'&&pp){if(pp.lc!==td){pLog(pp,'c');save();setTimeout(()=>{render();if(sheetEl)paintSheet()},300)}return}
