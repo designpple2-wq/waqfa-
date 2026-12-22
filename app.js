@@ -185,7 +185,7 @@ function lsForeign(){try{const t=localStorage.getItem(LWK);if(!t||t===lsTag)retu
 function saveLocal(){try{const f=lsForeign();if(f){const dirty=db.meta.dirty||f.d.meta&&f.d.meta.dirty;db=mergeDB(db,f.d);db.meta.dirty=!!dirty;lastIds=idsOf(db);lastSig=sigAll(db)}lsTag=uid('w');localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(LWK,lsTag)}catch(e){}}
 function lsAbsorb(){const f=lsForeign();if(!f)return false;const dirty=db.meta.dirty||f.d.meta&&f.d.meta.dirty;db=mergeDB(db,f.d);db.meta.dirty=!!dirty;lsTag=f.t;lastIds=idsOf(db);lastSig=sigAll(db);return true}
 let pushT=null;
-const MKEYS=['notes','p40','journeys','people','duas','faults','deeds','kb','cols','caps'];
+const MKEYS=['notes','p40','journeys','people','duas','faults','deeds','kb','cols','caps','ptypes'];
 function idsOf(d){const S=new Set();MKEYS.forEach(k=>(d[k]||[]).forEach(o=>o&&o.id&&S.add(o.id)));(d.gsecs||[]).forEach(g=>{S.add(g.id);(g.items||[]).forEach(o=>o&&o.id&&S.add(o.id))});Object.values(d.goals||{}).forEach(a=>(a||[]).forEach(o=>o&&o.id&&S.add(o.id)));return S}
 let lastSig=new Map();const sigRec=o=>JSON.stringify(o,(k,v)=>k==='u'?undefined:v),sigAll=d=>{const M=new Map();MKEYS.forEach(k=>(d[k]||[]).forEach(o=>o&&o.id&&M.set(o.id,sigRec(o))));return M};
 function stamp(){const t=Date.now(),M=new Map();MKEYS.forEach(k=>(db[k]||[]).forEach(o=>{if(!o||!o.id)return;const g=sigRec(o);if(lastSig.get(o.id)!==g)o.u=t;M.set(o.id,g)}));lastSig=M}
@@ -396,13 +396,74 @@ function openDeed(id,k=view.day){const d=byId(id);if(!d)return;view.full=false;
   openSheet(()=>{return {head:`<div class="ch"><span class="eyebrow">${esc((CATS.find(c=>c[0]===d.cat)||[])[1]||'')}${d.must?' · من مسلّماتي':''}${k!==dayKey()?' · '+fmt(k,{weekday:'long',day:'numeric',month:'long'}):''}</span>${dBadge(d,(db.logs[k]||{})[d.id],k)}</div><h2 class="title">${esc(dname(d,k))}</h2>`,body:deedBody(d,k)}})}
 
 /* ================= screens ================= */
+/* ===== الأحباب ===== */
+const PT0=[{id:'new',name:'جديد',v:14,c:4},{id:'weak',name:'يحتاج تقوية',v:21,c:7},{id:'resp',name:'مسؤول',v:30,c:10},{id:'hab',name:'أحباب',v:45,c:15},{id:'know',name:'معارف',v:60,c:20}];
+const PTs=()=>{if(!Array.isArray(db.ptypes)||!db.ptypes.length)db.ptypes=PT0.map(x=>({...x}));return db.ptypes};
+const ptOf=p=>PTs().find(t=>t.id===p.t)||PTs().find(t=>t.id==='hab')||PTs()[0];
+const dsince=k=>k?Math.max(0,Math.round((new Date(dayKey())-new Date(k))/864e5)):null;
+const PHI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>';
+const WAI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>';
+const phN=s=>{let d=String(s||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(/^01\d{9}$/.test(d))d='+2'+d;if(/^201\d{9}$/.test(d))d='+'+d;return d};
+const phKey=s=>phN(s).replace(/\D/g,'').slice(-10);
+function pRatio(p,kind){const t=ptOf(p),iv=Math.max(1,kind==='v'?t.v:t.c),last=kind==='v'?p.lv:[p.lv,p.lc].filter(Boolean).sort().pop();if(!last){const i=PTs().indexOf(t);return 1.5-i*.05}return dsince(last)/iv}
+function pAgo(k){const n=dsince(k);return n==null?'':n===0?'اليوم':n===1?'أمس':`منذ ${num(n)} ${n<=10?'أيام':'يومًا'}`}
+function pSub(p){const t=ptOf(p);return `${t.name} · ${p.lv?'آخر زيارة '+pAgo(p.lv):'لم يُزر بعد'}${p.lc&&(!p.lv||p.lc>p.lv)?' · اتصال '+pAgo(p.lc):''}`}
+function pRow(p){const vt=p.lv===dayKey(),od=pRatio(p,'v')>1;
+  return `<div class="row prow${od&&!vt?' od':''}"><button class="rh" data-act="ppl-open" data-id="${p.id}"><span class="ic pav">${esc((p.name||'؟').trim()[0])}</span><span class="t"><b>${esc(p.name)}</b><span>${esc(pSub(p))}</span></span></button>${p.phone?`<a class="pcall" href="tel:${esc(phN(p.phone))}" data-act="ppl-call" data-id="${p.id}" aria-label="اتصال">${PHI}</a>`:''}<button class="qchk ${vt?'s-done':''}" data-act="ppl-v" data-id="${p.id}" aria-label="${vt?'إلغاء زيارة اليوم':'تمت الزيارة'}">${vt?ico('ok'):''}</button></div>`}
+function pplLists(){const P=db.people||[],q=(view.pq||'').trim(),mode=view.pm||'today',tf=view.pt||'';
+  if(q){const L=P.filter(p=>(p.name||'').includes(q)||(p.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'#')||(p.area||'').includes(q));return L.length?`<div class="list">${L.map(pRow).join('')}</div>`:'<p class="lead">لا نتائج.</p>'}
+  if(mode==='all'){const L=P.filter(p=>!tf||p.t===tf||(!p.t&&tf==='hab')).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v'));
+    return `<div class="chips">${[['','الكل'],...PTs().map(t=>[t.id,t.name])].map(([v,l])=>`<button class="chip" data-act="ppl-tf" data-v="${v}" aria-pressed="${tf===v}">${esc(l)} ${num(v?P.filter(p=>(p.t||'hab')===v).length:P.length)}</button>`).join('')}</div><div class="list">${L.map(pRow).join('')||'<p class="lead">لا أحد في هذا النوع.</p>'}</div>`}
+  const td=dayKey(),nv=db.settings.pplV||3,vis=P.filter(p=>p.lv!==td&&pRatio(p,'v')>=.8).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v')).slice(0,nv),done=P.filter(p=>p.lv===td),vids=new Set([...vis,...done].map(p=>p.id)),
+    cal=P.filter(p=>!vids.has(p.id)&&p.phone&&p.lc!==td&&pRatio(p,'c')>=1).sort((a,b)=>pRatio(b,'c')-pRatio(a,'c')).slice(0,5),od=P.filter(p=>pRatio(p,'v')>1).length;
+  return `<section class="slot"><div class="slot-h"><span>زيارات اليوم</span><button class="link" data-act="ppl-nv">${num(nv)} زيارات ▾</button></div><div class="list">${[...done,...vis].map(pRow).join('')||'<p class="lead">لا توجد زيارات مستحقة اليوم.</p>'}</div></section>
+   ${cal.length?`<section class="slot"><div class="slot-h"><span>اتصالات اليوم</span></div><div class="list">${cal.map(pRow).join('')}</div></section>`:''}
+   ${od>vis.length?`<button class="link" data-act="ppl-m" data-v="all" style="align-self:flex-start">تأخرت زيارة ${num(od)} — عرض الكل</button>`:''}`}
+function renderPpl(){const P=db.people||[],mode=view.pm||'today';
+  let h=top(`${num(P.length)} شخصًا`,'الأحباب',`<button class="iconbtn" data-act="ppl-types" aria-label="الأنواع">${ico('gear')}</button>`);
+  if(!P.length)return h+`<section class="card rise"><h2>أضف أحبابك</h2><p class="lead">أضف الإخوة والأحباب مرة واحدة، والتطبيق يذكّرك كل يوم بمن حان وقت زيارته.</p><div class="stack">${pImpBtns()}<button class="btn ghost" data-act="ppl-add">إضافة شخص</button></div></section>`;
+  h+=`<div class="psrch"><input class="inp" id="ppq" placeholder="ابحث بالاسم أو الرقم" value="${esc(view.pq||'')}" autocomplete="off"><button class="btn sm" data-act="ppl-add">+ إضافة</button></div>
+   <div class="seg"><button data-act="ppl-m" data-v="today" aria-pressed="${mode==='today'}">اليوم</button><button data-act="ppl-m" data-v="all" aria-pressed="${mode==='all'}">الكل</button></div>
+   <div id="pplList">${pplLists()}</div>`;
+  return h}
+function pImpBtns(){return `<label class="btn">استيراد من جهات الاتصال (ملف vCard)<input type="file" accept=".vcf,text/vcard,text/x-vcard" data-act="ppl-vcf" hidden></label><label class="btn ghost">من صور قائمة واتساب<input type="file" accept="image/*" multiple data-act="ppl-img" hidden></label><button class="btn ghost" data-act="ppl-paste">لصق قائمة أسماء وأرقام</button>`}
+function pOpen(id){openSheet(()=>{const p=(db.people||[]).find(x=>x.id===id);if(!p)return {head:'',body:''};const L=(p.log||[]).slice().reverse();
+  return {head:`<span class="eyebrow">${esc(ptOf(p).name)}</span><h2 class="title">${esc(p.name)}</h2>`,
+   body:`<div class="pact">${p.phone?`<a class="btn ghost sm" href="tel:${esc(phN(p.phone))}" data-act="ppl-call" data-id="${p.id}">${PHI} اتصال</a><a class="btn ghost sm" href="https://wa.me/${esc(phN(p.phone).replace(/\D/g,''))}" target="_blank" rel="noopener">${WAI} واتساب</a>`:''}</div>
+   <div class="fld"><span class="lb">تسجيل تواصل</span><input class="inp" id="plNote" placeholder="ملاحظة (اختياري): كيف كان؟ ماذا تتابع معه؟"><div class="row-in"><button class="btn sm" data-act="ppl-log" data-id="${p.id}" data-v="v">✓ زيارة</button><button class="btn ghost sm" data-act="ppl-log" data-id="${p.id}" data-v="c">✓ اتصال</button></div></div>
+   <div class="fld"><span class="lb">الاسم</span><input class="inp" data-act="ppl-f" data-id="${p.id}" data-f="name" value="${esc(p.name)}"></div>
+   <div class="fld"><span class="lb">الرقم</span><input class="inp" type="tel" dir="ltr" data-act="ppl-f" data-id="${p.id}" data-f="phone" value="${esc(p.phone||'')}"></div>
+   <div class="fld"><span class="lb">النوع</span><div class="chips">${PTs().map(t=>`<button class="chip" data-act="ppl-type" data-id="${p.id}" data-v="${t.id}" aria-pressed="${ptOf(p).id===t.id}">${esc(t.name)}</button>`).join('')}</div><span class="small muted">زيارة كل ${num(ptOf(p).v)} يومًا، واتصال كل ${num(ptOf(p).c)} أيام</span></div>
+   <div class="fld"><span class="lb">المسجد أو المنطقة</span><input class="inp" data-act="ppl-f" data-id="${p.id}" data-f="area" value="${esc(p.area||'')}"></div>
+   <div class="fld"><span class="lb">ملاحظات ومتابعة</span><textarea class="inp" data-act="ppl-f" data-id="${p.id}" data-f="note" placeholder="مثال: اسأل عن والده، يحتاج كتاب فضائل الأعمال">${esc(p.note||'')}</textarea></div>
+   ${L.length?`<div class="fld"><span class="lb">السجل</span>${L.slice(0,20).map(l=>`<div class="plog"><b>${l.k==='v'?'زيارة':'اتصال'}</b> <span class="small muted">${fmt(l.d,{day:'numeric',month:'long'})}</span>${l.x?`<div class="small">${esc(l.x)}</div>`:''}</div>`).join('')}</div>`:''}
+   <button class="link danger" data-act="ppl-del" data-id="${p.id}" style="align-self:flex-start">حذف</button>`}})}
+function pAdd(){openSheet(()=>({head:'<span class="eyebrow">الأحباب</span><h2 class="title">إضافة</h2>',body:`<div class="fld"><span class="lb">الاسم</span><input class="inp" id="npName"></div><div class="fld"><span class="lb">الرقم</span><input class="inp" id="npPhone" type="tel" dir="ltr"></div>
+  <div class="fld"><span class="lb">النوع</span><div class="chips">${PTs().map((t,i)=>`<button class="chip" data-act="np-type" data-v="${t.id}" aria-pressed="${(view.npT||'new')===t.id}">${esc(t.name)}</button>`).join('')}</div></div>
+  <button class="btn" data-act="np-save">حفظ</button><hr><span class="lb">أو أضف كثيرين مرة واحدة</span><div class="stack">${pImpBtns()}</div>`,foot:'<button class="btn ghost" data-act="close-sheet">إغلاق</button>'}))}
+function pLog(p,k,x){const td=dayKey();p.log=p.log||[];p.log.push({d:td,k,...(x?{x}:{})});if(k==='v')p.lv=td;else p.lc=td}
+function pUnlogToday(p){const td=dayKey();p.log=(p.log||[]).filter(l=>!(l.d===td&&l.k==='v'));const lv=p.log.filter(l=>l.k==='v').map(l=>l.d).sort().pop();if(lv)p.lv=lv;else delete p.lv}
+function vcfParse(txt){const out=[];txt.replace(/\r\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1).forEach(b=>{const L=b.split(/\r?\n/);let n='',ph=[];L.forEach(l=>{const m=l.match(/^([^:]+):(.*)$/);if(!m)return;const key=m[1].toUpperCase(),v=m[2].trim();if(key.startsWith('FN'))n=v;else if(key.startsWith('N')&&!n){n=v.split(';').filter(Boolean).reverse().join(' ')}else if(key.includes('TEL'))ph.push(v)});n=n.replace(/\\,/g,',').trim();if(n||ph.length)out.push({name:n||ph[0],phone:ph[0]||''})});return out}
+function listParse(txt){return txt.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{l=l.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));const m=l.match(/(\+?\d[\d\s\-()]{7,}\d)/);const ph=m?m[1]:'';const name=(m?l.replace(m[1],''):l).replace(/[|:\-–,،]+/g,' ').replace(/\s+/g,' ').trim();return {name:name||ph,phone:ph}}).filter(x=>x.name)}
+function pImport(list){const have=new Set((db.people||[]).map(p=>phKey(p.phone)).filter(Boolean)),seen=new Set();view.pimp={t:'new',items:list.map(x=>{const k=phKey(x.phone),dup=(k&&(have.has(k)||seen.has(k)));if(k)seen.add(k);return {...x,on:!dup,dup}})};
+  openSheet(()=>{const I=view.pimp;if(!I)return {head:'',body:''};const n=I.items.filter(x=>x.on).length;return {head:`<span class="eyebrow">استيراد</span><h2 class="title">${num(I.items.length)} اسمًا</h2>`,
+   body:`<div class="fld"><span class="lb">نوع من ستضيفهم</span><div class="chips">${PTs().map(t=>`<button class="chip" data-act="pi-type" data-v="${t.id}" aria-pressed="${I.t===t.id}">${esc(t.name)}</button>`).join('')}</div><span class="small muted">يمكنك تغيير نوع أي شخص لاحقًا.</span></div>
+   <div class="row-in"><button class="link" data-act="pi-all" data-v="1">تحديد الكل</button><button class="link" data-act="pi-all" data-v="0">إلغاء التحديد</button></div>
+   <div class="list">${I.items.map((x,i)=>`<button class="row pirow" data-act="pi-tog" data-v="${i}"><span class="qchk ${x.on?'s-done':''}">${x.on?ico('ok'):''}</span><span class="t"><b>${esc(x.name)}</b><span dir="ltr">${esc(x.phone||'')}${x.dup?' · موجود بالفعل':''}</span></span></button>`).join('')}</div>`,
+   foot:`<button class="btn" data-act="pi-save" ${n?'':'disabled'}>إضافة (${num(n)})</button>`}})}
+async function pImgs(files){const all=[];toast('يقرأ الصور…');for(const f of files){try{const image=await shrinkImage(f,1800);const r=await afetch(SB+'/functions/v1/ocr',{method:'POST',headers:{},body:JSON.stringify({image,mime:'image/jpeg',kind:'contacts'})});const j=await r.json().catch(()=>({}));if(!r.ok){toast(j.error==='limit'?'وصلت للحد اليومي للذكاء الاصطناعي':j.error==='login'?'سجّل الدخول أولًا':'تعذّرت قراءة صورة',true);continue}all.push(...listParse(j.text||''))}catch(e){toast('تعذّرت قراءة صورة',true)}}
+  if(all.length)pImport(all);else toast('لم أجد أسماء في الصور',true)}
+function pTypes(){openSheet(()=>({head:'<span class="eyebrow">الأحباب</span><h2 class="title">الأنواع ومعدلات المتابعة</h2>',body:`<p class="small muted">الزيارة هي الأساس، والاتصال بينها. اكتب كل كم يومًا تريد التواصل مع كل نوع.</p>
+  ${PTs().map((t,i)=>`<div class="ptype"><input class="inp" data-act="pt-f" data-i="${i}" data-f="name" value="${esc(t.name)}"><label class="small">زيارة كل <input class="inp num" type="number" min="1" data-act="pt-f" data-i="${i}" data-f="v" value="${t.v}"> يومًا</label><label class="small">اتصال كل <input class="inp num" type="number" min="1" data-act="pt-f" data-i="${i}" data-f="c" value="${t.c}"> أيام</label>${PTs().length>1?`<button class="link danger" data-act="pt-del" data-i="${i}">حذف النوع</button>`:''}</div>`).join('')}
+  <button class="btn ghost" data-act="pt-add">+ نوع جديد</button>`}))}
+
 let lastVK='';function render(){const vk=view.tab+'|'+(view.sub||'');if(vk===lastVK){const bd=document.body;bd.classList.add('quiet');clearTimeout(render._q);render._q=setTimeout(()=>bd.classList.remove('quiet'),400)}lastVK=vk;
   document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view.tab&&!view.sub?'page':'false'));
   const s=view.sub;let h;
   if(s==='review')h=renderReview();else if(s==='khuruj')h=renderKhuruj();else if(s==='shura')h=renderShura();else if(s==='settings')h=renderSettings();else if(s==='custom')h=renderCustom();else if(s==='cat')h=renderCat();else if(s==='sched')h=renderSched();else if(s==='harvest')h=renderHarvest();
   else if(s==='col')h=renderCol();else if(s==='sess')h=renderSess();
   else if(APP==='zad')h=view.tab==='lib'?renderIlm():view.tab==='cols'?renderCols():renderZHome();
-  else h=view.tab==='today'?renderToday():view.tab==='progress'?renderProgress():(view.tab==='ilm'||view.tab==='notes')?renderIlm():renderZad();
+  else h=view.tab==='ppl'?renderPpl():view.tab==='today'?renderToday():view.tab==='progress'?renderProgress():(view.tab==='ilm'||view.tab==='notes')?renderIlm():renderZad();
   {const A=$('#app');if(A.__h!==h){A.innerHTML=h;A.__h=h}}
   document.querySelectorAll('.wz-nav').forEach(x=>{if(view.sub!=='review')x.remove()});
   document.body.classList.toggle('wz',view.sub==='review');
@@ -1441,6 +1502,25 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id,d=id&&byId(id),k=view.day,fid=b.dataset.f,v=b.dataset.v;
   /* answers */
   if(a==='full'){view.full=!view.full;return paintSheet()}
+  if(a.startsWith('ppl-')||a.startsWith('np-')||a.startsWith('pi-')||a.startsWith('pt-')){const P=db.people||(db.people=[]),pp=id&&P.find(x=>x.id===id),td=dayKey();
+    if(a==='ppl-open')return pOpen(id);if(a==='ppl-add'){view.npT=view.npT||'new';return pAdd()}if(a==='ppl-types')return pTypes();
+    if(a==='ppl-m'){view.pm=v;view.pq='';render();return scrollTo(0,0)}if(a==='ppl-tf'){view.pt=v;return render()}
+    if(a==='ppl-nv'){db.settings.pplV=((db.settings.pplV||3)%5)+1;save();return render()}
+    if(a==='ppl-v'&&pp){buzz();if(pp.lv===td){pUnlogToday(pp);toast('أُلغيت زيارة اليوم')}else{pLog(pp,'v');toast(`سُجّلت زيارة ${pp.name}، تقبّل الله`)}save();return render()}
+    if(a==='ppl-call'&&pp){if(pp.lc!==td){pLog(pp,'c');save();setTimeout(()=>{render();if(sheetEl)paintSheet()},300)}return}
+    if(a==='ppl-log'&&pp){const x=(($('#plNote')||{}).value||'').trim();pLog(pp,v,x);buzz();save();toast(v==='v'?'سُجّلت الزيارة':'سُجّل الاتصال');paintSheet();return render()}
+    if(a==='ppl-type'&&pp){pp.t=v;save();paintSheet();return render()}
+    if(a==='ppl-del'&&pp){if(!confirm(`حذف ${pp.name}؟`))return;db.people=P.filter(x=>x!==pp);save();closeSheet();return}
+    if(a==='np-type'){view.npT=v;return paintSheet()}
+    if(a==='np-save'){const n=($('#npName').value||'').trim(),ph=($('#npPhone').value||'').trim();if(!n){toast('اكتب الاسم');return}if(ph&&P.some(x=>phKey(x.phone)===phKey(ph))){toast('هذا الرقم موجود بالفعل',true);return}P.push({id:uid('pp'),name:n,phone:ph,t:view.npT||'new',date:td});save();closeSheet();toast('أُضيف');return}
+    if(a==='ppl-paste')return openSheet(()=>({head:'<span class="eyebrow">استيراد</span><h2 class="title">لصق قائمة</h2>',body:'<p class="small muted">كل شخص في سطر: الاسم والرقم.</p><textarea class="inp" id="pasteT" style="min-height:220px" placeholder="أحمد علي 01012345678\nمحمد حسن 01198765432"></textarea>',foot:'<button class="btn" data-act="pi-parse">متابعة</button>'}));
+    if(a==='pi-parse'){const L=listParse(($('#pasteT')||{}).value||'');if(!L.length){toast('لم أجد أسماء');return}return pImport(L)}
+    const I=view.pimp;
+    if(a==='pi-type'&&I){I.t=v;return paintSheet()}if(a==='pi-all'&&I){I.items.forEach(x=>x.on=v==='1');return paintSheet()}if(a==='pi-tog'&&I){const x=I.items[+v];x.on=!x.on;return paintSheet()}
+    if(a==='pi-save'&&I){const sel=I.items.filter(x=>x.on);sel.forEach(x=>P.push({id:uid('pp'),name:x.name,phone:x.phone,t:I.t,date:td}));view.pimp=null;save();closeSheet();view.pm='today';toast(`أُضيف ${sel.length} شخصًا`);return}
+    if(a==='pt-add'){PTs().push({id:uid('t'),name:'نوع جديد',v:30,c:10});save();return paintSheet()}
+    if(a==='pt-del'){const T=PTs(),t=T[+b.dataset.i];if(!t||!confirm(`حذف نوع «${t.name}»؟ من فيه سيصبح من «أحباب».`))return;T.splice(+b.dataset.i,1);save();paintSheet();return render()}
+    return}
   if(a.startsWith('zt-')){const Z=ZT(),now=Date.now(),x=ztMap().get(v);
     if(a==='zt-open'){view.ztOpen=view.ztOpen===v?null:v;return render()}
     if(a==='zt-set')return ztSheet();
@@ -1748,6 +1828,10 @@ document.addEventListener('click',ev=>{
   if(a==='import'){try{toast(doImport($('#importBox').value));save();render()}catch(e){toast('هذا النص ليس نسخة صالحة')}return}
 });
 document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!a)return;if(a==='ntf-aft'){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs.aft=+el.value;ntfPrefs();return}if(a==='ntf-t'){if(/^\d{2}:\d{2}$/.test(el.value)){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs[el.dataset.k]=el.value;ntfPrefs()}return}const id=el.dataset.id,d=id&&byId(id),fid=el.dataset.f,v=el.value;
+  if(a==='ppl-f'){const p=(db.people||[]).find(x=>x.id===id);if(p){p[fid]=v.trim();save();render()}return}
+  if(a==='pt-f'){const t=PTs()[+el.dataset.i];if(t){t[fid]=fid==='name'?(v.trim()||t.name):Math.max(1,Math.round(+v||1));save();render()}return}
+  if(a==='ppl-vcf'){const f=el.files&&el.files[0];if(f)f.text().then(t=>{const L=vcfParse(t);if(L.length)pImport(L);else toast('لم أجد جهات اتصال في الملف',true)});el.value='';return}
+  if(a==='ppl-img'){const fs=[...(el.files||[])];if(fs.length)pImgs(fs);el.value='';return}
   if(a==='d-mq'&&d){const n=Math.max(0,Math.round(+v||0));if(n)d.mq=n;else delete d.mq;save();return render()}
   if(a==='d-mqc'&&d){const M=d.mq&&typeof d.mq==='object'?{...d.mq}:{},n=Math.max(0,Math.round(+v||0));if(n)M[el.dataset.k]=n;else delete M[el.dataset.k];d.mq=M;save();return render()}
   if(a==='ocr'){const file=el.files&&el.files[0];el.value='';if(!file)return;if(el.dataset.capm)return ocrImage(file,tgtCap());if(el.dataset.kbn)return ocrImage(file,tgtNew());const f=d&&findF(d,fid);if(f)ocrImage(file,tgtDeed(d,f));return}
@@ -1804,6 +1888,7 @@ document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!
 document.addEventListener('paste',ev=>{const el=ev.target.closest&&ev.target.closest('.rich');if(!el)return;const t=(ev.clipboardData||window.clipboardData).getData('text/plain');if(t==null)return;ev.preventDefault();
   const clean=t.replace(/\r/g,'').replace(/[\u00A0\u2000-\u200B\u202F\u3000]/g,' ').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();document.execCommand('insertText',false,clean)});
 document.addEventListener('input',ev=>{const a=ev.target.dataset.act;if((a==='kbn-ti'||a==='kbn-by')&&view.kbn){view.kbn[a==='kbn-ti'?'ti':'by']=ev.target.value;keepDraft()}if((a==='cap-ti'||a==='cap-txt')&&ev.target.dataset.i!=null){const it=(capOf().items||[])[+ev.target.dataset.i];if(it){if(a==='cap-ti')it.title=ev.target.value;else{it.text=ev.target.value;it.h=''}clearTimeout(rtT);rtT=setTimeout(save,600)}}if(ev.target.matches('textarea.inp'))fitTA(ev.target.parentNode);if(a==='kbq'){view.kbq=ev.target.value;const el=$('#kblist');if(el)el.innerHTML=kbList()}if(a==='hzq'){view.hzQ=ev.target.value;const el=$('#hzlist');if(el)el.innerHTML=hzList()}if(a==='nsearch'){view.nq=ev.target.value;$('#nlist').innerHTML=notesList()}if(a==='kbn-rich'&&view.kbn){const el=ev.target.closest('.rich');view.kbn.h=cleanHTML(el.innerHTML);view.kbn.t=(el.innerText??el.textContent).trim();clearTimeout(rtT);rtT=setTimeout(keepDraft,500);return}if(a==='cap-rich'){const el=ev.target.closest('.rich'),it=(capOf().items||[])[+el.dataset.i];if(it){it.ah=0;it.h=cleanHTML(el.innerHTML);it.text=(el.innerText??el.textContent).trim();clearTimeout(rtT);rtT=setTimeout(save,500)}return}if(a==='kbi-rich'||a==='nd-rich'){const el=ev.target.closest('.rich'),h=cleanHTML(el.innerHTML),tx=(el.innerText??el.textContent).trim();if(a==='nd-rich'&&view.nd){view.nd.text=tx;view.nd.h=h;ndApply()}else if(view.kbi){const r=kbRef(view.kbi);if(r.o){r.o.t=tx;r.o.h=h;clearTimeout(rtT);rtT=setTimeout(()=>r.save(),500)}}return}if(a==='cpq'){view.pq=ev.target.value;const el=$('#cpl'),c=(db.cols||[]).find(x=>x.id===view.colId);if(el&&c)el.innerHTML=colPickList(kbItems().filter(x=>!view.pq||x.text.includes(view.pq)),c)}if(a==='cap-text'){const c=capOf();c.t=ev.target.value;clearTimeout(rtT);rtT=setTimeout(()=>{save();jrnl(c)},600)}if(a==='cap-ins-t'){capOf().ins=ev.target.value;clearTimeout(rtT);rtT=setTimeout(save,600)}if(a==='pq'){view.pq=ev.target.value;const el=$('#pkl'),f=db.faults.find(x=>x.id===view.kbiBack);if(el&&f)el.innerHTML=pickList(kbItems().filter(x=>!view.pq||x.text.includes(view.pq)),vName(f))}if(a==='nd-text'&&view.nd){view.nd.text=ev.target.value;ndApply()}if(a==='nd-by'&&view.nd){view.nd.by=ev.target.value;ndApply()}if(a==='kbn-text'&&view.kbn){view.kbn.t=ev.target.value;keepDraft()}});
+document.addEventListener('input',ev=>{if(ev.target.id==='ppq'){view.pq=ev.target.value;const L=$('#pplList');if(L)L.innerHTML=pplLists()}});
 document.addEventListener('focusout',ev=>{const el=ev.target;if(!el||!el.dataset||el.dataset.act!=='pl-txt')return;const pl=plan(el.dataset.k),x=pl[el.dataset.i];if(!x)return;const t=el.textContent.replace(/\s+/g,' ').trim();
   if(!t){const r=pl.splice(el.dataset.i,1)[0];if(r&&r.id)(db.gone||(db.gone={}))[r.id]=Date.now();save();return render()}if(t!==x.t){x.t=t;x.u=Date.now();save()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset&&ev.target.dataset.act==='pl-txt'){ev.preventDefault();ev.target.blur();return}if(ev.key==='Enter'&&ev.target.id==='rvIns'){ev.preventDefault();const b=document.querySelector('[data-act="rv-send"]');b&&b.click();return}if(ev.key==='Enter'&&ev.target.id==='kbiTag'){ev.preventDefault();const b=document.querySelector('[data-act="kbi-tagnew"]');if(b)b.click();return}if(ev.key==='Enter'&&ev.target.id==='tagnew'){ev.preventDefault();const b=document.querySelector('[data-act="tag-new"]');if(b)b.click();return}if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('pl-')){ev.preventDefault();const b=document.querySelector(`[data-act="pl-add"][data-k="${ev.target.id.slice(3)}"]`);b&&b.click()}});

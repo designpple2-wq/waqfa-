@@ -417,3 +417,17 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .pl-t{font:inherit;color:inherit;padding:0;background:none;border:0;text-align:start}
 .pl-t{outline:none;border-radius:6px;padding:2px 4px;margin:-2px -4px}.pl-t:focus{background:var(--fog,#edf1e7)}
 .zt-more{width:100%;padding:12px 14px;border-top:1px solid var(--line);color:var(--forest);font-weight:600;font-size:14px;text-align:start;background:none}
+/* الأحباب */
+.psrch{display:flex;gap:8px;align-items:center;margin-bottom:10px}.psrch .inp{flex:1}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 14px}.prow .rh{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:start}
+.prow .t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pav{font-weight:700;font-size:16px;color:var(--forest)}
+.prow.od .t span{color:#9a4f0a}
+.pcall{flex:0 0 34px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--forest)}
+.pcall svg,.pact svg{width:17px;height:17px}
+.pact{display:flex;gap:8px;flex-wrap:wrap}.pact .btn{display:inline-flex;gap:6px;align-items:center;text-decoration:none;width:auto}
+.stack{display:flex;flex-direction:column;gap:8px}.stack label.btn{text-align:center;cursor:pointer}
+.ptype{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.ptype label{display:flex;align-items:center;gap:6px}.inp.num{width:70px;flex:0 0 70px;padding:6px 8px}
+.plog{padding:8px 0;border-bottom:1px solid var(--line)}
+.pirow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:8px 14px}
+.link.danger{color:var(--brand-alert,#c8101b)}
