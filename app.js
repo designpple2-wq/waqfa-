@@ -102,7 +102,7 @@ const SOFT={'قصّرت':'المرة القادمة أفضل','ضعيف':'يحت
 const sl=o=>SOFT[o]||o;
 const INTENT=['intent','sintent','jintent'];
 const WITR={id:'witr',label:'الوتر',type:'one',opts:['صليته','لأ']};
-const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','أدركتها','قضاء','فاتتني']};
+const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','أدركتها','قضاء']};
 const PRE={qiyam:[1,3,5,7,9,11],duha:[2,4,8],quran:[['ربع',5],['نص',10],['جزء',20],['أكتر',30]],taleem:[10,20,30,60],waqt:[30,60,90,120],dawah:[1,2,3],dua:[5,10,15],salawat:[100,300,500],ziyarat:[1,2,3]};
 const DISCLAIMER='ما يظهر هنا وصفٌ لما سجّلته أنت، وليس حكمًا على الإخلاص أو القبول؛ فذلك إلى الله وحده.';
 const FGROUPS=[['lisan','أخلاق اللسان'],['qalb','أخلاق القلب والنفس'],['other','أخلاق تانية']];
@@ -335,8 +335,8 @@ function quickH(d,e){const f=simpleFields(d)[0];if(!f)return '';const A=`data-id
 /* ================= field rendering ================= */
 function fieldHTML(d,f,e,k){if(!visible(f,e,k))return '';const v=ans(e,f.id),A=`data-id="${d.id}" data-f="${f.id}"`;
   let h=`<div class="fld">${f.type!=='counts'?`<span class="lb">${esc(f.label)}</span>`:''}`;
-  if(f.type==='one'){const long=f.opts.length>3||f.opts.some(o=>sl(o).length>20),pv=f.id==='pq'?pqVal(e):v;
-    h+=`<div class="seg ${long?'long':''}" role="radiogroup">${f.opts.map(o=>`<button role="radio" data-act="${f.id==='pq'?'pq':'one'}" ${A} data-v="${esc(o)}" aria-pressed="${pv===o}">${esc(sl(o))}</button>`).join('')}</div>`;
+  if(f.type==='one'){const pv=f.id==='pq'?pqVal(e):v,OP=f.id==='perf'&&isPrayer(d)?f.opts.filter(o=>o!=='فاتتني'||v===o):f.id==='pq'&&pv==='فاتتني'?[...f.opts,'فاتتني']:f.opts,long=OP.length>3||OP.some(o=>sl(o).length>20);
+    h+=`<div class="seg ${long?'long':''}" role="radiogroup">${OP.map(o=>`<button role="radio" data-act="${f.id==='pq'?'pq':'one'}" ${A} data-v="${esc(o)}" aria-pressed="${pv===o}">${esc(sl(o))}</button>`).join('')}</div>`;
     if(f.cmt){const c=((e||{}).c||{})[f.id]||'';h+=`<input class="inp" data-act="cmt" ${A} value="${esc(c)}" placeholder="تعليق">`}}
   else if(f.type==='many'){const arr=v||[];h+=`<div class="chips">${f.opts.map(o=>`<button class="chip" data-act="many" ${A} data-v="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div>`}
   else if(f.type==='num'&&simple()&&!view.full&&PRE[d.id]&&(d.st||{}).num===f.id){const n=Number(v||0);
