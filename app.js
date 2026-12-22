@@ -397,8 +397,8 @@ function openDeed(id,k=view.day){const d=byId(id);if(!d)return;view.full=false;
 
 /* ================= screens ================= */
 /* ===== الأحباب ===== */
-const PT0=[{id:'new',name:'جديد',v:14,c:4},{id:'weak',name:'يحتاج تقوية',v:21,c:7},{id:'resp',name:'مسؤول',v:30,c:10},{id:'hab',name:'أحباب',v:45,c:15},{id:'know',name:'معارف',v:60,c:20}];
-const PTs=()=>{if(!Array.isArray(db.ptypes)||!db.ptypes.length)db.ptypes=PT0.map(x=>({...x}));return db.ptypes};
+const PT0=[{id:'new',name:'جديد',v:45,c:7},{id:'weak',name:'يحتاج تقوية',v:60,c:14},{id:'resp',name:'مسؤول',v:90,c:21},{id:'hab',name:'أحباب',v:150,c:45},{id:'know',name:'معارف',v:180,c:60}];
+const PTs=()=>{if(!Array.isArray(db.ptypes)||!db.ptypes.length)db.ptypes=PT0.map(x=>({...x}));if((db.ptv||0)<2){db.ptypes.forEach(t=>{const d=PT0.find(x=>x.id===t.id);if(d&&!t.ed){t.v=d.v;t.c=d.c}});db.ptv=2}return db.ptypes};
 const ptOf=p=>PTs().find(t=>t.id===p.t)||PTs().find(t=>t.id==='hab')||PTs()[0];
 const dsince=k=>k?Math.max(0,Math.round((new Date(dayKey())-new Date(k))/864e5)):null;
 const PHI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>';
@@ -414,9 +414,9 @@ function pplLists(){const P=db.people||[],q=(view.pq||'').trim(),mode=view.pm||'
   if(q){const L=P.filter(p=>(p.name||'').includes(q)||(p.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'#')||(p.area||'').includes(q));return L.length?`<div class="list">${L.map(pRow).join('')}</div>`:'<p class="lead">لا نتائج.</p>'}
   if(mode==='all'){const L=P.filter(p=>!tf||p.t===tf||(!p.t&&tf==='hab')).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v'));
     return `<div class="chips">${[['','الكل'],...PTs().map(t=>[t.id,t.name])].map(([v,l])=>`<button class="chip" data-act="ppl-tf" data-v="${v}" aria-pressed="${tf===v}">${esc(l)} ${num(v?P.filter(p=>(p.t||'hab')===v).length:P.length)}</button>`).join('')}</div><div class="list">${L.map(pRow).join('')||'<p class="lead">لا أحد في هذا النوع.</p>'}</div>`}
-  const td=dayKey(),nv=db.settings.pplV||3,vis=P.filter(p=>p.lv!==td&&pRatio(p,'v')>=.8).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v')).slice(0,nv),done=P.filter(p=>p.lv===td),vids=new Set([...vis,...done].map(p=>p.id)),
+  const td=dayKey(),nv=db.settings.pplV||1,vis=P.filter(p=>p.lv!==td&&pRatio(p,'v')>=.8).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v')).slice(0,nv),done=P.filter(p=>p.lv===td),vids=new Set([...vis,...done].map(p=>p.id)),
     cal=P.filter(p=>!vids.has(p.id)&&p.phone&&p.lc!==td&&pRatio(p,'c')>=1).sort((a,b)=>pRatio(b,'c')-pRatio(a,'c')).slice(0,5),od=P.filter(p=>pRatio(p,'v')>1).length;
-  return `<section class="slot"><div class="slot-h"><span>زيارات اليوم</span><button class="link" data-act="ppl-nv">${num(nv)} زيارات ▾</button></div><div class="list">${[...done,...vis].map(pRow).join('')||'<p class="lead">لا توجد زيارات مستحقة اليوم.</p>'}</div></section>
+  return `<section class="slot"><div class="slot-h"><span>زيارات اليوم</span><button class="link" data-act="ppl-nv">${nv===1?'زيارة واحدة':num(nv)+' زيارات'} ▾</button></div><div class="list">${[...done,...vis].map(pRow).join('')||'<p class="lead">لا توجد زيارات مستحقة اليوم.</p>'}</div></section>
    ${cal.length?`<section class="slot"><div class="slot-h"><span>اتصالات اليوم</span></div><div class="list">${cal.map(pRow).join('')}</div></section>`:''}
    ${od>vis.length?`<button class="link" data-act="ppl-m" data-v="all" style="align-self:flex-start">تأخرت زيارة ${num(od)} — عرض الكل</button>`:''}`}
 function renderPpl(){const P=db.people||[],mode=view.pm||'today';
@@ -1505,7 +1505,7 @@ document.addEventListener('click',ev=>{
   if(a.startsWith('ppl-')||a.startsWith('np-')||a.startsWith('pi-')||a.startsWith('pt-')){const P=db.people||(db.people=[]),pp=id&&P.find(x=>x.id===id),td=dayKey();
     if(a==='ppl-open')return pOpen(id);if(a==='ppl-add'){view.npT=view.npT||'new';return pAdd()}if(a==='ppl-types')return pTypes();
     if(a==='ppl-m'){view.pm=v;view.pq='';render();return scrollTo(0,0)}if(a==='ppl-tf'){view.pt=v;return render()}
-    if(a==='ppl-nv'){db.settings.pplV=((db.settings.pplV||3)%5)+1;save();return render()}
+    if(a==='ppl-nv'){db.settings.pplV=((db.settings.pplV||1)%5)+1;save();return render()}
     if(a==='ppl-v'&&pp){buzz();if(pp.lv===td){pUnlogToday(pp);toast('أُلغيت زيارة اليوم')}else{pLog(pp,'v');toast(`سُجّلت زيارة ${pp.name}، تقبّل الله`)}save();return render()}
     if(a==='ppl-call'&&pp){if(pp.lc!==td){pLog(pp,'c');save();setTimeout(()=>{render();if(sheetEl)paintSheet()},300)}return}
     if(a==='ppl-log'&&pp){const x=(($('#plNote')||{}).value||'').trim();pLog(pp,v,x);buzz();save();toast(v==='v'?'سُجّلت الزيارة':'سُجّل الاتصال');paintSheet();return render()}
@@ -1829,7 +1829,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{const el=ev.target,a=el.dataset.act;if(!a)return;if(a==='ntf-aft'){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs.aft=+el.value;ntfPrefs();return}if(a==='ntf-t'){if(/^\d{2}:\d{2}$/.test(el.value)){NT.prefs={...NDEF,...(NT.prefs||{})};NT.prefs[el.dataset.k]=el.value;ntfPrefs()}return}const id=el.dataset.id,d=id&&byId(id),fid=el.dataset.f,v=el.value;
   if(a==='ppl-f'){const p=(db.people||[]).find(x=>x.id===id);if(p){p[fid]=v.trim();save();render()}return}
-  if(a==='pt-f'){const t=PTs()[+el.dataset.i];if(t){t[fid]=fid==='name'?(v.trim()||t.name):Math.max(1,Math.round(+v||1));save();render()}return}
+  if(a==='pt-f'){const t=PTs()[+el.dataset.i];if(t){t[fid]=fid==='name'?(v.trim()||t.name):Math.max(1,Math.round(+v||1));t.ed=1;save();render()}return}
   if(a==='ppl-vcf'){const f=el.files&&el.files[0];if(f)f.text().then(t=>{const L=vcfParse(t);if(L.length)pImport(L);else toast('لم أجد جهات اتصال في الملف',true)});el.value='';return}
   if(a==='ppl-img'){const fs=[...(el.files||[])];if(fs.length)pImgs(fs);el.value='';return}
   if(a==='d-mq'&&d){const n=Math.max(0,Math.round(+v||0));if(n)d.mq=n;else delete d.mq;save();return render()}
