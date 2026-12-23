@@ -431,3 +431,4 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 .plog{padding:8px 0;border-bottom:1px solid var(--line)}
 .pirow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:8px 14px}
 .link.danger{color:var(--brand-alert,#c8101b)}
+.steps{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:8px;line-height:1.8}
