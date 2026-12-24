@@ -498,9 +498,9 @@ function heroFoot(k,m){const r=16,c=2*Math.PI*r,p=Math.min(1,m.pct||0),fr=(a,b)=
 function talkCard(k){const n=talkN(k),g=talkGoal(),pc=Math.min(1,n/g);
   return `<section class="card talk rise"><div class="tk-r"><div class="tk-m"><div class="tk-l"><span>الكلام عن الله${k===dayKey()?' اليوم':''}</span><button class="tk-n" data-act="talk-goal" aria-label="تغيير الهدف"><b>${num(n)}</b>/${num(g)}</button></div><div class="tk-bar"><i style="width:${(pc*100).toFixed(0)}%"></i></div></div>
    ${n?'<button class="tk-minus" data-act="talk" data-n="-1" aria-label="إنقاص واحدة">−</button>':''}<button class="tk-plus" data-act="talk" data-n="1" aria-label="مرة أخرى">+</button></div></section>`}
-function vowsCard(){const V=db.vows;if(!V||!(V.items||[]).length)return `<section class="card rise"><div class="ch"><h2>قراراتي</h2><button class="link" data-act="vows-edit">+ اكتب قراراتك</button></div><p class="small muted">نواياك بعد الخروج، أمامك كل يوم.</p></section>`;
+function vowsCard(){const V=db.vows;if(!V||!(V.items||[]).length)return `<section class="card vows rise" data-act="vows-edit"><div class="ch"><h2>قراراتي</h2><button class="link" data-act="vows-edit">+ اكتب قراراتك</button></div><p class="small muted">نواياك بعد الخروج، أمامك كل يوم.</p></section>`;
   const open=FOLD.vows!==false;
-  return `<section class="card vows rise"><div class="ch"><button class="vw-h" data-act="vows-tog" aria-expanded="${open}"><h2>قراراتي</h2><span class="vw-c">${open?'▾':'◂'}</span></button><button class="link" data-act="vows-edit">تعديل</button></div>
+  return `<section class="card vows rise" data-act="vows-edit"><div class="ch"><button class="vw-h" data-act="vows-tog" aria-expanded="${open}"><h2>قراراتي</h2><span class="vw-c">${open?'▾':'◂'}</span></button></div>
    ${V.head?`<p class="vw-in">${esc(V.head)}</p>`:''}${open?`<ol class="vw-l">${V.items.map((x,i)=>`<li><span class="vw-n">${i+1}</span><span>${esc(x)}</span></li>`).join('')}</ol>`:''}</section>`}
 function vowsSheet(){const V=db.vows||{};openSheet(()=>({head:'<span class="eyebrow">بعد الخروج</span><h2 class="title">قراراتي</h2>',
   body:`<div class="fld"><span class="lb">النية (سطر واحد)</span><input class="inp" id="vwHead" value="${esc(V.head||'')}" placeholder="إرضاء الله وإصلاح نفسي"></div>
