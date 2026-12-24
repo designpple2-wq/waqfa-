@@ -264,7 +264,7 @@ const avg=a=>{a=a.filter(x=>typeof x==='number'&&!isNaN(x));return a.length?a.re
 function status(d,e,k){if(!e)return null;if(e.miss)return 'miss';const st=d.st||{},M=!!d.must;
   if(d.cat==='nafs'&&st.f)return Object.values(e.a||{}).some(v=>v!=null&&v!==''&&!(Array.isArray(v)&&!v.length)&&!(typeof v==='object'&&!Array.isArray(v)&&!Object.values(v).some(Number)))?'done':null;
   if(isPrayer(d)&&M){const p=pqVal(e);if(!p)return null;if(p==='فاتتني')return 'miss';const sf=findF(d,'sunnah');return p==='تكبيرة الإحرام'&&(!sf||(ans(e,'sunnah')||[]).length>=sf.opts.length)?'done':'part'}
-  if(st.f){const v=ans(e,st.f);return (st.map||{})[v]||null}
+  if(st.f){const v=ans(e,st.f);if(v==null||v==='')return null;const m=(st.map||{})[v];if(m)return m;const f=findF(d,st.f),o=f&&f.opts||[],i=o.indexOf(v);if(i<0||o.length<2)return v?'done':null;return i===0?'done':i===o.length-1?'miss':'part'}
   if(st.num){const f=findF(d,st.num),v=Number(ans(e,st.num)||0);if(!v)return (st.orText||[]).some(x=>hasText(ans(e,x)))?'part':null;if(!M)return 'done';return v>=(d.mq||f&&f.goal||1)?'done':'part'}
   if(st.counts){const f=findF(d,st.counts),c=ans(e,st.counts)||{};const vs=f.items.map(it=>Number(c[it.n]||0));if(!vs.some(Boolean))return null;if(!M)return 'done';
     const req=d.mq&&typeof d.mq==='object'?Object.entries(d.mq).filter(([,g])=>+g>0):f.items.map(it=>[it.n,it.goal||1]);return req.every(([n,g])=>Number(c[n]||0)>=+g)?'done':'part'}
