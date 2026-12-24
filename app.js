@@ -1082,28 +1082,30 @@ const an=a=>(ANCH.find(x=>x[0]===a)||['',''])[1];
 const durTxt=m=>{const h=Math.floor(m/60),r=m%60;return h?`${num(h)} س${r?` و${num(r)} د`:''}`:`${num(r)} دقيقة`};
 const schedStart=(it,P)=>it.anchor==='clock'?it.off:Math.round(P[it.anchor]+it.off);
 const anchorText=it=>it.anchor==='clock'?'وقت ثابت':!it.off?`مع ${an(it.anchor)}`:`${it.off>0?'بعد':'قبل'} ${an(it.anchor)} بـ${durTxt(Math.abs(it.off))}`;
-function schedList(k){const P=timesFor(k),fr=wd(k)===5;return db.sched.items.map((it,i)=>({...it,...(fr&&it.link==='dhuhr'?{name:'صلاة الجمعة',link:'jumuah'}:{}),i,start:schedStart(it,P)})).sort((a,b)=>a.start-b.start)}
+const WDS=[[6,'السبت'],[0,'الأحد'],[1,'الاثنين'],[2,'الثلاثاء'],[3,'الأربعاء'],[4,'الخميس'],[5,'الجمعة']],daysTxt=D=>D.length===1?(WDS.find(x=>x[0]===D[0])||[,''])[1]+' فقط':WDS.filter(x=>D.includes(x[0])).map(x=>x[1]).join('، ');
+function schedList(k,all){const P=timesFor(k),w=wd(k),fr=w===5;return db.sched.items.map((it,i)=>({...it,...(fr&&it.link==='dhuhr'?{name:'صلاة الجمعة',link:'jumuah'}:{}),i,start:schedStart(it,P)})).filter(it=>all||!it.days||it.days.includes(w)).sort((a,b)=>a.start-b.start)}
 function schedNow(){if(!db.sched.on||!db.sched.items.length)return null;const now=new Date(),k=keyOf(now),m=now.getHours()*60+now.getMinutes(),L=schedList(k);
   let cur=null,next=null;for(const it of L){if(it.start<=m)cur=it;else{next=it;break}}
-  if(cur&&cur.dur&&m>=cur.start+cur.dur)cur=null;if(!next){const f=schedList(shift(k,1))[0];next={...f,start:f.start+1440}}return {cur,next,m}}
+  if(cur&&cur.dur&&m>=cur.start+cur.dur)cur=null;if(!next){for(let j=1;j<=7&&!next;j++){const f=schedList(shift(k,j))[0];if(f)next={...f,start:f.start+1440*j}}}if(!next&&!cur)return null;if(!next)next={name:'—',start:m};return {cur,next,m}}
 function schedHero(){const s=activeJ()&&schedNow();if(!s)return '';
   return `<button class="sched" data-act="go" data-v="sched"><span><span class="eyebrow">دلوقتي</span><b>${s.cur?esc(s.cur.name):'وقت حر'}</b>${s.cur&&s.cur.dur?`<span class="small" style="color:rgba(255,255,255,.55)">لحد ${hm(s.cur.start+s.cur.dur)}</span>`:''}</span><span><span class="eyebrow">العمل الجاي</span><b>${esc(s.next.name)}</b><span class="cd">بعد ${until(s.next.start-s.m)}</span></span></button>`}
 function locLine(){return `<div class="locl"><span>المواقيت على ${esc(city()[1])}</span><button data-act="${db.settings.useLoc?'loc-use':'settings'}">${db.settings.useLoc?'حدّث موقعي':'غيّر'}</button></div>`}
-function renderSched(){const k=keyOf(new Date()),s=schedNow(),L=schedList(k);
+function renderSched(){const k=keyOf(new Date()),s=schedNow(),w=wd(k),L=schedList(k,true);
   let h=backTop('جدول اليوم','برنامج الخروج')+`<section class="card"><div class="fld"><span class="lb">يظهر فوق في يومك</span><div class="seg">${[['1','يظهر'],['0','مخفي']].map(([v,l])=>`<button data-act="sc-on" data-v="${v}" aria-pressed="${db.sched.on===(v==='1')}">${l}</button>`).join('')}</div></div>
    <p class="lead">اضغط أي عمل تعدّله.</p></section>`;
-  h+=`<div class="list">${L.map(it=>`<button class="row ${s&&s.cur&&s.cur.i===it.i?'cur':''}" data-act="sc-open" data-i="${it.i}"><span class="tmc"><b>${hm(it.start)}</b>${it.dur?`<span>${hm(it.start+it.dur)}</span>`:''}</span><span class="t"><b>${esc(it.name)}</b><span>${anchorText(it)}${it.link&&byId(it.link)?' · مربوط بـ'+esc(byId(it.link).name):''}</span></span>${s&&s.cur&&s.cur.i===it.i?'<span class="badge done">دلوقتي</span>':''}</button>`).join('')}</div>
+  h+=`<div class="list">${L.map(it=>`<button class="row ${s&&s.cur&&s.cur.i===it.i?'cur':''}${it.days&&!it.days.includes(w)?' na':''}" data-act="sc-open" data-i="${it.i}"><span class="tmc"><b>${hm(it.start)}</b>${it.dur?`<span>${hm(it.start+it.dur)}</span>`:''}</span><span class="t"><b>${esc(it.name)}</b><span>${it.days?esc(daysTxt(it.days))+' · ':''}${anchorText(it)}${it.link&&byId(it.link)?' · مربوط بـ'+esc(byId(it.link).name):''}</span></span>${s&&s.cur&&s.cur.i===it.i?'<span class="badge done">دلوقتي</span>':''}</button>`).join('')}</div>
    <div class="row-in"><button class="btn" data-act="sc-add">+ إضافة عمل</button><button class="btn ghost" data-act="sc-reset">${view.scReset?'متأكد؟':'رجّع الأصلي'}</button></div>`;return h}
 function openSchedItem(i){openSheet(()=>{const it=db.sched.items[i];if(!it){closeSheet();return {head:'',body:''}}const P=timesFor(keyOf(new Date())),st=schedStart(it,P),lk=it.link&&byId(it.link);
-  return {head:`<span class="eyebrow">جدول اليوم · النهارده ${hm(st)}</span><h2 class="title">${esc(it.name)}</h2>`,
+  return {head:`<span class="eyebrow">جدول اليوم${!it.days||it.days.includes(wd(keyOf(new Date())))?` · اليوم ${hm(st)}`:''}</span><h2 class="title">${esc(it.name)}</h2>`,
    body:`<div class="fld"><span class="lb">الاسم</span><input class="inp" data-act="sc-name" data-i="${i}" value="${esc(it.name)}"></div>
-    <div class="fld"><span class="lb">مربوط بـ</span><select class="inp" data-act="sc-anchor" data-i="${i}">${ANCH.map(([v,l])=>`<option value="${v}"${it.anchor===v?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="fld"><span class="lb">الأيام</span><div class="chips"><button class="chip" data-act="sc-day" data-i="${i}" data-v="all" aria-pressed="${!it.days}">كل يوم</button>${WDS.map(([n,t])=>`<button class="chip" data-act="sc-day" data-i="${i}" data-v="${n}" aria-pressed="${!!it.days&&it.days.includes(n)}">${t}</button>`).join('')}</div></div>
+    <div class="fld"><span class="lb">الوقت مربوط بـ</span><select class="inp" data-act="sc-anchor" data-i="${i}">${ANCH.map(([v,l])=>`<option value="${v}"${it.anchor===v?' selected':''}>${l}</option>`).join('')}</select></div>
     ${it.anchor==='clock'?`<div class="fld"><span class="lb">الوقت</span><input class="inp" type="time" data-act="sc-time" data-i="${i}" value="${pad(Math.floor(it.off/60))}:${pad(it.off%60)}"></div>`
-     :`<div class="fld"><span class="lb">${it.off<0?'قبل':'بعد'} ${an(it.anchor)} بكام دقيقة</span><div class="stepper"><button class="sb" data-act="sc-inc" data-i="${i}" data-n="-5">−</button><input type="number" inputmode="numeric" data-act="sc-off" data-i="${i}" value="${it.off}"><button class="sb" data-act="sc-inc" data-i="${i}" data-n="5">+</button></div><span class="small muted">بالسالب يعني قبل الصلاة.</span></div>`}
-    <div class="fld"><span class="lb">المدة بالدقايق</span><input class="inp" type="number" inputmode="numeric" data-act="sc-dur" data-i="${i}" value="${it.dur||''}" placeholder="لحد العمل اللي بعده"></div>
-    <div class="fld"><span class="lb">مربوط بعمل في يومك</span><select class="inp" data-act="sc-link" data-i="${i}"><option value="">مفيش</option>${db.deeds.map(d=>`<option value="${d.id}"${it.link===d.id?' selected':''}>${esc(d.name)}</option>`).join('')}</select><span class="small muted">تسجّله من الجدول على طول.</span></div>
+     :`<div class="fld"><span class="lb">${it.off<0?'قبل':'بعد'} ${an(it.anchor)} بكم دقيقة</span><div class="stepper"><button class="sb" data-act="sc-inc" data-i="${i}" data-n="-5">−</button><input type="number" inputmode="numeric" data-act="sc-off" data-i="${i}" value="${it.off}"><button class="sb" data-act="sc-inc" data-i="${i}" data-n="5">+</button></div></div>`}
+    <div class="fld"><span class="lb">المدة بالدقائق</span><input class="inp" type="number" inputmode="numeric" data-act="sc-dur" data-i="${i}" value="${it.dur||''}" placeholder="حتى العمل التالي"></div>
+    <div class="fld"><span class="lb">مربوط بعمل في يومك</span><select class="inp" data-act="sc-link" data-i="${i}"><option value="">لا يوجد</option>${db.deeds.map(d=>`<option value="${d.id}"${it.link===d.id?' selected':''}>${esc(d.name)}</option>`).join('')}</select></div>
     ${lk?`<button class="btn ghost" data-act="sc-deed" data-v="${it.link}">سجّل ${esc(lk.name)}</button>`:''}`,
-   foot:`<button class="btn danger icon" data-act="sc-del" data-i="${i}" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تم</button>`}})}
+   foot:`<button class="btn danger icon" data-act="sc-del" data-i="${i}" aria-label="حذف">${ico('trash')}</button><button class="btn" data-act="close-sheet">تم</button>`}})}
 
 /* ---------- cloud sync (Supabase) ---------- */
 let auth=null;try{auth=JSON.parse(localStorage.getItem(AK)||'null')}catch(e){}
@@ -1631,6 +1633,7 @@ document.addEventListener('click',ev=>{
   if(a==='sc-add'){const P=timesFor(keyOf(new Date())),n=new Date(),m=n.getHours()*60+n.getMinutes();db.sched.items.push({id:uid('s'),name:'عمل جديد',anchor:'clock',off:Math.ceil(m/15)*15%1440,dur:30,link:''});save();render();return openSchedItem(db.sched.items.length-1)}
   if(a==='sc-del'){if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='متأكد؟';return}db.sched.items.splice(Number(b.dataset.i),1);save();closeSheet();return}
   if(a==='sc-reset'){if(!view.scReset){view.scReset=true;return render()}view.scReset=false;db.sched.items=defSched();save();render();toast('تمت استعادة الجدول الأصلي');return}
+  if(a==='sc-day'){const it=db.sched.items[+b.dataset.i];if(v==='all')delete it.days;else{const n=+v,D=it.days?[...it.days]:[],j=D.indexOf(n);j>=0?D.splice(j,1):D.push(n);if(!D.length||D.length===7)delete it.days;else it.days=D.sort()}save();return paintSheet()}
   if(a==='sc-inc'){const it=db.sched.items[Number(b.dataset.i)];it.off+=Number(b.dataset.n);save();return paintSheet()}
   if(a==='sc-deed'){closeSheet(true);return openDeed(v,dayKey())}
   if(a==='qk'){view.qk=v;const t=$('#qText').value;paintSheet();$('#qText').value=t;return}

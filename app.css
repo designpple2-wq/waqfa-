@@ -493,3 +493,5 @@ body.dragging{user-select:none;-webkit-user-select:none}body.dragging .pl-row:no
 .cdot.part,.cdot.busy{background:#e0a43a}.cdot.miss{background:var(--alert,#c8101b)}
 .wrap{padding-top:14px}
 .hx-t.hsum{margin-bottom:14px}.hx-t.hsum b{font-size:17px;line-height:1.6;font-weight:600}
+.list .row.na{opacity:.55}
+.list .row.na{opacity:.55}
