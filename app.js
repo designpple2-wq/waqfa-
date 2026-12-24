@@ -3,7 +3,7 @@ const APP=window.APP||'waqfa';
 (()=>{
 const KEY=APP==='zad'?'zad.v1':'waqfa.v1',LWK=APP==='zad'?'zad.lw':'waqfa.lw',TBL=APP==='zad'?'zad_data':'user_data',STBL=APP==='zad'?'zad_snapshots':'snapshots';
 /* ================= icons ================= */
-const P={salah:'<path d="M4 20h16M6 20v-8a6 6 0 0 1 12 0v8M12 6V3"/>',dhikr:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16M8 12h8"/>',fardi:'<path d="M4 5h16v11H9l-5 4z"/>',
+const P={chev:'<path d="M9 6l6 6-6 6"/>',salah:'<path d="M4 20h16M6 20v-8a6 6 0 0 1 12 0v8M12 6V3"/>',dhikr:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16M8 12h8"/>',fardi:'<path d="M4 5h16v11H9l-5 4z"/>',
  jamaai:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 14.2c2.9.3 5.5 2.6 5.5 5.8"/>',adab:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  nafs:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -508,8 +508,8 @@ function vowsSheet(){const V=db.vows||{};openSheet(()=>({head:'<span class="eyeb
   foot:'<button class="btn" data-act="vows-save">حفظ</button>'}))}
 function renderToday(){
   const k=view.day,today=dayKey(),isT=k===today,m=metrics(k),w=windowNow(),j=activeJ();
-  let h=top(`${fmt(k,{weekday:'long',day:'numeric',month:'long'})} · ${esc(hijri(k))}`,isT?'يومك':fmt(k,{weekday:'long'}),`<div class="hb"><button data-act="settings" aria-label="الحفظ أونلاين">${cloudChip()}</button>${gearBtn}</div>`);
-  h+=`<div class="dnav"><button class="link" data-act="day-shift" data-n="-1">‹ اليوم السابق</button>${isT?'':`<button class="link" data-act="go-today">اليوم</button><button class="link" data-act="day-shift" data-n="1">التالي ›</button>`}</div>`;
+  let h=`<header class="top hd rise"><div class="tt"><h1 class="title">${isT?'يومك':fmt(k,{weekday:'long'})}</h1><div class="dl"><button data-act="day-shift" data-n="-1" aria-label="اليوم السابق">${ico('chev')}</button><span>${fmt(k,isT?{weekday:'long',day:'numeric',month:'long'}:{day:'numeric',month:'long'})} · ${esc(hijri(k))}</span>${isT?'':`<button class="nx" data-act="day-shift" data-n="1" aria-label="اليوم التالي">${ico('chev')}</button><button class="link" data-act="go-today">اليوم</button>`}</div></div>
+   <span class="hacts"><button class="appsw" data-act="${APP==='zad'?'go-waqfa':'go-zad'}">${APP==='zad'?'وقفة':'زاد'}</button><button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ico('gear')}${cloudDot()}</button></span></header>`;
   if(isT&&!auth)h+=`<div class="notice"><span>بياناتك على هذا الجهاز فقط. فعّل النسخ الاحتياطي حتى لا تضيع.</span><button class="link" data-act="settings">حفظ</button></div>`;
   const lb=db.settings.lastBackup;if(isT&&auth&&0&&Object.keys(db.logs).length>3&&(!lb||diffDays(lb,today)>=7))h+=`<div class="notice"><span>بقالك أسبوع من غير نسخة احتياطية</span><button class="link" data-act="backup">اعتماد</button></div>`;
   if(isT){const P=w.P;let extra='';
@@ -518,7 +518,7 @@ function renderToday(){
     const PR=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']],ni=PR.findIndex(x=>x[0]===w.next.id);
     h+=`<section class="hero hx rise"><div class="hx-t"><div><span class="eyebrow">الصلاة القادمة</span><b>${esc(w.next.name)} ${hm(w.next.at)}</b></div><span class="hx-cd">بعد ${until(w.next.in)}</span></div>
      <div class="hx-seg">${PR.map(([id,n],i)=>`<div class="${i===ni?'cur':i<ni?'past':''}">${n}<b>${hm(P[id])}</b></div>`).join('')}</div>${schedHero()}${extra}${heroFoot(k,m)}</section>`}
-  else h+=`<section class="hero hx rise"><div class="hx-t"><div><span class="eyebrow">ملخص اليوم</span><b>${cheer(m)}</b></div>${m.heart!=null?`<span class="hx-cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div>${heroFoot(k,m)}</section>`;
+  else h+=`<section class="hero hx rise"><div class="hx-t sum"><div><span class="eyebrow">ملخص اليوم</span><b>${cheer(m)}</b></div>${m.heart!=null?`<span class="hx-cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div>${heroFoot(k,m)}</section>`;
   if(APP!=='zad')h+=vowsCard();
   h+=planCard(k)+(jOn(k)?p40Card(k):'');
   if(j)h+=`<button class="card journey rise" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>${esc(JTYPES[j.type].label)}</b><span class="small muted">اليوم ${num(Math.max(1,Math.min(jDay(j),j.days)))} من ${num(j.days)}</span><span class="meter"><i style="width:${Math.min(100,jDay(j)/j.days*100)}%"></i></span></span>${ico('fwd')}</button>`;
@@ -1127,9 +1127,10 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
   for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){const A=la[id],B=lb[id];if(!A||!B)la[id]=A||B;else if(A.t||B.t){if((B.t||0)>(A.t||0))la[id]=B}else if(JSON.stringify(B).length>JSON.stringify(A).length)la[id]=B}}
   normNotes(m);return m}
-const cloudState=()=>!auth?['miss','غير متزامن']:sync.busy?['','بيحفظ…']:!navigator.onLine?['part','من غير نت']:sync.state==='error'?['miss','مشكلة في الحفظ']:db.meta.dirty?['part','لم يُحفظ بعد']:['done','✓ محفوظ'];
+const cloudState=()=>!auth?['miss','غير متزامن']:sync.busy?['busy','جارٍ الحفظ…']:!navigator.onLine?['part','دون اتصال']:sync.state==='error'?['miss','مشكلة في الحفظ']:db.meta.dirty?['part','لم يُحفظ بعد']:['done','✓ محفوظ'];
 const cloudChip=()=>{const [c,l]=cloudState();return `<span class="badge ${c}" data-cloud>${l}</span>`};
-function paintCloud(){document.querySelectorAll('[data-cloud]').forEach(el=>el.outerHTML=cloudChip())}
+const cloudDot=()=>{const [c,l]=cloudState();return `<i class="cdot ${c}" data-cloud="dot" title="${l}"></i>`};
+function paintCloud(){document.querySelectorAll('[data-cloud]').forEach(el=>el.outerHTML=el.dataset.cloud==='dot'?cloudDot():cloudChip())}
 function timeAgo(iso){const m=Math.round((Date.now()-Date.parse(iso))/60000);return m<1?'من شوية':m<60?`من ${num(m)} دقيقة`:m<1440?`من ${num(Math.round(m/60))} ساعة`:fmt(keyOf(new Date(iso)),{day:'numeric',month:'long'})}
 const typing=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select,[contenteditable="true"]'))};let bgPend=false;
 function bgPaint(){if(typing()||sheetEl){bgPend=true;return}bgPend=false;const b=document.body;b.classList.add('quiet');render();setTimeout(()=>b.classList.remove('quiet'),400)}
