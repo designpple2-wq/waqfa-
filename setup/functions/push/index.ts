@@ -40,12 +40,18 @@ async function runCron() {
         if (await send(s, { title: "مراجعة الحفظ", body, tag: "rev", url: "" })) n++;
       }
     }
-    if (s.app === "waqfa" && due("wq", p.wq)) {
-      sent.wq = day; changed = true;
-      const w = info.waqfa || {};
-      const done = w.day === day && w.total && w.rec >= w.total;
-      if (!done) {
-        const body = w.day === day && w.rec ? `سجّلت ${ar(w.rec)} من ${ar(w.total)}، كمّل وقفة اليوم` : "خد دقيقتين وسجّل وقفة اليوم";
+    if (s.app === "waqfa" && toMin(p.wq) >= 0) {
+      // تذكير وقفة الليلة: من وقتها، ثم كل ساعة حتى تُكمل المحاسبة (حتى الفجر)
+      const w = info.waqfa || {}, m0 = toMin(p.wq), fj = (w.pt || {}).fajr ?? 300;
+      const late = min < fj, inWin = min >= m0 || late;
+      const prev = new Date(Date.parse(day + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+      const aday = late ? prev : day, last = typeof sent.wq === "object" && sent.wq ? sent.wq : {};
+      const done = w.day === aday && w.rv;
+      const gap = last.d === aday ? Date.now() - (last.at || 0) : Infinity;
+      if (inWin && !done && gap >= 55 * 60e3) {
+        const first = last.d !== aday;
+        sent.wq = { d: aday, at: Date.now(), n: (last.d === aday ? last.n || 1 : 0) + 1 }; changed = true;
+        const body = first ? (w.day === aday && w.rec ? `سجّلت ${ar(w.rec)} من ${ar(w.total)}. حان وقت محاسبة الليلة` : "حان وقت محاسبة الليلة، دقيقتان وتنتهي") : "لم تُكمل وقفة اليوم بعد، افتحها الآن";
         if (await send(s, { title: "وقفة اليوم", body, tag: "wq", url: "" })) n++;
       }
     }
