@@ -103,7 +103,7 @@ const SOFT={'قصّرت':'المرة القادمة أفضل','ضعيف':'يحت
 const sl=o=>SOFT[o]||o;
 const INTENT=['intent','sintent','jintent'];
 
-const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','أدركتها','قضاء']};
+const PQF={id:'pq',label:'الصلاة',type:'one',opts:['تكبيرة الإحرام','أدركتها','في البيت','قضاء']};
 const PRE={qiyam:[1,3,5,7,9,11],duha:[2,4,6,8,12],quran:[['ربع',5],['نص',10],['جزء',20],['أكتر',30]],taleem:[10,20,30,60],waqt:[30,60,90,120],dawah:[1,2,3],dua:[5,10,15],salawat:[100,300,500],ziyarat:[1,2,3]};
 
 const FGROUPS=[['lisan','أخلاق اللسان'],['qalb','أخلاق القلب والنفس'],['other','أخلاق تانية']];
@@ -247,7 +247,7 @@ const perfOf=d=>d.perf||[];
 const fieldsOf=d=>[...perfOf(d),...(d.heart||[]),...(d.noClose?[]:CLOSE)];
 const simple=()=>db.settings.simple!==false;
 const isPrayer=d=>d.cat==='salah'&&(d.perf||[]).some(f=>f.id==='idrak');
-const pqVal=e=>{const p=ans(e,'perf');return p==='في وقتها'?(ans(e,'idrak')==='تكبيرة الإحرام'?'تكبيرة الإحرام':'أدركتها'):p||null};
+const HOME=['جماعة في البيت','منفرد'],pqVal=e=>{const p=ans(e,'perf');return p==='في وقتها'?(HOME.includes(ans(e,'place'))?'في البيت':ans(e,'idrak')==='تكبيرة الإحرام'?'تكبيرة الإحرام':'أدركتها'):p||null};
 function simpleFields(d){if(Array.isArray(d.sf)&&d.sf.length)return d.sf.map(id=>id==='pq'?(isPrayer(d)?PQF:null):findF(d,id)).filter(Boolean);return simpleDef(d)}
 function simpleDef(d){const hq=(d.heart||[]).find(f=>!INTENT.includes(f.id)&&f.type==='one');
   if(isPrayer(d))return [PQF,findF(d,'sunnah'),hq].filter(Boolean);
@@ -1574,7 +1574,7 @@ document.addEventListener('click',ev=>{
   if(a==='d-must'&&d){d.must=v==='1';if(d.must&&d.st&&d.st.num&&!d.mq){const x=(PRE[d.id]||[1])[0];d.mq=Array.isArray(x)?x[1]:x}save();if(sheetEl)paintSheet();return render()}
   if(a==='rv1'){const r=db.reviews[k]||(db.reviews[k]={});r[fid]=r[fid]===v?null:v;save();return render()}
   if(['one','many','inc','cinc','finc','miss','pq','nset'].includes(a)&&d){const e=E(id);e.a=e.a||{};buzz();
-    if(a==='pq'){const cur=pqVal(e);if(cur===v){e.a.perf=null;if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null}else if(v==='تكبيرة الإحرام'){e.a.perf='في وقتها';e.a.idrak='تكبيرة الإحرام'}else if(v==='أدركتها'){e.a.perf='في وقتها';if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null}else e.a.perf=v;delete e.miss;
+    if(a==='pq'){const cur=pqVal(e),inM=()=>{if(HOME.includes(e.a.place))e.a.place='في المسجد'};if(cur===v){e.a.perf=null;if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null;if(v==='في البيت')e.a.place=null}else if(v==='تكبيرة الإحرام'){e.a.perf='في وقتها';e.a.idrak='تكبيرة الإحرام';inM()}else if(v==='أدركتها'){e.a.perf='في وقتها';if(e.a.idrak==='تكبيرة الإحرام')e.a.idrak=null;inM()}else if(v==='في البيت'){e.a.perf='في وقتها';if(!HOME.includes(e.a.place))e.a.place='منفرد';e.a.idrak=null}else e.a.perf=v;delete e.miss;
       if(d.must&&v==='أدركتها')toast('الحمد لله، أدركت الصلاة، وتكبيرة الإحرام في المرة القادمة إن شاء الله')}
     if(a==='nset'){e.a[fid]=Number(e.a[fid]||0)===+v?0:+v;delete e.miss}
     if(a==='one'){e.a[fid]=e.a[fid]===v?null:v;delete e.miss}
