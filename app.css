@@ -492,4 +492,4 @@ body.dragging{user-select:none;-webkit-user-select:none}body.dragging .pl-row:no
 .cdot{position:absolute;top:2px;inset-inline-end:2px;width:9px;height:9px;border-radius:50%;border:2px solid var(--cream,#faf8f2);background:var(--forest)}
 .cdot.part,.cdot.busy{background:#e0a43a}.cdot.miss{background:var(--alert,#c8101b)}
 .wrap{padding-top:14px}
-.hx-t.sum{margin-bottom:14px}.hx-t.sum b{font-size:17px;line-height:1.6;font-weight:600}
+.hx-t.hsum{margin-bottom:14px}.hx-t.hsum b{font-size:17px;line-height:1.6;font-weight:600}

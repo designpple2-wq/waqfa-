@@ -518,7 +518,7 @@ function renderToday(){
     const PR=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']],ni=PR.findIndex(x=>x[0]===w.next.id);
     h+=`<section class="hero hx rise"><div class="hx-t"><div><span class="eyebrow">الصلاة القادمة</span><b>${esc(w.next.name)} ${hm(w.next.at)}</b></div><span class="hx-cd">بعد ${until(w.next.in)}</span></div>
      <div class="hx-seg">${PR.map(([id,n],i)=>`<div class="${i===ni?'cur':i<ni?'past':''}">${n}<b>${hm(P[id])}</b></div>`).join('')}</div>${schedHero()}${extra}${heroFoot(k,m)}</section>`}
-  else h+=`<section class="hero hx rise"><div class="hx-t sum"><div><span class="eyebrow">ملخص اليوم</span><b>${cheer(m)}</b></div>${m.heart!=null?`<span class="hx-cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div>${heroFoot(k,m)}</section>`;
+  else h+=`<section class="hero hx rise"><div class="hx-t hsum"><div><span class="eyebrow">ملخص اليوم</span><b>${cheer(m)}</b></div>${m.heart!=null?`<span class="hx-cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div>${heroFoot(k,m)}</section>`;
   if(APP!=='zad')h+=vowsCard();
   h+=planCard(k)+(jOn(k)?p40Card(k):'');
   if(j)h+=`<button class="card journey rise" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>${esc(JTYPES[j.type].label)}</b><span class="small muted">اليوم ${num(Math.max(1,Math.min(jDay(j),j.days)))} من ${num(j.days)}</span><span class="meter"><i style="width:${Math.min(100,jDay(j)/j.days*100)}%"></i></span></span>${ico('fwd')}</button>`;
