@@ -491,6 +491,9 @@ function p40Card(k){if(!db.p40.length)return '';const d=db.p40.filter(it=>p40don
    <div>${db.p40.map(it=>{const ok=p40done(it,k),auto=it.link&&byId(it.link);return `<div class="check ${ok?'done':''}">${tick('p40',`data-id="${it.id}"`,ok)}<div class="t"><span>${esc(it.text)}</span>${auto?`<span class="small muted">بيتعلّم لوحده لما تسجّل ${esc(auto.name)}</span>`:''}</div></div>`}).join('')}</div></section>`}
 /* ===== قراراتي + عدّاد الكلام عن الله ===== */
 const talkN=k=>((db.talk||{})[k]||{}).n||0,talkGoal=()=>db.talkGoal||25;
+function heroFoot(k,m){const r=15,c=2*Math.PI*r,p=Math.min(1,m.pct||0),mi=`<div class="hx-st hx-m"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="bg"/><circle cx="20" cy="20" r="${r}" class="fg" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><div><b>${m.mN?`${num(m.mDone)}<small>/${num(m.mN)}</small>`:num(m.rec)}</b><span>${m.mN?'مسلّماتي':'عمل'}</span></div></div>`;
+  if(APP==='zad')return `<div class="hx-f one">${mi}</div>`;const n=talkN(k),g=talkGoal();
+  return `<div class="hx-f"><div class="hx-st hx-k"><button class="hx-n" data-act="talk-goal" aria-label="تغيير الهدف"><b>${num(n)}<small>/${num(g)}</small></b><span>الكلام عن الله</span></button><span class="hx-b">${n?'<button class="hx-minus" data-act="talk" data-n="-1" aria-label="إنقاص واحدة">−</button>':''}<button class="hx-plus" data-act="talk" data-n="1" aria-label="مرة أخرى">+</button></span></div>${mi}</div>`}
 function talkCard(k){const n=talkN(k),g=talkGoal(),pc=Math.min(1,n/g);
   return `<section class="card talk rise"><div class="tk-r"><div class="tk-m"><div class="tk-l"><span>الكلام عن الله${k===dayKey()?' اليوم':''}</span><button class="tk-n" data-act="talk-goal" aria-label="تغيير الهدف"><b>${num(n)}</b>/${num(g)}</button></div><div class="tk-bar"><i style="width:${(pc*100).toFixed(0)}%"></i></div></div>
    ${n?'<button class="tk-minus" data-act="talk" data-n="-1" aria-label="إنقاص واحدة">−</button>':''}<button class="tk-plus" data-act="talk" data-n="1" aria-label="مرة أخرى">+</button></div></section>`}
@@ -511,10 +514,11 @@ function renderToday(){
   if(isT){const P=w.P;let extra='';
     if(w.next.in<=10){const i=Math.min(view.ready,READY.length);extra+=`<div class="ready"><span>${i<READY.length?`${num(i+1)}. ${READY[i]}`:'جاهز، ربنا يتقبّل.'}</span>${i<READY.length?'<button class="btn sm" data-act="ready">تم</button>':''}</div>`}
     if(j){const sh=(j.shura||{})[k];if(sh&&sh.assign){const mine=BAYANAT.concat(AMAL).filter(([id])=>sh.assign[id]&&sh.assign[id].mine);if(mine.length)extra+=`<div class="mine">عليك النهارده: <b>${mine.map(x=>x[1]).join('، ')}</b></div>`}}
-    h+=`<section class="hero rise">${ring(m.pct,m)}<div class="np"><span class="eyebrow">الصلاة القادمة</span><b>${esc(w.next.name)} ${hm(w.next.at)}</b><span class="cd">بعد ${until(w.next.in)}</span></div>
-     <div class="times">${[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].map(([id,n])=>`<div class="${w.next.id===id?'cur':''}">${n}<b>${hm(P[id])}</b></div>`).join('')}</div>${schedHero()}${extra}</section>`}
-  else h+=`<section class="hero rise">${ring(m.pct,m)}<div class="np"><span class="eyebrow">ملخص اليوم</span><b>${cheer(m)}</b>${m.heart!=null?`<span class="cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div></section>`;
-  if(APP!=='zad')h+=talkCard(k)+vowsCard();
+    const PR=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']],ni=PR.findIndex(x=>x[0]===w.next.id);
+    h+=`<section class="hero hx rise"><div class="hx-t"><div><span class="eyebrow">الصلاة القادمة</span><b>${esc(w.next.name)} ${hm(w.next.at)}</b></div><span class="hx-cd">بعد ${until(w.next.in)}</span></div>
+     <div class="hx-seg">${PR.map(([id,n],i)=>`<div class="${i===ni?'cur':i<ni?'past':''}">${n}<b>${hm(P[id])}</b></div>`).join('')}</div>${schedHero()}${extra}${heroFoot(k,m)}</section>`}
+  else h+=`<section class="hero hx rise"><div class="hx-t"><div><span class="eyebrow">ملخص اليوم</span><b>${cheer(m)}</b></div>${m.heart!=null?`<span class="hx-cd">حضور القلب ${num(Math.round(m.heart*100),'%')}</span>`:''}</div>${heroFoot(k,m)}</section>`;
+  if(APP!=='zad')h+=vowsCard();
   h+=planCard(k)+(jOn(k)?p40Card(k):'');
   if(j)h+=`<button class="card journey rise" data-act="go" data-v="khuruj" style="text-align:start"><span class="ic">${ico('map')}</span><span class="t"><b>${esc(JTYPES[j.type].label)}</b><span class="small muted">اليوم ${num(Math.max(1,Math.min(jDay(j),j.days)))} من ${num(j.days)}</span><span class="meter"><i style="width:${Math.min(100,jDay(j)/j.days*100)}%"></i></span></span>${ico('fwd')}</button>`;
   const cats=CATS.filter(c=>!['adab','nafs'].includes(c[0]));
