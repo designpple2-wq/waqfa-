@@ -505,3 +505,4 @@ body.dragging{user-select:none;-webkit-user-select:none}body.dragging .pl-row:no
 .srow .radio{width:20px;height:20px;flex:0 0 20px;border-radius:50%;border:2px solid var(--line)}.srow[aria-pressed="true"] .radio{border:6px solid var(--forest)}
 .sgrp .srow .t span{white-space:normal}
 details.dd{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}details.dd summary{cursor:pointer;color:var(--forest);font-weight:600;font-size:14px;list-style:none}details.dd summary::-webkit-details-marker{display:none}details.dd[open] summary{margin-bottom:10px}details.dd .inp+.btn{margin-top:8px}
+.sf-n{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:var(--fog,#edf1e7);color:var(--forest);font-size:12px;display:grid;place-items:center}

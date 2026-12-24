@@ -43,9 +43,9 @@ const cp=o=>JSON.parse(JSON.stringify(o));
 const H=(...ids)=>ids.map(i=>cp(Q[i]));
 const PERF3=(a,b,c)=>({id:'perf',label:'الأداء',type:'one',opts:[a,b,c]});
 const prayer=(id,name,slot,sunnah)=>({id,name,cat:'salah',slot,
- perf:[{id:'perf',label:'الصلاة',type:'one',opts:['في وقتها','قضاء','فاتتني']},
+ perf:[{id:'perf',label:'الوقت',type:'one',opts:['في وقتها','قضاء']},
   {id:'place',label:'صليت فين؟',type:'one',opts:['في المسجد','جماعة في البيت','منفرد'],mode:'m',when:[{f:'perf',in:['في وقتها','قضاء']}]},
-  {id:'idrak',label:'الإدراك',type:'one',opts:['تكبيرة الإحرام','أدركت الركعة الأولى','مسبوق','فاتتني الجماعة'],when:[{f:'perf',in:['في وقتها']},{f:'place',in:['في المسجد','جماعة في البيت'],orMode:'k'}]},
+  {id:'idrak',label:'الإدراك',type:'one',opts:['تكبيرة الإحرام','أدركت الركعة الأولى','مسبوق','بعد انتهاء الجماعة'],when:[{f:'perf',in:['في وقتها']},{f:'place',in:['في المسجد','جماعة في البيت'],orMode:'k'}]},
   {id:'row',label:'الصف',type:'one',opts:['الصف الأول','الصفوف الأولى','متأخر'],when:[{f:'perf',in:['في وقتها']},{f:'place',in:['في المسجد'],orMode:'k'}]},
   {id:'early',label:'التبكير',type:'one',opts:['قبل الأذان أو معه','مع الإقامة','بعد الإقامة'],when:[{f:'perf',in:['في وقتها']},{f:'place',in:['في المسجد'],orMode:'k'}]},
   ...(sunnah?[{id:'sunnah',label:'السنن الرواتب',type:'many',opts:sunnah}]:[])],
@@ -179,6 +179,8 @@ function migrate(d){const b=blank();
     d.deeds.forEach(y=>{if((y.perf||[]).some(f=>KBF.some(g=>g.id===f.id))){y.perf=y.perf.filter(f=>!KBF.some(g=>g.id===f.id));if(y.st&&y.st.orText)delete y.st.orText;if(y.link==='kb')delete y.link}});d.kb2=1}
   if(!d.fri){const dh=d.deeds.find(y=>y.id==='dhuhr');if(dh)dh.notDays=[5];d.fri=1}
   if(!d.mg1){renameTagIn(d,'رسائل','مفاهيم');d.mg1=1;d._mg=1}
+  if(!d.pr2){const FJ='فاتتني الجماعة',NJ='بعد انتهاء الجماعة',P=new Set();d.deeds.forEach(y=>{if(y.cat!=='salah')return;(y.perf||[]).forEach(f=>{if(f.id==='perf'&&f.opts){f.opts=f.opts.filter(o=>o!=='فاتتني');if(f.label==='الصلاة'&&(y.perf||[]).some(g=>g.id==='idrak'))f.label='الوقت'}if(f.id==='idrak'&&f.opts){f.opts=f.opts.map(o=>o===FJ?NJ:o);P.add(y.id)}});if(y.st&&y.st.map&&y.st.map['فاتتني'])delete y.st.map['فاتتني']});
+    Object.values(d.logs||{}).forEach(day=>{for(const id in day){const e=day[id];if(P.has(id)&&e&&e.a&&e.a.idrak===FJ)e.a.idrak=NJ}});d.pr2=1}
   d.version=4;return d}
 function normNotes(d){if((d.kb||[]).some(x=>x.type==='فائدة')){d.kbr=d.kbr||{};d.kb.filter(x=>x.type==='فائدة').forEach(x=>{if(!d.notes.some(n=>n.id===x.id))d.notes.push({id:x.id,k:x.k,text:x.t,ti:x.ti||'',h:x.h||'',src:x.src||'',topics:x.tags||[]});if(d.kbr['s|'+x.id]){d.kbr['n|'+x.id]=d.kbr['s|'+x.id];delete d.kbr['s|'+x.id]}});d.kb=d.kb.filter(x=>x.type!=='فائدة')}
   d.notes.forEach(n=>{if(!n.topics){n.topics=n.tag?[n.tag]:[];delete n.tag}n.topics.forEach(x=>{if(!d.noteCfg.topics.includes(x))d.noteCfg.topics.push(x)});if(n.src==null)n.src=''})}
@@ -246,7 +248,8 @@ const fieldsOf=d=>[...perfOf(d),...(d.heart||[]),...(d.noClose?[]:CLOSE)];
 const simple=()=>db.settings.simple!==false;
 const isPrayer=d=>d.cat==='salah'&&(d.perf||[]).some(f=>f.id==='idrak');
 const pqVal=e=>{const p=ans(e,'perf');return p==='في وقتها'?(ans(e,'idrak')==='تكبيرة الإحرام'?'تكبيرة الإحرام':'أدركتها'):p||null};
-function simpleFields(d){const hq=(d.heart||[]).find(f=>!INTENT.includes(f.id)&&f.type==='one');
+function simpleFields(d){if(Array.isArray(d.sf)&&d.sf.length)return d.sf.map(id=>id==='pq'?(isPrayer(d)?PQF:null):findF(d,id)).filter(Boolean);return simpleDef(d)}
+function simpleDef(d){const hq=(d.heart||[]).find(f=>!INTENT.includes(f.id)&&f.type==='one');
   if(isPrayer(d))return [PQF,findF(d,'sunnah'),hq].filter(Boolean);
   const st=d.st||{},P=perfOf(d).filter(f=>f.type!=='text');let F=[];
   if(st.avg)F=P;else{const key=st.f||st.num||st.counts||st.many,m=P.find(f=>f.id===key);if(m)F.push(m);
@@ -1460,7 +1463,8 @@ function mustSheet(){openSheet(function mustR(){const L=db.deeds.filter(d=>d.on&
   return {head:'<span class="eyebrow">الحاجات الثابتة في يومك</span><h2 class="title">مسلّماتي</h2>',
    body:`<p class="small muted">إذا أتممت مسلّماتك فيومك تام، وما زاد فهو زيادة خير.</p>`+G.filter(g=>g[1].length).map(([t,a])=>`<h3 class="lb" style="margin-top:14px">${t}</h3><div class="list">${a.map(d=>`<div class="row"><button class="tick" data-act="d-must" data-id="${d.id}" data-v="${d.must?0:1}" aria-pressed="${!!d.must}" aria-label="مسلّم">${ico('ok')}</button><button class="t" data-act="edit-deed" data-id="${d.id}" style="text-align:start"><b>${esc(d.name)}</b><span>${d.must?(mustLine(d)||'مسلّم'):'زيادة خير'}</span></button></div>`).join('')}</div>`).join(''),
    foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
-function openDeedEditor(id){openSheet(()=>{const d=byId(id);if(!d){closeSheet();return {head:'',body:''}}
+function openDeedEditor(id){view.edM=simple()?'s':'f';openSheet(()=>{const d=byId(id);if(!d){closeSheet();return {head:'',body:''}}
+  const edM=view.edM||'s',SF=simpleFields(d),sid=new Set(SF.map(f=>f.id)),AV=[...(isPrayer(d)?[PQF]:[]),...(d.perf||[]).filter(f=>!(isPrayer(d)&&(f.id==='perf'||f.id==='idrak'))),...(d.cat==='adab'||d.noClose?[]:(d.heart||[]))].filter(f=>!sid.has(f.id));
   const fEd=(f,sec)=>`<div class="ed-f"><div class="row-in"><input class="inp" data-act="fl-label" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${esc(f.label)}"><span class="badge">${(FTYPES.find(x=>x[0]===f.type)||[0,f.type==='counts'?'أعداد':'عيوب'])[1]}</span>${xbtn('fl-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}"`,'حذف السؤال')}</div>
     ${f.opts?`<div class="chips">${f.opts.map((o,i)=>`<span class="tag">${esc(o)}${xbtn('op-del',`data-id="${d.id}" data-s="${sec}" data-f="${f.id}" data-i="${i}"`)}</span>`).join('')}</div><div class="row-in"><input class="inp" id="op-${sec}-${f.id}" placeholder="اختيار جديد"><button class="btn ghost sm" data-act="op-add" data-id="${d.id}" data-s="${sec}" data-f="${f.id}">إضافة</button></div>`:''}
     ${f.type==='num'?`<div class="row-in"><span class="small">الهدف</span><input class="inp" type="number" inputmode="numeric" data-act="fl-goal" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${f.goal||''}"><span class="small">الوحدة</span><input class="inp" data-act="fl-unit" data-id="${d.id}" data-s="${sec}" data-f="${f.id}" value="${esc(f.unit||'')}"></div>`:''}
@@ -1473,9 +1477,12 @@ function openDeedEditor(id){openSheet(()=>{const d=byId(id);if(!d){closeSheet();
     <div class="fld"><span class="lb">التكرار</span><div class="seg">${[['','يومي'],['week','أسبوعي'],['month','شهري']].map(([v,t])=>`<button data-act="d-per" data-id="${d.id}" data-v="${v}" aria-pressed="${(d.period||'')===v}">${t}</button>`).join('')}</div>
      ${d.period?`<span class="small muted">يبقى ظاهرًا حتى تؤديه ${d.period==='week'?'في الأسبوع':'في الشهر'}.</span>`:`<span class="small muted">${d.days?'يظهر في الأيام المحددة فقط:':'يظهر كل يوم. اختر يومًا إن أردته في أيام معيّنة:'}</span><div class="chips">${[[6,'السبت'],[0,'الأحد'],[1,'الاثنين'],[2,'الثلاثاء'],[3,'الأربعاء'],[4,'الخميس'],[5,'الجمعة']].map(([n,t])=>`<button class="chip" data-act="d-day" data-id="${d.id}" data-v="${n}" aria-pressed="${!!d.days&&d.days.includes(n)}">${t}</button>`).join('')}</div>`}</div>
     <div class="fld"><span class="lb">وقته في اليوم</span><select class="inp" data-act="d-slot" data-id="${d.id}">${SLOTS.concat([['review','في محاسبة الليلة']]).map(([v,t])=>`<option value="${v}"${d.slot===v?' selected':''}>${t}</option>`).join('')}</select></div>
-    <div class="sec"><h3>${d.cat==='adab'?'النقط':'الأداء والتفاصيل'}</h3>${(d.perf||[]).map(f=>fEd(f,'perf')).join('')}${addF('perf')}</div>
-    ${d.cat==='adab'||d.noClose?'':`<div class="sec"><h3>وقفة القلب</h3>${(d.heart||[]).map(f=>fEd(f,'heart')).join('')}${addF('heart')}</div>`}`,
-   foot:`<button class="btn danger icon" data-act="d-del" data-id="${d.id}" aria-label="امسح">${ico('trash')}</button><button class="btn" data-act="close-sheet">تم</button>`}})}
+    <div class="fld"><span class="lb">الأسئلة</span><div class="seg">${[['s','في البسيط'],['f','في المفصّل']].map(([v,t])=>`<button data-act="ed-mode" data-v="${v}" aria-pressed="${edM===v}">${t}</button>`).join('')}</div></div>
+    ${edM==='s'?`<div class="sec">${SF.map((f,i)=>`<div class="ed-f"><div class="row-in"><b class="sf-n">${num(i+1)}</b><b style="flex:1">${esc(f.label)}</b>${xbtn('sf-del',`data-id="${d.id}" data-f="${f.id}"`,'إزالة من البسيط')}</div>${f.opts?`<div class="chips">${(f.id==='perf'&&isPrayer(d)?f.opts.filter(o=>o!=='فاتتني'):f.opts).map(o=>`<span class="tag">${esc(sl(o))}</span>`).join('')}</div>`:''}</div>`).join('')}
+      ${AV.length?`<div class="chips">${AV.map(f=>`<button class="chip" data-act="sf-add" data-id="${d.id}" data-f="${f.id}">+ ${esc(f.label)}</button>`).join('')}</div>`:''}</div>`
+    :`<div class="sec"><h3>${d.cat==='adab'?'النقط':'الأداء والتفاصيل'}</h3>${(d.perf||[]).map(f=>fEd(f,'perf')).join('')}${addF('perf')}</div>
+    ${d.cat==='adab'||d.noClose?'':`<div class="sec"><h3>وقفة القلب</h3>${(d.heart||[]).map(f=>fEd(f,'heart')).join('')}${addF('heart')}</div>`}`}`,
+   foot:`<button class="btn danger icon" data-act="d-del" data-id="${d.id}" aria-label="حذف">${ico('trash')}</button><button class="btn" data-act="close-sheet">تم</button>`}})}
 
 /* ---------- quick add ---------- */
 
@@ -1680,6 +1687,8 @@ document.addEventListener('click',ev=>{
   /* navigation */
   if(a==='go'){view.sub=v;if(v==='review')view.step=0;view.endAsk=false;closeSheet(true);render();scrollTo(0,0);return}
   if(a==='back'){view.sub=null;render();scrollTo(0,0);return}
+  if(a==='ed-mode'){view.edM=v;return paintSheet()}
+  if(a==='sf-del'||a==='sf-add'){const d=byId(b.dataset.id);if(!d)return;const L=simpleFields(d).map(f=>f.id),f=b.dataset.f;if(a==='sf-del'){if(L.length<2)return toast('يبقى سؤال واحد على الأقل');L.splice(L.indexOf(f),1)}else L.push(f);d.sf=L;return upd()}
   if(a==='allD'){view.allD=!view.allD;return render()}
   if(a==='go-khuruj'){view.sub='khuruj';return render()}
   if(a==='go-settings'){view.sub='settings';return render()}
