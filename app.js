@@ -491,9 +491,10 @@ function p40Card(k){if(!db.p40.length)return '';const d=db.p40.filter(it=>p40don
    <div>${db.p40.map(it=>{const ok=p40done(it,k),auto=it.link&&byId(it.link);return `<div class="check ${ok?'done':''}">${tick('p40',`data-id="${it.id}"`,ok)}<div class="t"><span>${esc(it.text)}</span>${auto?`<span class="small muted">بيتعلّم لوحده لما تسجّل ${esc(auto.name)}</span>`:''}</div></div>`}).join('')}</div></section>`}
 /* ===== قراراتي + عدّاد الكلام عن الله ===== */
 const talkN=k=>((db.talk||{})[k]||{}).n||0,talkGoal=()=>db.talkGoal||25;
-function heroFoot(k,m){const r=15,c=2*Math.PI*r,p=Math.min(1,m.pct||0),mi=`<div class="hx-st hx-m"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="bg"/><circle cx="20" cy="20" r="${r}" class="fg" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><div><b>${m.mN?`${num(m.mDone)}<small>/${num(m.mN)}</small>`:num(m.rec)}</b><span>${m.mN?'مسلّماتي':'عمل'}</span></div></div>`;
+function heroFoot(k,m){const r=16,c=2*Math.PI*r,p=Math.min(1,m.pct||0),fr=(a,b)=>`<bdi dir="ltr">${num(a)}${b!=null?`<small>/${num(b)}</small>`:''}</bdi>`;
+  const mi=`<div class="hx-st"><div class="hx-tx"><span>${m.mN?'مسلّماتي':'الأعمال'}</span><b>${m.mN?fr(m.mDone,m.mN):fr(m.rec)}</b></div><svg class="hx-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="bg"/><circle cx="20" cy="20" r="${r}" class="fg" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c*(1-p)).toFixed(1)}"/></svg></div>`;
   if(APP==='zad')return `<div class="hx-f one">${mi}</div>`;const n=talkN(k),g=talkGoal();
-  return `<div class="hx-f"><div class="hx-st hx-k"><button class="hx-n" data-act="talk-goal" aria-label="تغيير الهدف"><b>${num(n)}<small>/${num(g)}</small></b><span>الكلام عن الله</span></button><span class="hx-b">${n?'<button class="hx-minus" data-act="talk" data-n="-1" aria-label="إنقاص واحدة">−</button>':''}<button class="hx-plus" data-act="talk" data-n="1" aria-label="مرة أخرى">+</button></span></div>${mi}</div>`}
+  return `<div class="hx-f"><div class="hx-st"><button class="hx-tx" data-act="talk-goal" aria-label="تعديل العدد والهدف"><span>الكلام عن الله</span><b>${fr(n,g)}</b></button><button class="hx-plus" data-act="talk" data-n="1" aria-label="مرة أخرى">+</button></div>${mi}</div>`}
 function talkCard(k){const n=talkN(k),g=talkGoal(),pc=Math.min(1,n/g);
   return `<section class="card talk rise"><div class="tk-r"><div class="tk-m"><div class="tk-l"><span>الكلام عن الله${k===dayKey()?' اليوم':''}</span><button class="tk-n" data-act="talk-goal" aria-label="تغيير الهدف"><b>${num(n)}</b>/${num(g)}</button></div><div class="tk-bar"><i style="width:${(pc*100).toFixed(0)}%"></i></div></div>
    ${n?'<button class="tk-minus" data-act="talk" data-n="-1" aria-label="إنقاص واحدة">−</button>':''}<button class="tk-plus" data-act="talk" data-n="1" aria-label="مرة أخرى">+</button></div></section>`}
@@ -1689,8 +1690,9 @@ document.addEventListener('click',ev=>{
   if(a==='settings'){view.sub='settings';render();scrollTo(0,0);return}
   if(a==='cat'){view.sub='cat';view.cat=v;render();scrollTo(0,0);return}
   if(a==='filter'){view.filter=v;return render()}
-  if(a==='talk'){const k=view.day||dayKey();db.talk=db.talk||{};const n=Math.max(0,talkN(k)+(+b.dataset.n));db.talk[k]={n,t:Date.now()};save();if(+b.dataset.n>0&&navigator.vibrate)navigator.vibrate(15);if(n===talkGoal()&&+b.dataset.n>0)toast('ما شاء الله، وصلت هدف النهارده');return render()}
-  if(a==='talk-goal'){const g=parseInt(prompt('كام مرة في اليوم؟',talkGoal()),10);if(g>0){db.talkGoal=g;db.talkGoalU=Date.now();save();render()}return}
+  if(a==='talk'){const k=view.day||dayKey();db.talk=db.talk||{};const n=Math.max(0,talkN(k)+(+b.dataset.n));db.talk[k]={n,t:Date.now()};save();if(+b.dataset.n>0&&navigator.vibrate)navigator.vibrate(15);if(n===talkGoal()&&+b.dataset.n>0)toast('ما شاء الله، وصلت هدف النهارده');return sheetEl?upd():render()}
+  if(a==='talk-g'){db.talkGoal=Math.max(1,talkGoal()+(+b.dataset.n));db.talkGoalU=Date.now();return upd()}
+  if(a==='talk-goal')return openSheet(()=>{const k=view.day||dayKey(),st=(act,v,lab)=>`<div class="fld"><span class="lb">${lab}</span><div class="stp"><button class="btn ghost" data-act="${act}" data-n="-1" aria-label="إنقاص">−</button><b>${num(v)}</b><button class="btn ghost" data-act="${act}" data-n="1" aria-label="زيادة">+</button></div></div>`;return {head:'<h2 class="title">الكلام عن الله</h2>',body:st('talk',talkN(k),k===dayKey()?'عدد اليوم':'عدد هذا اليوم')+st('talk-g',talkGoal(),'الهدف اليومي')}});
   if(a==='vows-tog'){foldSet('vows',FOLD.vows===false);return render()}
   if(a==='plan-tog'){foldSet('plan',FOLD.plan===false);return render()}
   if(a==='vows-edit')return vowsSheet();
