@@ -496,10 +496,10 @@ function talkCard(k){const n=talkN(k),g=talkGoal(),pc=Math.min(1,n/g);
    <button class="tk-plus" data-act="talk" data-n="1" aria-label="مرة كمان">+</button></div>
    <div class="tk-bar"><i style="width:${(pc*100).toFixed(0)}%"></i></div>
    <div class="ch"><button class="link" data-act="talk" data-n="-1">− تراجع</button><button class="link" data-act="talk-goal">الهدف: ${num(g)}</button></div></section>`}
-function vowsCard(){const V=db.vows;if(!V||!(V.items||[]).length)return `<section class="card rise"><div class="ch"><h2>قراراتي</h2><button class="link" data-act="vows-edit">+ اكتب قراراتك</button></div><p class="small muted">النوايا اللي طالع بيها، تفضل قدامك كل يوم.</p></section>`;
+function vowsCard(){const V=db.vows;if(!V||!(V.items||[]).length)return `<section class="card rise"><div class="ch"><h2>قراراتي</h2><button class="link" data-act="vows-edit">+ اكتب قراراتك</button></div><p class="small muted">نواياك بعد الخروج، أمامك كل يوم.</p></section>`;
   const open=FOLD.vows!==false;
   return `<section class="card vows rise"><div class="ch"><button class="vw-h" data-act="vows-tog" aria-expanded="${open}"><h2>قراراتي</h2><span class="vw-c">${open?'▾':'◂'}</span></button><button class="link" data-act="vows-edit">تعديل</button></div>
-   ${V.head?`<p class="vw-in">${esc(V.head)}</p>`:''}${open?`<ol class="vw-l">${V.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</section>`}
+   ${V.head?`<p class="vw-in">${esc(V.head)}</p>`:''}${open?`<ol class="vw-l">${V.items.map((x,i)=>`<li><span class="vw-n">${i+1}</span><span>${esc(x)}</span></li>`).join('')}</ol>`:''}</section>`}
 function vowsSheet(){const V=db.vows||{};openSheet(()=>({head:'<span class="eyebrow">بعد الخروج</span><h2 class="title">قراراتي</h2>',
   body:`<div class="fld"><span class="lb">النية (سطر واحد)</span><input class="inp" id="vwHead" value="${esc(V.head||'')}" placeholder="إرضاء الله وإصلاح نفسي"></div>
    <div class="fld"><span class="lb">القرارات، كل قرار في سطر</span><textarea class="inp" id="vwItems" style="min-height:260px">${esc((V.items||[]).join('\n'))}</textarea></div>`,

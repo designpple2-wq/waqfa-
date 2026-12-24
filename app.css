@@ -450,3 +450,9 @@ body.dragging{user-select:none;-webkit-user-select:none}body.dragging .pl-row:no
 .pl-sep+.check{border-top:0}
 .check .t:has(.pl-old){flex-direction:row;align-items:center;gap:8px}
 .pl-old{flex:0 0 auto;display:inline-grid;color:#c98a1e;opacity:.85}
+.vows .ch .link{font-size:14px;color:var(--muted);font-weight:600}
+.vows .vw-in{margin:2px 0 0;padding:12px 14px;border-radius:14px;background:var(--fog,#edf1e7);color:var(--forest-deep);font-weight:600;font-size:15px;line-height:1.75;text-align:center}
+.vows .vw-l{list-style:none;padding:0;margin:4px 0 0;gap:0;counter-reset:none}
+.vows .vw-l li{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:15.5px;line-height:1.65}
+.vows .vw-l li:first-child{border-top:0}
+.vw-n{flex:0 0 24px;height:24px;margin-top:2px;border-radius:50%;background:var(--fog,#edf1e7);color:var(--forest);font-size:12px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
