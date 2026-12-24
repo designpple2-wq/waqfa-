@@ -437,3 +437,16 @@ select.inp{padding-left:44px}select.inp.sm{padding:4px 12px 4px 34px;background-
 body.dragging{user-select:none;-webkit-user-select:none}body.dragging .pl-row:not(.drag){transition:transform .15s}
 .pl-t:empty::before{content:attr(data-ph);color:var(--muted)}.pl-t{min-width:2ch;display:inline-block;min-height:1.6em}
 .pl-hint{margin:10px 0 0}
+.pl-list .check{align-items:center;gap:10px;padding:9px 0;border-top-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.pl-list .tick{width:22px;height:22px;flex-basis:22px;border-radius:7px;margin-top:0}
+.pl-list .tick svg{width:14px;height:14px}
+.pl-list .pl-t{line-height:1.6}
+.pl-list .check.done .pl-t{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.pl-list .x{width:28px;height:28px;flex-basis:28px;opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .3s}
+.pl-list .pl-row:focus-within .x{opacity:1;visibility:visible;transition:opacity .15s}
+.pl-list .pl-grip{opacity:.35;flex-basis:22px;width:22px;margin:0}
+.pl-list .pl-grip svg{width:14px;height:14px}
+.pl-sep{font-size:12px;font-weight:600;color:var(--muted);padding:14px 0 4px;border-top:1px solid var(--line);margin-top:4px}
+.pl-sep+.check{border-top:0}
+.check .t:has(.pl-old){flex-direction:row;align-items:center;gap:8px}
+.pl-old{flex:0 0 auto;display:inline-grid;color:#c98a1e;opacity:.85}
