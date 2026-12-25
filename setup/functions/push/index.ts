@@ -40,6 +40,33 @@ async function runCron() {
         if (await send(s, { title: "مراجعة الحفظ", body, tag: "rev", url: "" })) n++;
       }
     }
+    // تذكيرات الأعمال: من وقت كل عمل، مرة أو كل ساعة/ساعتين حتى يُسجَّل (حتى منتصف الليل)
+    if (s.app === "waqfa") {
+      const w = info.waqfa || {}, R = w.rem || {}, ids: string[] = (w.remDays || {})[day] || [];
+      const dn = new Set(w.day === day ? (w.dn || []) : []), rs = typeof sent.r === "object" && sent.r ? { ...sent.r } : {}, names: string[] = [];
+      for (const id of ids) {
+        const r = R[id]; if (!r || dn.has(id) || min < r.at) continue;
+        const l = rs[id] || {}, first = l.d !== day;
+        if (!first && (!r.rep || Date.now() - (l.at || 0) < r.rep * 3600e3 - 5 * 60e3)) continue;
+        rs[id] = { d: day, at: Date.now() }; names.push(r.n);
+      }
+      if (names.length) {
+        sent.r = rs; changed = true;
+        const body = names.length === 1 ? `لم تُسجِّل «${names[0]}» بعد` : `لم تُسجِّل بعد: ${names.join("، ")}`;
+        if (await send(s, { title: "تذكير", body, tag: "rem", url: "" })) n++;
+      }
+    }
+    // زاد اليوم: من وقته، كل ساعتين حتى تُتمّه
+    const ztT = p.zt === undefined ? "09:00" : p.zt;
+    if (s.app === "zad" && toMin(ztT) >= 0 && min >= toMin(ztT)) {
+      const z = info.zad || {}, left = z.day === day ? z.zt : 5, l = typeof sent.zt === "object" && sent.zt ? sent.zt : {};
+      const gap = l.d === day ? Date.now() - (l.at || 0) : Infinity;
+      if (left !== 0 && left != null && gap >= (+p.ztr || 2) * 3600e3 - 5 * 60e3) {
+        sent.zt = { d: day, at: Date.now() }; changed = true;
+        const body = z.day === day && left < 5 ? `باقي ${ar(left)} من زاد اليوم` : "زاد اليوم ينتظرك: حديث وآية وقصة ودعاء ومسألة";
+        if (await send(s, { title: "زاد اليوم", body, tag: "zt", url: "" })) n++;
+      }
+    }
     if (s.app === "waqfa" && toMin(p.wq) >= 0) {
       // تذكير وقفة الليلة: من وقتها، ثم كل ساعة حتى تُكمل المحاسبة (حتى الفجر)
       const w = info.waqfa || {}, m0 = toMin(p.wq), fj = (w.pt || {}).fajr ?? 300;
