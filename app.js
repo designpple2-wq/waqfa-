@@ -425,8 +425,9 @@ function pplLists(){const P=db.people||[],q=(view.pq||'').trim(),mode=view.pm||'
   return `<section class="slot"><div class="slot-h"><span>زيارات اليوم</span>${done.length?`<span class="small muted">تمت ${num(done.length)}</span>`:''}</div><div class="list">${[...done,...vis].map(pRow).join('')}${pend.length>vis.length?`<button class="zt-more" data-act="ppl-more">+ زيارة أخرى</button>`:''}</div>${done.length>=nv&&done.length?'<p class="small muted" style="margin:6px 2px 0">تمت زيارات اليوم، تقبّل الله.</p>':''}</section>
    ${cal.length?`<section class="slot"><div class="slot-h"><span>اتصالات اليوم</span></div><div class="list">${cal.map(pRow).join('')}</div></section>`:''}
    ${od>vis.length?`<button class="link" data-act="ppl-m" data-v="all" style="align-self:flex-start">تأخرت زيارة ${num(od)} — عرض الكل</button>`:''}`}
-function renderPpl(){const P=db.people||[],mode=view.pm||'today';
-  let h=top(P.length?`${num(P.length)} ${P.length>10?"شخصًا":P.length>2?"أشخاص":"شخص"}`:"",'الأحباب',`<button class="iconbtn" data-act="ppl-types" aria-label="الأنواع">${ico('gear')}</button>`);
+function renderPpl(){const P=db.people||[],mode=view.pm||'today',pd=!sheetEl&&pendLoad();
+  const pb=pd&&pd.items&&pd.items.length?`<section class="card pend rise"><div class="row-in"><span class="t" style="flex:1;display:flex;flex-direction:column"><b>استيراد لم يكتمل</b><span class="small muted">${num(pd.items.filter(x=>x.on).length)} محدَّد من ${num(pd.items.length)}</span></span><button class="btn sm" data-act="pi-resume">متابعة</button><button class="link danger" data-act="pi-drop">تجاهل</button></div></section>`:'';
+  let h=top(P.length?`${num(P.length)} ${P.length>10?"شخصًا":P.length>2?"أشخاص":"شخص"}`:"",'الأحباب',`<button class="iconbtn" data-act="ppl-types" aria-label="الأنواع">${ico('gear')}</button>`);h+=pb;
   if(!P.length)return h+`<section class="card rise"><h2>أضف أحبابك</h2><p class="lead">يذكّرك التطبيق كل يوم بمن حان وقت زيارته.</p><div class="stack">${pImpBtns()}<button class="btn ghost" data-act="ppl-add">إضافة شخص</button></div></section>`;
   h+=`<div class="psrch"><input class="inp" id="ppq" placeholder="ابحث بالاسم أو الرقم" value="${esc(view.pq||'')}" autocomplete="off"><button class="btn sm" data-act="ppl-add">+ إضافة</button></div>
    <div class="seg"><button data-act="ppl-m" data-v="today" aria-pressed="${mode==='today'}">اليوم</button><button data-act="ppl-m" data-v="all" aria-pressed="${mode==='all'}">الكل</button></div>
@@ -452,7 +453,8 @@ function pLog(p,k,x){const td=dayKey();p.log=p.log||[];p.log.push({d:td,k,...(x?
 function pUnlogToday(p){const td=dayKey();p.log=(p.log||[]).filter(l=>!(l.d===td&&l.k==='v'));const lv=p.log.filter(l=>l.k==='v').map(l=>l.d).sort().pop();if(lv)p.lv=lv;else delete p.lv}
 function vcfParse(txt){const out=[];txt.replace(/\r\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1).forEach(b=>{const L=b.split(/\r?\n/);let n='',ph=[];L.forEach(l=>{const m=l.match(/^([^:]+):(.*)$/);if(!m)return;const key=m[1].toUpperCase(),v=m[2].trim();if(key.startsWith('FN'))n=v;else if(key.startsWith('N')&&!n){n=v.split(';').filter(Boolean).reverse().join(' ')}else if(key.includes('TEL'))ph.push(v)});n=n.replace(/\\,/g,',').trim();if(n||ph.length)out.push({name:n||ph[0],phone:ph[0]||''})});return out}
 function listParse(txt){return txt.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{l=l.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));const m=l.match(/(\+?\d[\d\s\-()]{7,}\d)/);const ph=m?m[1]:'';const name=(m?l.replace(m[1],''):l).replace(/[|:\-–,،]+/g,' ').replace(/\s+/g,' ').trim();return {name:name||ph,phone:ph}}).filter(x=>x.name)}
-function pImport(list){const have=new Set((db.people||[]).map(p=>phKey(p.phone)).filter(Boolean)),seen=new Set();view.pimp={t:'new',items:list.map(x=>{const k=phKey(x.phone),dup=(k&&(have.has(k)||seen.has(k)));if(k)seen.add(k);return {...x,on:!dup,dup}})};
+const PEND='waqfa.pimp',pendSave=()=>{try{view.pimp?localStorage.setItem(PEND,JSON.stringify(view.pimp)):localStorage.removeItem(PEND)}catch(e){}},pendLoad=()=>{try{return JSON.parse(localStorage.getItem(PEND)||'null')}catch(e){return null}};
+function pImport(list,resume){if(resume){view.pimp=resume}else{const have=new Set((db.people||[]).map(p=>phKey(p.phone)).filter(Boolean)),seen=new Set();view.pimp={t:'new',items:list.map(x=>{const k=phKey(x.phone),dup=(k&&(have.has(k)||seen.has(k)));if(k)seen.add(k);return {...x,on:!dup,dup}})}}pendSave();
   openSheet(()=>{const I=view.pimp;if(!I)return {head:'',body:''};const n=I.items.filter(x=>x.on).length;return {head:`<span class="eyebrow">استيراد</span><h2 class="title">${num(I.items.length)} اسمًا</h2>`,
    body:`<div class="fld"><span class="lb">نوع من ستضيفهم</span><div class="chips">${PTs().map(t=>`<button class="chip" data-act="pi-type" data-v="${t.id}" aria-pressed="${I.t===t.id}">${esc(t.name)}</button>`).join('')}</div></div>
    <div class="row-in"><button class="link" data-act="pi-all" data-v="1">تحديد الكل</button><button class="link" data-act="pi-all" data-v="0">إلغاء التحديد</button></div>
@@ -1534,6 +1536,8 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id,d=id&&byId(id),k=view.day,fid=b.dataset.f,v=b.dataset.v;
   /* answers */
   if(a==='full'){view.full=!view.full;return paintSheet()}
+  if(a==='pi-resume'){const pd=pendLoad();if(pd)pImport(null,pd);return}
+  if(a==='pi-drop'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='اضغط للتأكيد';return}view.pimp=null;pendSave();return render()}
   if(a.startsWith('ppl-')||a.startsWith('np-')||a.startsWith('pi-')||a.startsWith('pt-')){const P=db.people||(db.people=[]),pp=id&&P.find(x=>x.id===id),td=dayKey();
     if(a==='ppl-open')return pOpen(id);if(a==='ppl-add'){view.npT=view.npT||'new';return pAdd()}if(a==='ppl-types')return pTypes();
     if(a==='ppl-m'){view.pm=v;view.pq='';render();return scrollTo(0,0)}if(a==='ppl-tf'){view.pt=v;return render()}
@@ -1551,8 +1555,8 @@ document.addEventListener('click',ev=>{
     if(a==='ppl-paste')return openSheet(()=>({head:'<span class="eyebrow">استيراد</span><h2 class="title">لصق قائمة</h2>',body:'<p class="small muted">كل شخص في سطر: الاسم والرقم.</p><textarea class="inp" id="pasteT" style="min-height:220px" placeholder="أحمد علي 01012345678\nمحمد حسن 01198765432"></textarea>',foot:'<button class="btn" data-act="pi-parse">متابعة</button>'}));
     if(a==='pi-parse'){const L=listParse(($('#pasteT')||{}).value||'');if(!L.length){toast('لم أجد أسماء');return}return pImport(L)}
     const I=view.pimp;
-    if(a==='pi-type'&&I){I.t=v;return paintSheet()}if(a==='pi-all'&&I){I.items.forEach(x=>x.on=v==='1');return paintSheet()}if(a==='pi-tog'&&I){const x=I.items[+v];x.on=!x.on;return paintSheet()}
-    if(a==='pi-save'&&I){const sel=I.items.filter(x=>x.on);sel.forEach(x=>P.push({id:uid('pp'),name:x.name,phone:x.phone,t:I.t,date:td}));view.pimp=null;save();closeSheet();view.pm='today';toast(`أُضيف ${sel.length} شخصًا`);return}
+    if(a==='pi-type'&&I){I.t=v;pendSave();return paintSheet()}if(a==='pi-all'&&I){I.items.forEach(x=>x.on=v==='1');pendSave();return paintSheet()}if(a==='pi-tog'&&I){const x=I.items[+v];x.on=!x.on;pendSave();return paintSheet()}
+    if(a==='pi-save'&&I){const sel=I.items.filter(x=>x.on);sel.forEach(x=>P.push({id:uid('pp'),name:x.name,phone:x.phone,t:I.t,date:td}));view.pimp=null;pendSave();save();closeSheet();view.pm='today';toast(`أُضيف ${sel.length} شخصًا`);return}
     if(a==='pt-add'){PTs().push({id:uid('t'),name:'نوع جديد',v:30,c:10});save();return paintSheet()}
     if(a==='pt-del'){const T=PTs(),t=T[+b.dataset.i];if(!t||!confirm(`حذف نوع «${t.name}»؟ من فيه سيصبح من «أحباب».`))return;T.splice(+b.dataset.i,1);save();paintSheet();return render()}
     return}
