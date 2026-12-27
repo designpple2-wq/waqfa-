@@ -530,3 +530,4 @@ details.dd{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}det
 .qs-bar{height:4px;border-radius:9px;background:var(--line);overflow:hidden}.qs-bar i{display:block;height:100%;background:var(--forest)}
 .qs-t{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.qs-t .btn:last-child:nth-child(odd){grid-column:1/-1}
 .sh-f:not(:has(*)){display:none}
+.nh{margin:18px 0 0;font-size:14px;font-weight:600;color:var(--muted)}

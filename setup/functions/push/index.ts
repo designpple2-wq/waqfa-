@@ -13,8 +13,8 @@ const cairo = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-C
 const toMin = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : -1; };
 const ar = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
 
-async function send(sub: any, msg: { title: string; body: string; tag: string; url: string }) {
-  try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 6 * 3600, urgency: "normal" }); return true; }
+async function send(sub: any, msg: { title: string; body: string; tag: string; url: string }, ttl = 6 * 3600, urgency: "normal" | "high" = "normal") {
+  try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: ttl, urgency }); return true; }
   catch (e: any) {
     const c = e?.statusCode; console.error(`push ${c} ${String(e?.body || e).slice(0, 120)}`);
     if (c === 404 || c === 410) await rest(`push_subs?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { method: "DELETE" });
@@ -54,6 +54,27 @@ async function runCron() {
         sent.r = rs; changed = true;
         const body = names.length === 1 ? `لم تُسجِّل «${names[0]}» بعد` : `لم تُسجِّل بعد: ${names.join("، ")}`;
         if (await send(s, { title: "تذكير", body, tag: "rem", url: "" })) n++;
+      }
+    }
+    // الصيام: قبلها بيوم، وليلتها، وقبل الفجر للسحور (الأيام ومواعيد الفجر محسوبة مسبقًا في التطبيق)
+    if (s.app === "waqfa" && (info.waqfa || {}).fast) {
+      const F = info.waqfa.fast, tom = new Date(Date.parse(day + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
+      const fd = toMin(p.fd === undefined ? "16:00" : p.fd), fn = toMin(p.fn === undefined ? "22:30" : p.fn), fs = p.fs === undefined ? 45 : +p.fs || 0;
+      const clk = (m: number) => ar((Math.floor(m / 60) + 11) % 12 + 1) + ":" + ar(m % 60).padStart(2, "٠");
+      if (fd >= 0 && F[tom] && min >= fd && min < fd + 180 && sent.fd !== tom) {
+        sent.fd = tom; changed = true;
+        if (await send(s, { title: "غدًا " + F[tom].n, body: `الفجر ${clk(F[tom].f)}`, tag: "fast", url: "" })) n++;
+      }
+      // «قبل النوم» قد يكون بعد منتصف الليل، فيكون الصيام في نفس اليوم
+      const nd = fn >= 0 && fn < 240 ? day : tom;
+      if (fn >= 0 && F[nd] && min >= fn && min < fn + 90 && (nd === tom || min < F[nd].f) && sent.fn !== nd) {
+        sent.fn = nd; changed = true;
+        if (await send(s, { title: "انوِ الصيام قبل النوم", body: `${F[nd].n} · الفجر ${clk(F[nd].f)}`, tag: "fast", url: "" })) n++;
+      }
+      const f = F[day];
+      if (fs && f && min >= f.f - fs - 9 && min < f.f && sent.fs !== day) {
+        sent.fs = day; changed = true;
+        if (await send(s, { title: "وقت السحور", body: `باقي ${ar(f.f - min)} دقيقة على الفجر · ${f.n}`, tag: "fast", url: "" }, Math.max(60, (f.f - min) * 60), "high")) n++;
       }
     }
     // زاد اليوم: من وقته، كل ساعتين حتى تُتمّه
