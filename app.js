@@ -243,8 +243,12 @@ const byId=id=>db.deeds.find(x=>x.id===id);
 const jOn=k=>db.journeys.find(j=>k>=j.start&&(j.status==='active'||k<=j.end));
 const mode=k=>jOn(k)?'k':'m';
 const wd=k=>fromKey(k).getDay();
-const fits=(d,k)=>(!d.modes||d.modes.includes(mode(k)))&&(!d.days||d.days.includes(wd(k)))&&(!d.notDays||!d.notDays.includes(wd(k)))&&(!d.from||k>=d.from)&&(!d.fast||fastFits(d,k));
-const baydOn=k=>{const b=byId('bayd');return !!b&&b.on&&fits(b,k)};
+const fits0=(d,k)=>(!d.modes||d.modes.includes(mode(k)))&&(!d.days||d.days.includes(wd(k)))&&(!d.notDays||!d.notDays.includes(wd(k)))&&(!d.from||k>=d.from)&&(!d.fast||fastFits(d,k));
+/* معذور: فترات لا يُحسب فيها العمل ولا يُذكَّر به (d.pz=[{f,t}])، إلا إن أدّاه فعلًا */
+const pzOf=(d,k)=>(d.pz||[]).find(z=>k>=z.f&&k<=z.t),excused=(d,k)=>!!d.pz&&!!pzOf(d,k)&&!['done','part'].includes(stOf(d,k)),fits=(d,k)=>fits0(d,k)&&!excused(d,k);
+const EVER='9999-12-31',pzTxt=z=>z.t===EVER?'':z.t===dayKey()?'اليوم':'حتى '+fmt(z.t,{weekday:'long'});
+const pplZ=x=>{const z=(db.settings.pplZ||{})[x],k=dayKey();return z&&k>=z.f&&k<=z.t?z:null};
+const baydOn=k=>{const b=byId('bayd');return !!b&&b.on&&fits0(b,k)};
 function fastFits(d,k){return fastOK(k)&&(!d.hij||d.hij.includes(hij(k).d))&&(d.id!=='sawm2'||!baydOn(k))}
 function fastName(d,k){const w=()=>fmt(k,{weekday:'long'});if(d.id==='sawm2'&&d.name==='صيام الاثنين والخميس')return 'صيام '+w().replace(/^يوم /,'');const s=byId('sawm2');if(d.id==='bayd'&&d.name==='صيام الأيام البيض'&&s&&s.on&&(s.days||[]).includes(wd(k)))return `صيام ${w()} والأيام البيض`;return d.name}
 const daily=(k=view.day)=>db.deeds.filter(d=>d.on&&!d.period&&fits(d,k));
@@ -376,9 +380,10 @@ function fieldHTML(d,f,e,k){if(!visible(f,e,k))return '';const v=ans(e,f.id),A=`
     h+=`<p class="fdua">«اللهم اهدني لأحسن الأخلاق، لا يهدي لأحسنها إلا أنت، واصرف عني سيئها، لا يصرف عني سيئها إلا أنت»</p><button class="link" data-act="zad-go" data-v="faults" style="align-self:flex-start">التزكية</button>`}
   return h+'</div>'}
 function deedBody(d,k){const e=(db.logs[k]||{})[d.id]||{a:{}},mb=d.st&&!d.st.f&&!d.st.avg&&!isPrayer(d)?`<button class="missbtn" data-act="miss" data-id="${d.id}">${e.miss?'تراجع: سأسجّل لاحقًا':'ليس اليوم'}</button>`:'';
+  const xz=!isPrayer(d)&&!['adab','nafs'].includes(d.cat)&&!['done','part'].includes(status(d,e,k))?`<button class="missbtn" data-act="exc-open" data-id="${d.id}">تسجيل عذر</button>`:'';
   const lk=(d.link==='shura'&&activeJ()?`<button class="btn ghost" data-act="go" data-v="shura">فتح المشورة</button>`:'')+(d.link==='kb'?`<button class="btn ghost" data-act="zad-go" data-v="kb">المكتبة</button>`:'')+(d.link==='duas'?`<button class="btn ghost" data-act="zad-go" data-v="duas">فتح الأدعية</button>`:'');
-  if(simple()&&!view.full)return `<div class="sec">${simpleFields(d).map(f=>fieldHTML(d,f,e,k)).join('')}${mb}</div><button class="link" data-act="full" style="align-self:flex-start">كل التفاصيل والأسئلة</button>${lk}`;
-  let h=`<div class="sec">${perfOf(d).map(f=>fieldHTML(d,f,e,k)).join('')}${mb}</div>`;
+  if(simple()&&!view.full)return `<div class="sec">${simpleFields(d).map(f=>fieldHTML(d,f,e,k)).join('')}${mb||xz?`<div class="mrow">${mb}${xz}</div>`:''}</div><button class="link" data-act="full" style="align-self:flex-start">كل التفاصيل والأسئلة</button>${lk}`;
+  let h=`<div class="sec">${perfOf(d).map(f=>fieldHTML(d,f,e,k)).join('')}${mb||xz?`<div class="mrow">${mb}${xz}</div>`:''}</div>`;
   if((d.heart||[]).length)h+=`<div class="sec heart"><h3>وقفة القلب</h3>${d.heart.map(f=>fieldHTML(d,f,e,k)).join('')}</div>`;
   if(!d.noClose)h+=`<div class="sec"><h3>بعد العمل</h3>${CLOSE.map(f=>fieldHTML(d,f,e,k)).join('')}</div>`;
   h+=lk;if(simple())h+=`<button class="link" data-act="full" style="align-self:flex-start">أسئلة أقل</button>`;
@@ -410,6 +415,14 @@ const fitTA=(root=document)=>root.querySelectorAll('textarea.inp').forEach(x=>{c
 function paintSheet(keepScroll=true,fresh=false){if(!sheetEl)return;const r=sheetRender();const b=sheetEl.querySelector('.sh-b'),st=b.scrollTop,P=fresh?(e,h)=>{e.innerHTML=h}:morph;
   P(sheetEl.querySelector('.hh'),r.head);P(b,r.body);P(sheetEl.querySelector('.sh-f'),r.foot||'<button class="btn" data-act="close-sheet">تم</button>');fitTA(b);if(keepScroll)b.scrollTop=st;keepOpen();tickProg();rtDock()}
 function closeSheet(silent){if(sheetEl){sheetEl.remove();sheetEl=null;document.body.classList.remove('lock');if(!silent){view.openK='';keepOpen();if(bgPend)setTimeout(bgPaint,50);render();if(view.kbiBack){const fb=view.kbiBack;view.kbiBack=null;openFault(fb)}else if(view.dhBack){const db2=view.dhBack;view.dhBack=null;openDeedHist(db2)}else if(view.mustBack){view.mustBack=false;mustSheet()}}}}
+const XDUR=[['1','اليوم'],['3','3 أيام'],['7','أسبوع'],['0','غير محدد']];
+function excList(k,sel){return [...(APP!=='zad'&&(db.people||[]).length&&k===dayKey()?[['ppl:v','زيارات الأحباب'],['ppl:c','اتصالات الأحباب']]:[]),...db.deeds.filter(d=>d.on&&(d.id===sel||((['jamaai','fardi'].includes(d.cat)||d.fast)&&(!d.modes||d.modes.includes(mode(k)))))).map(d=>[d.id,d.name])]}
+function openExc(sel,k){view.exc={k,n:'1',s:{[sel]:true}};openSheet(()=>{const X=view.exc;if(!X)return {head:'',body:''};const n=Object.values(X.s).filter(Boolean).length;
+  return {head:'<h2 class="title">تسجيل عذر</h2>',body:`<div class="fld"><span class="lb">المدة</span><div class="seg">${XDUR.map(([v,t])=>`<button data-act="exc-n" data-v="${v}" aria-pressed="${X.n===v}">${v==='1'&&k!==dayKey()?'هذا اليوم':t}</button>`).join('')}</div></div>
+   <div class="fld"><span class="lb">الأعمال</span><div class="chips">${excList(k,sel).map(([v,t])=>`<button class="chip" data-act="exc-s" data-v="${v}" aria-pressed="${!!X.s[v]}">${esc(t)}</button>`).join('')}</div></div>`,
+   foot:`<button class="btn" data-act="exc-ok" ${n?'':'disabled'}>تطبيق</button>`}})}
+function excEnd(d,k){d.pz=(d.pz||[]).flatMap(z=>k<z.f||k>z.t?[z]:k===dayKey()?(z.f<k?[{f:z.f,t:shift(k,-1)}]:[]):[...(z.f<k?[{f:z.f,t:shift(k,-1)}]:[]),...(z.t>k?[{f:shift(k,1),t:z.t}]:[])]);if(!d.pz.length)delete d.pz}
+function excSec(k){const L=db.deeds.filter(d=>d.on&&d.slot!=='review'&&fits0(d,k)&&excused(d,k));return L.length?`<section class="slot rise"><div class="slot-h"><span>معذور</span></div><div class="list">${L.map(d=>`<div class="row xrow"><span class="t"><b>${esc(dname(d,k))}</b>${pzTxt(pzOf(d,k))?`<span>${esc(pzTxt(pzOf(d,k)))}</span>`:''}</span><button class="link" data-act="exc-end" data-id="${d.id}">استئناف</button></div>`).join('')}</div></section>`:''}
 function openDeed(id,k=view.day){const d=byId(id);if(!d)return;view.full=false;
   openSheet(()=>{return {head:`<div class="ch"><span class="eyebrow">${esc((CATS.find(c=>c[0]===d.cat)||[])[1]||'')}${d.must?' · من مسلّماتي':''}${k!==dayKey()?' · '+fmt(k,{weekday:'long',day:'numeric',month:'long'}):''}</span>${dBadge(d,(db.logs[k]||{})[d.id],k)}</div><h2 class="title">${esc(dname(d,k))}</h2>`,body:deedBody(d,k)}})}
 
@@ -439,18 +452,18 @@ function pRow(p,noT){const S=view.psel;if(S)return `<button class="row prow" dat
 const pDone=(p,k,d)=>k==='v'?p.lv===d:(p.lc===d||p.lv===d);
 function pDay(p,k,old){const on=pDone(p,k,dayKey());return `<div class="row prow${on?' ok':''}">${pMain(p,pMeta(p),old&&!on)}${k==='c'?pWa(p):''}${pTel(p)}<button class="qchk ${on?'s-done':''}" data-act="${k==='v'?'ppl-v':'ppl-c'}" data-id="${p.id}" aria-label="${k==='v'?'تمت الزيارة':'تم الاتصال'}" aria-pressed="${on}">${on?ico('ok'):''}</button></div>`}
 /* قائمة اليوم: ما لم يتم يُرحَّل لليوم التالي أولًا، والزائد عن العدد ينتظر دوره */
-function pplQ(){const td=dayKey(),P=db.people||[],S=db.settings,by=new Map(P.map(p=>[p.id,p])),base={v:S.pplV||1,c:S.pplC||3},was=JSON.stringify(S.pplQ||null);let Q=S.pplQ?JSON.parse(was):null;
-  if(!Q||Q.d!==td){const o=Q||{d:'9999'},left=k=>[...(o[k]||[]),...((o.w||{})[k]||[])].filter((i,n,A)=>{const p=by.get(i);if(!p||A.indexOf(i)!==n)return false;const l=k==='v'?p.lv:[p.lv,p.lc].filter(Boolean).sort().pop();return !(l&&l>=o.d)}),v=left('v'),c=left('c').filter(i=>!v.includes(i));Q={d:td,v:v.slice(0,base.v),c:c.slice(0,base.c),w:{v:v.slice(base.v),c:c.slice(base.c)},x:{v:0,c:0},old:[...v,...c]}}
+function pplQ(){const td=dayKey(),P=db.people||[],S=db.settings,by=new Map(P.map(p=>[p.id,p])),base={v:pplZ('v')?0:S.pplV||1,c:pplZ('c')?0:S.pplC||3},was=JSON.stringify(S.pplQ||null);let Q=S.pplQ?JSON.parse(was):null;
+  if(!Q||Q.d!==td){const o=Q||{d:'9999'},left=k=>[...(o[k]||[]),...((o.w||{})[k]||[])].filter((i,n,A)=>{const p=by.get(i);if(!p||A.indexOf(i)!==n)return false;const l=k==='v'?p.lv:[p.lv,p.lc].filter(Boolean).sort().pop();return !(l&&l>=o.d)}),v=left('v'),c=left('c').filter(i=>!v.slice(0,base.v).includes(i));Q={d:td,v:v.slice(0,base.v),c:c.slice(0,base.c),w:{v:v.slice(base.v),c:c.slice(base.c)},x:{v:0,c:0},old:[...v,...c]}}
   ['v','c'].forEach(k=>{const ok=p=>p&&(k==='v'||p.phone),oth=k==='v'?'c':'v';Q[k]=Q[k].filter(i=>ok(by.get(i)));Q.w[k]=Q.w[k].filter(i=>ok(by.get(i)));
     P.forEach(p=>{if((k==='v'?p.lv:p.lc)===td&&!Q[k].includes(p.id)&&(k==='v'||!Q.v.includes(p.id)))Q[k].push(p.id)});
-    const n=base[k]+Q.x[k],done=i=>pDone(by.get(i),k,td);
+    const n=pplZ(k)?0:base[k]+Q.x[k],done=i=>pDone(by.get(i),k,td);
     while(Q[k].length>n){let j=-1;Q[k].forEach((i,x)=>{if(!done(i))j=x});if(j<0)break;Q.w[k].unshift(Q[k].splice(j,1)[0])}
-    while(Q[k].length<n){let i=Q.w[k].shift();if(!i){const p=P.filter(p=>ok(p)&&!Q[k].includes(p.id)&&!Q[oth].includes(p.id)&&!pDone(p,'c',td)&&(k==='v'||Q[k].length>=base.c||pRatio(p,'c')>=1)).sort((a,b)=>pRatio(b,k)-pRatio(a,k))[0];if(!p)break;i=p.id}Q[k].push(i)}});
+    while(Q[k].length<n){let i=Q.w[k].shift();if(!i){const p=P.filter(p=>ok(p)&&!Q[k].includes(p.id)&&!Q[oth].includes(p.id)&&!pDone(p,'c',td)&&(k==='v'||Q[k].length>=base.c||pRatio(p,'c')>=1)).sort((a,b)=>pRatio(b,k)-pRatio(a,k))[0];if(!p)break;i=p.id}else if(k==='v'&&Q.c.includes(i)&&!pDone(by.get(i),'c',td))Q.c=Q.c.filter(x=>x!==i);Q[k].push(i)}});
   if(JSON.stringify(Q)!==was){S.pplQ=Q;save()}return {v:Q.v.map(i=>by.get(i)),c:Q.c.map(i=>by.get(i)),old:new Set(Q.old)}}
 const TH_ORD={new:0,pros:1,know:2,hab:3},thDay=k=>(db.settings.thD||[3,4]).includes(fromKey(k).getDay()),thWk=k=>periodStart(k,'week');
-const pSec=(t,n,m,body)=>`<section class="slot"><div class="slot-h"><span>${t}</span><span class="tm"><bdi dir="ltr">${num(n)}/${num(m)}</bdi></span></div><div class="list">${body}</div></section>`;
+const pSec=(t,n,m,body,z)=>`<section class="slot"><div class="slot-h"><span>${t}</span>${z?`<button class="link zlink" data-act="exc-open" data-id="ppl:${z}" aria-label="تسجيل عذر"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg></button>`:''}<span class="tm"><bdi dir="ltr">${num(n)}/${num(m)}</bdi></span></div><div class="list">${body}</div></section>`;
 function thSec(P,td){const ws=thWk(td),L=P.filter(p=>p.phone&&TH_ORD[ptOf(p).id]!=null).sort((a,b)=>(TH_ORD[ptOf(a).id]-TH_ORD[ptOf(b).id])||(a.lc||'').localeCompare(b.lc||'')),pend=L.filter(p=>!(p.lt&&p.lt>=ws)),show=view.thAll?pend:pend.slice(0,10);
-  return pSec('تحصيل اللقاء',L.length-pend.length,L.length,show.map(p=>`<div class="row prow">${pMain(p,pMeta(p))}${pWa(p)}${pTel(p)}<button class="qchk" data-act="ppl-th" data-id="${p.id}" aria-label="تم التحصيل"></button></div>`).join('')+(pend.length>show.length?`<button class="zt-more" data-act="ppl-thall">عرض الكل (${num(pend.length)})</button>`:'')+(pend.length?'':'<p class="pnone">تم تحصيل الجميع هذا الأسبوع</p>'))}
+  return pSec('تحصيل اللقاء',L.length-pend.length,L.length,show.map(p=>`<div class="row prow">${pMain(p,pMeta(p))}${pWa(p)}${pTel(p)}<button class="qchk" data-act="ppl-th" data-id="${p.id}" aria-label="تم التحصيل"></button></div>`).join('')+(pend.length>show.length?`<button class="zt-more" data-act="ppl-thall">عرض الكل (${num(pend.length)})</button>`:'')+(pend.length?'':'<p class="pnone">تم تحصيل الجميع هذا الأسبوع</p>'),'c')}
 const nrm=t=>String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652]/g,''),dig=t=>String(t||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');
 function pplAll(){const q=nrm((view.pq||'').trim()),dq=dig(q),tf=view.pt||'';return (db.people||[]).filter(p=>(!tf||ptOf(p).id===tf)&&(!q||nrm(p.name).includes(q)||nrm(p.area).includes(q)||(dq.length>2&&dig(p.phone).includes(dq)))).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar',{sensitivity:'base'}))}
 const pCount=n=>`${num(n)} ${n===1?'شخص':n===2?'شخصان':n%100>=3&&n%100<=10?'أشخاص':'شخصًا'}`;
@@ -458,9 +471,9 @@ function pplLists(){const P=db.people||[];
   if((view.pm||'today')==='all'){const L=pplAll(),S=view.psel,tf=view.pt||'',all=S&&L.length&&L.every(p=>S[p.id]);
     return `<div class="phead"><span>${pCount(L.length)}</span>${!L.length?'':S?`<button class="link" data-act="ppl-selall">${all?'إلغاء تحديد الكل':'تحديد الكل'}</button>`:`<button class="link" data-act="ppl-sort">تصنيف سريع</button><button class="link" data-act="ppl-seli">تحديد</button>`}</div>
     ${L.length?`<div class="list">${L.map(p=>pRow(p,!!tf)).join('')}</div>`:`<div class="list"><p class="pnone">${view.pq?'لا نتائج':'لا أحد هنا بعد'}</p></div>`}`}
-  const td=dayKey(),Q=pplQ(),more=(k,t)=>P.some(p=>!Q.v.includes(p)&&!Q.c.includes(p)&&(k==='v'||p.phone))?`<button class="zt-more" data-act="ppl-more" data-v="${k}">+ ${t}</button>`:'',dn=k=>Q[k].filter(p=>pDone(p,k,td)).length;
-  return pSec('زيارات اليوم',dn('v'),Q.v.length,Q.v.map(p=>pDay(p,'v',Q.old.has(p.id))).join('')+more('v','زيارة أخرى'))
-   +(thDay(td)?thSec(P,td):pSec('اتصالات اليوم',dn('c'),Q.c.length,Q.c.map(p=>pDay(p,'c',Q.old.has(p.id))).join('')+more('c','اتصال آخر')))}
+  const td=dayKey(),Q=pplQ(),zs=(k,t)=>{const z=pplZ(k);return z?`<section class="slot"><div class="slot-h"><span>${t}</span></div><div class="list"><div class="row xrow"><span class="t"><b>معذور</b>${pzTxt(z)?`<span>${esc(pzTxt(z))}</span>`:''}</span><button class="link" data-act="exc-pend" data-v="${k}">استئناف</button></div></div></section>`:''},more=(k,t)=>P.some(p=>!Q.v.includes(p)&&!Q.c.includes(p)&&(k==='v'||p.phone))?`<button class="zt-more" data-act="ppl-more" data-v="${k}">+ ${t}</button>`:'',dn=k=>Q[k].filter(p=>pDone(p,k,td)).length;
+  return (zs('v','زيارات اليوم')||pSec('زيارات اليوم',dn('v'),Q.v.length,Q.v.map(p=>pDay(p,'v',Q.old.has(p.id))).join('')+more('v','زيارة أخرى'),'v'))
+   +(zs('c',thDay(td)?'تحصيل اللقاء':'اتصالات اليوم')||(thDay(td)?thSec(P,td):pSec('اتصالات اليوم',dn('c'),Q.c.length,Q.c.map(p=>pDay(p,'c',Q.old.has(p.id))).join('')+more('c','اتصال آخر'),'c')))}
 function renderPpl(){const P=db.people||[],mode=view.pm||'today',S=view.psel,sn=S?P.filter(p=>S[p.id]).length:0,pd=!sheetEl&&pendLoad(),tf=view.pt||'';
   if(S)return `<header class="top hd"><button class="link" data-act="ppl-selx">إلغاء</button><b>${sn?`${num(sn)} محدَّد`:'تحديد'}</b><span class="ghostw">إلغاء</span></header>${pTools(P,tf)}<div id="pplList" class="pstack">${pplLists()}</div>
    <div class="pmove"><span>${sn?`نقل ${num(sn)} إلى`:'اختر من تريد نقلهم'}</span><div class="pmv">${PTs().map(t=>`<button data-act="ppl-mv" data-v="${t.id}" ${sn?'':'disabled'}>${esc(t.name)}</button>`).join('')}</div></div>`;
@@ -585,6 +598,7 @@ function renderToday(){
     h+=`<section class="slot rise"><div class="slot-h"><span>${sn}</span>${cur?'<span class="now">الآن</span>':''}${tm[sid]?`<span class="tm">${hm(tm[sid])}</span>`:''}</div><div class="list">${list.map(d=>deedRow(d,k)).join('')}</div></section>`});
   const per=periodic(k).filter(d=>view.filter==='all'||d.cat===view.filter);
   if(per.length)h+=`<section class="slot rise"><div class="slot-h"><span>أعمال الأسبوع والشهر</span></div><div class="list">${per.map(d=>deedRow(d,k)).join('')}</div></section>`;
+  h+=excSec(k);
   const r=db.reviews[k]||{};
   h+=`<section class="hero rise" style="grid-template-columns:1fr"><div class="np"><span class="eyebrow">قبل النوم</span><b>محاسبة الليلة</b><span class="small" style="color:rgba(255,255,255,.7)">${r.done?'خلّصت محاسبة اليوم ده ✓':'الآداب، وتزكية النفس، والمعاملات، وخطة الغد'}</span></div><div class="hbtns"><button class="btn" data-act="go" data-v="${r.done?'harvest':'review'}" style="background:var(--neon);color:var(--ink)">${r.done?'حصاد اليوم':'ابدأ المحاسبة'}</button>${r.done?'<button class="link" data-act="go" data-v="review" style="color:rgba(255,255,255,.75)">مراجعة المحاسبة</button>':''}</div></section>`;
   return h}
@@ -1643,6 +1657,13 @@ document.addEventListener('click',ev=>{
     if(a==='miss')e.miss=!e.miss;
     return upd()}
   if(a==='open')return openDeed(id);
+  if(a==='exc-open'){const k=view.day;return openExc(b.dataset.id,k)}
+  if(a==='exc-n'){view.exc.n=v;return paintSheet()}if(a==='exc-s'){view.exc.s[v]=!view.exc.s[v];return paintSheet()}
+  if(a==='exc-ok'){const X=view.exc;if(!X)return;const k=X.k,z={f:k,t:X.n==='0'?EVER:shift(k,+X.n-1)},S=Object.keys(X.s).filter(i=>X.s[i]),bk=S.filter(i=>!i.startsWith('ppl:')).map(byId).filter(Boolean).map(d=>[d.id,cp(d.pz||[])]),bz=cp(db.settings.pplZ||{});
+    S.forEach(i=>{if(i.startsWith('ppl:')){db.settings.pplZ={...(db.settings.pplZ||{}),[i.slice(4)]:z};return}const d=byId(i);if(d){excEnd(d,k);d.pz=[...(d.pz||[]).filter(o=>o.t<k),z]}});view.exc=null;save();closeSheet();
+    return undoToast(z.t===EVER?'معذور':'معذور '+(k===dayKey()?pzTxt(z):'في هذا اليوم'),()=>{bk.forEach(([i,p])=>{const d=byId(i);if(d){if(p.length)d.pz=p;else delete d.pz}});db.settings.pplZ=bz})}
+  if(a==='exc-end'){if(d)excEnd(d,view.day);save();return render()}
+  if(a==='exc-pend'){const z={...(db.settings.pplZ||{})};delete z[v];db.settings.pplZ=z;save();return render()}
   if(a==='close-sheet'&&sheetEl&&sheetRender===capR&&APP==='zad'){const t=$('#capText');if(t)capOf().t=t.value;view.capEdit=false;save();closeSheet();const q=document.querySelector('[data-act=quick]');if(q)q.click();return}
   if(a==='close-sheet')return closeSheet();
   if(a==='cap-wipe'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط مرة أخرى للمسح';return}const id=capCurV;db.caps=(db.caps||[]).filter(x=>x.id!==id);(db.gone=db.gone||{})[id]=Date.now();jrnlDel(id);setCapCur(null);save();toast('اتمسح الدرس');return paintSheet()}
