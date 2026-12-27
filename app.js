@@ -403,8 +403,8 @@ function openDeed(id,k=view.day){const d=byId(id);if(!d)return;view.full=false;
 
 /* ================= screens ================= */
 /* ===== الأحباب ===== */
-const PT0=[{id:'new',name:'جديد',v:45,c:7},{id:'weak',name:'يحتاج تقوية',v:60,c:14},{id:'resp',name:'مسؤول',v:90,c:21},{id:'hab',name:'أحباب',v:150,c:45},{id:'know',name:'معارف',v:180,c:60}];
-const PTs=()=>{if(!Array.isArray(db.ptypes)||!db.ptypes.length)db.ptypes=PT0.map(x=>({...x}));if((db.ptv||0)<2){db.ptypes.forEach(t=>{const d=PT0.find(x=>x.id===t.id);if(d&&!t.ed){t.v=d.v;t.c=d.c}});db.ptv=2}return db.ptypes};
+const PT0=[{id:'resp',name:'مسؤول',v:21,c:7},{id:'hab',name:'أحباب',v:30,c:14},{id:'new',name:'جديد',v:30,c:7},{id:'pros',name:'مدعوّ',v:60,c:14},{id:'know',name:'معارف',v:90,c:30}];
+const PTs=()=>{if(!Array.isArray(db.ptypes)||!db.ptypes.length)db.ptypes=PT0.map(x=>({...x}));if((db.ptv||0)<3){const old=db.ptypes,ex=old.filter(t=>!PT0.some(d=>d.id===t.id)&&t.id!=='weak');db.ptypes=[...PT0.map(d=>({...d,name:(old.find(t=>t.id===d.id&&t.ed)||d).name})),...ex];(db.people||[]).forEach(p=>{if(p.t==='weak')p.t='new'});db.ptv=3}return db.ptypes};
 const ptOf=p=>PTs().find(t=>t.id===p.t)||PTs().find(t=>t.id==='hab')||PTs()[0];
 const dsince=k=>k?Math.max(0,Math.round((new Date(dayKey())-new Date(k))/864e5)):null;
 const PHI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg>';
@@ -414,12 +414,18 @@ const phKey=s=>phN(s).replace(/\D/g,'').slice(-10);
 function pRatio(p,kind){const t=ptOf(p),iv=Math.max(1,kind==='v'?t.v:t.c),last=kind==='v'?p.lv:[p.lv,p.lc].filter(Boolean).sort().pop();if(!last){const i=PTs().indexOf(t);return 1.5-i*.05}return dsince(last)/iv}
 function pAgo(k){const n=dsince(k);return n==null?'':n===0?'اليوم':n===1?'أمس':`منذ ${num(n)} ${n<=10?'أيام':'يومًا'}`}
 function pSub(p){const t=ptOf(p);return `${t.name} · ${p.lv?'آخر زيارة '+pAgo(p.lv):'لم يُزر بعد'}${p.lc&&(!p.lv||p.lc>p.lv)?' · اتصال '+pAgo(p.lc):''}`}
-function pRow(p){const vt=p.lv===dayKey(),od=pRatio(p,'v')>1;
+function pRow(p){const vt=p.lv===dayKey(),od=pRatio(p,'v')>1,S=view.psel;
+  if(S)return `<button class="row prow" data-act="ppl-sel" data-id="${p.id}"><span class="qchk ${S[p.id]?'s-done':''}">${S[p.id]?ico('ok'):''}</span><span class="t"><b>${esc(p.name)}</b><span>${esc(ptOf(p).name)}</span></span></button>`;
   return `<div class="row prow${od&&!vt?' od':''}"><button class="rh" data-act="ppl-open" data-id="${p.id}"><span class="ic pav">${esc((p.name||'؟').trim()[0])}</span><span class="t"><b>${esc(p.name)}</b><span>${esc(pSub(p))}</span></span></button>${p.phone?`<a class="pcall" href="tel:${esc(phN(p.phone))}" data-act="ppl-call" data-id="${p.id}" aria-label="اتصال">${PHI}</a>`:''}<button class="qchk ${vt?'s-done':''}" data-act="ppl-v" data-id="${p.id}" aria-label="${vt?'إلغاء زيارة اليوم':'تمت الزيارة'}">${vt?ico('ok'):''}</button></div>`}
 function pplLists(){const P=db.people||[],q=(view.pq||'').trim(),mode=view.pm||'today',tf=view.pt||'';
   if(q){const L=P.filter(p=>(p.name||'').includes(q)||(p.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'#')||(p.area||'').includes(q));return L.length?`<div class="list">${L.map(pRow).join('')}</div>`:'<p class="lead">لا نتائج.</p>'}
   if(mode==='all'){const L=P.filter(p=>!tf||p.t===tf||(!p.t&&tf==='hab')).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v'));
-    return `<div class="chips">${[['','الكل'],...PTs().map(t=>[t.id,t.name])].map(([v,l])=>`<button class="chip" data-act="ppl-tf" data-v="${v}" aria-pressed="${tf===v}">${esc(l)} ${num(v?P.filter(p=>(p.t||'hab')===v).length:P.length)}</button>`).join('')}</div><div class="list">${L.map(pRow).join('')||'<p class="lead">لا أحد في هذا النوع.</p>'}</div>`}
+    const S=view.psel,sn=S?Object.keys(S).filter(k=>S[k]).length:0,tn=tf?(PTs().find(t=>t.id===tf)||{}).name:'';
+    return `<div class="chips hs">${[['','الكل'],...PTs().map(t=>[t.id,t.name])].map(([v,l])=>`<button class="chip" data-act="ppl-tf" data-v="${v}" aria-pressed="${tf===v}">${esc(l)} <span class="cn">${num(v?P.filter(p=>(p.t||'hab')===v).length:P.length)}</span></button>`).join('')}</div>
+    ${S?`<div class="pbar2"><button class="link" data-act="ppl-selall">${sn===L.length?'إلغاء الكل':'تحديد الكل'}</button><span class="small muted">${num(sn)} محدَّد</span><button class="link" data-act="ppl-selx">إلغاء</button></div>`
+      :`<div class="pbar2"><button class="btn ghost sm" data-act="ppl-sort" ${L.length?'':'disabled'}>تصنيف سريع</button><button class="btn ghost sm" data-act="ppl-seli" ${L.length?'':'disabled'}>تحديد</button>${tf&&hasCP()?`<button class="btn ghost sm" data-act="ppl-cp" data-t="${tf}">+ إلى ${esc(tn)}</button>`:''}</div>`}
+    <div class="list">${L.map(pRow).join('')||'<p class="lead">لا أحد في هذا النوع.</p>'}</div>
+    ${S&&sn?`<div class="pmove"><span class="small">نقل ${num(sn)} إلى</span><div class="chips">${PTs().map(t=>`<button class="chip" data-act="ppl-mv" data-v="${t.id}">${esc(t.name)}</button>`).join('')}</div></div>`:''}`}
   const td=dayKey(),X=db.settings.pplX&&db.settings.pplX.d===td?db.settings.pplX.n:0,nv=(db.settings.pplV||1)+X,done=P.filter(p=>p.lv===td),pend=P.filter(p=>p.lv!==td).sort((a,b)=>pRatio(b,'v')-pRatio(a,'v')),vis=pend.slice(0,Math.max(0,nv-done.length)),vids=new Set([...vis,...done].map(p=>p.id)),
     cal=P.filter(p=>!vids.has(p.id)&&p.phone&&p.lc!==td&&pRatio(p,'c')>=1).sort((a,b)=>pRatio(b,'c')-pRatio(a,'c')).slice(0,5),od=P.filter(p=>pRatio(p,'v')>1).length;
   return `<section class="slot"><div class="slot-h"><span>زيارات اليوم</span>${done.length?`<span class="small muted">تمت ${num(done.length)}</span>`:''}</div><div class="list">${[...done,...vis].map(pRow).join('')}${pend.length>vis.length?`<button class="zt-more" data-act="ppl-more">+ زيارة أخرى</button>`:''}</div>${done.length>=nv&&done.length?'<p class="small muted" style="margin:6px 2px 0">تمت زيارات اليوم، تقبّل الله.</p>':''}</section>
@@ -435,6 +441,10 @@ function renderPpl(){const P=db.people||[],mode=view.pm||'today',pd=!sheetEl&&pe
   return h}
 const hasCP=()=>'contacts' in navigator&&'select' in navigator.contacts;
 function pImpBtns(){return `<button class="btn" data-act="${hasCP()?'ppl-cp':'ppl-cphelp'}">اختيار من جهات الاتصال</button><label class="btn ghost">من ملف جهات اتصال (vCard)<input type="file" accept=".vcf,text/vcard,text/x-vcard" data-act="ppl-vcf" hidden></label><label class="btn ghost">من صور قائمة واتساب<input type="file" accept="image/*" multiple data-act="ppl-img" hidden></label><button class="btn ghost" data-act="ppl-paste">لصق قائمة أسماء وأرقام</button>`}
+function pSort(){openSheet(()=>{const Q=view.qs;if(!Q)return {head:'',body:''};const p=(db.people||[]).find(x=>x.id===Q.ids[Q.i]);if(!p)return {head:'',body:''};
+  return {head:`<span class="eyebrow">تصنيف سريع · ${num(Q.i+1)} من ${num(Q.ids.length)}</span><h2 class="title">${esc(p.name)}</h2>`,
+   body:`<div class="qs-bar"><i style="width:${(Q.i/Q.ids.length*100).toFixed(1)}%"></i></div>${p.phone?`<p class="small muted" dir="ltr" style="text-align:end">${esc(p.phone)}</p>`:''}<div class="qs-t">${PTs().map(t=>`<button class="btn ${p.t===t.id?'':'ghost'}" data-act="qs-t" data-v="${t.id}">${esc(t.name)}</button>`).join('')}</div>`,
+   foot:`<button class="btn ghost" data-act="qs-back" ${Q.h.length?'':'disabled'}>رجوع</button><button class="btn ghost" data-act="qs-skip">تخطّي</button>`}})}
 function pOpen(id){openSheet(()=>{const p=(db.people||[]).find(x=>x.id===id);if(!p)return {head:'',body:''};const L=(p.log||[]).slice().reverse();
   return {head:`<span class="eyebrow">${esc(ptOf(p).name)}</span><h2 class="title">${esc(p.name)}</h2>`,
    body:`<div class="pact">${p.phone?`<a class="btn ghost sm" href="tel:${esc(phN(p.phone))}" data-act="ppl-call" data-id="${p.id}">${PHI} اتصال</a><a class="btn ghost sm" href="https://wa.me/${esc(phN(p.phone).replace(/\D/g,''))}" target="_blank" rel="noopener">${WAI} واتساب</a>`:''}</div>
@@ -1538,9 +1548,15 @@ document.addEventListener('click',ev=>{
   if(a==='full'){view.full=!view.full;return paintSheet()}
   if(a==='pi-resume'){const pd=pendLoad();if(pd)pImport(null,pd);return}
   if(a==='pi-drop'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='اضغط للتأكيد';return}view.pimp=null;pendSave();return render()}
-  if(a.startsWith('ppl-')||a.startsWith('np-')||a.startsWith('pi-')||a.startsWith('pt-')){const P=db.people||(db.people=[]),pp=id&&P.find(x=>x.id===id),td=dayKey();
+  if(a.startsWith('ppl-')||a.startsWith('np-')||a.startsWith('pi-')||a.startsWith('pt-')||a.startsWith('qs-')){const P=db.people||(db.people=[]),pp=id&&P.find(x=>x.id===id),td=dayKey();
     if(a==='ppl-open')return pOpen(id);if(a==='ppl-add'){view.npT=view.npT||'new';return pAdd()}if(a==='ppl-types')return pTypes();
-    if(a==='ppl-m'){view.pm=v;view.pq='';render();return scrollTo(0,0)}if(a==='ppl-tf'){view.pt=v;return render()}
+    if(a==='ppl-m'){view.pm=v;view.pq='';render();return scrollTo(0,0)}if(a==='ppl-tf'){view.pt=v;view.psel=null;return render()}
+    if(a==='ppl-seli'){view.psel={};return render()}if(a==='ppl-selx'){view.psel=null;return render()}
+    if(a==='ppl-sel'){const S=view.psel||(view.psel={});S[id]=!S[id];return render()}
+    if(a==='ppl-selall'){const tf=view.pt||'',L=P.filter(p=>!tf||p.t===tf||(!p.t&&tf==='hab')),S=view.psel||{},all=L.every(p=>S[p.id]);view.psel={};if(!all)L.forEach(p=>view.psel[p.id]=true);return render()}
+    if(a==='ppl-mv'){const S=view.psel||{},L=P.filter(p=>S[p.id]);L.forEach(p=>p.t=v);view.psel=null;save();toast(`نُقل ${L.length} إلى ${(PTs().find(t=>t.id===v)||{}).name}`);return render()}
+    if(a==='ppl-sort'){const tf=view.pt||'',L=P.filter(p=>!tf||p.t===tf||(!p.t&&tf==='hab'));view.qs={ids:L.map(p=>p.id),i:0,h:[]};return pSort()}
+    if(a==='qs-t'||a==='qs-skip'||a==='qs-back'){const Q=view.qs;if(!Q)return;if(a==='qs-back'){const l=Q.h.pop();if(l){const p=P.find(x=>x.id===l.id);if(p)p.t=l.t;Q.i=l.i;save()}return paintSheet()}if(a==='qs-t'){const p=P.find(x=>x.id===Q.ids[Q.i]);if(p){Q.h.push({id:p.id,t:p.t,i:Q.i});p.t=v;save()}}Q.i++;if(Q.i>=Q.ids.length){closeSheet();view.qs=null;toast('انتهى التصنيف');return}return paintSheet()}
     if(a==='ppl-more'){const X=db.settings.pplX&&db.settings.pplX.d===td?db.settings.pplX.n:0,dn=P.filter(p=>p.lv===td).length,nv=(db.settings.pplV||1)+X;db.settings.pplX={d:td,n:X+1+Math.max(0,dn-nv)};save();return render()}
     if(a==='ppl-nv'){db.settings.pplV=((db.settings.pplV||1)%5)+1;save();return render()}
     if(a==='ppl-v'&&pp){buzz();if(pp.lv===td){pUnlogToday(pp);toast('أُلغيت زيارة اليوم')}else{pLog(pp,'v');toast(`سُجّلت زيارة ${pp.name}، تقبّل الله`)}save();return render()}
@@ -1550,7 +1566,7 @@ document.addEventListener('click',ev=>{
     if(a==='ppl-del'&&pp){if(!confirm(`حذف ${pp.name}؟`))return;db.people=P.filter(x=>x!==pp);save();closeSheet();return}
     if(a==='np-type'){view.npT=v;return paintSheet()}
     if(a==='np-save'){const n=($('#npName').value||'').trim(),ph=($('#npPhone').value||'').trim();if(!n){toast('اكتب الاسم');return}if(ph&&P.some(x=>phKey(x.phone)===phKey(ph))){toast('هذا الرقم موجود بالفعل',true);return}P.push({id:uid('pp'),name:n,phone:ph,t:view.npT||'new',date:td});save();closeSheet();toast('أُضيف');return}
-    if(a==='ppl-cp'){(async()=>{try{const r=await navigator.contacts.select(['name','tel'],{multiple:true});const L=(r||[]).map(c=>({name:((c.name||[])[0]||'').trim(),phone:((c.tel||[])[0]||'').trim()})).filter(x=>x.name||x.phone).map(x=>({name:x.name||x.phone,phone:x.phone}));if(L.length)pImport(L)}catch(e){toast('تعذّر فتح جهات الاتصال',true)}})();return}
+    if(a==='ppl-cp'){(async()=>{try{const r=await navigator.contacts.select(['name','tel'],{multiple:true});const L=(r||[]).map(c=>({name:((c.name||[])[0]||'').trim(),phone:((c.tel||[])[0]||'').trim()})).filter(x=>x.name||x.phone).map(x=>({name:x.name||x.phone,phone:x.phone}));if(L.length){pImport(L);if(b.dataset.t&&view.pimp){view.pimp.t=b.dataset.t;pendSave();paintSheet()}}}catch(e){toast('تعذّر فتح جهات الاتصال',true)}})();return}
     if(a==='ppl-cphelp')return openSheet(()=>({head:'<span class="eyebrow">مرة واحدة فقط</span><h2 class="title">تفعيل اختيار جهات الاتصال</h2>',body:`<p class="lead">نظام آيفون يمنع المواقع والتطبيقات المثبتة من الويب من فتح جهات الاتصال إلا بعد تفعيل خيار في الإعدادات:</p><ol class="steps"><li>افتح <b>الإعدادات</b> ثم <b>التطبيقات</b> ثم <b>Safari</b>.</li><li>انزل إلى <b>متقدم</b> ثم <b>Feature Flags</b>.</li><li>فعّل <b>Contact Picker API</b>.</li><li>أغلق وقفة تمامًا وافتحه من جديد.</li></ol><p class="small muted">بعدها يفتح زر «اختيار من جهات الاتصال» قائمتك مباشرة، وتحدد كل من تريد مرة واحدة.</p><p class="small muted">إلى أن تفعّله: يمكنك أخذ لقطات شاشة لقائمة أعضاء مجموعة واتساب ورفعها، أو لصق قائمة.</p>`}));
     if(a==='ppl-paste')return openSheet(()=>({head:'<span class="eyebrow">استيراد</span><h2 class="title">لصق قائمة</h2>',body:'<p class="small muted">كل شخص في سطر: الاسم والرقم.</p><textarea class="inp" id="pasteT" style="min-height:220px" placeholder="أحمد علي 01012345678\nمحمد حسن 01198765432"></textarea>',foot:'<button class="btn" data-act="pi-parse">متابعة</button>'}));
     if(a==='pi-parse'){const L=listParse(($('#pasteT')||{}).value||'');if(!L.length){toast('لم أجد أسماء');return}return pImport(L)}
