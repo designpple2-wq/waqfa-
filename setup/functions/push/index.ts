@@ -36,7 +36,7 @@ async function runCron() {
       const z = info.zad || {};
       const left = z.day === day ? z.left : ((z.dueBy || {})[day] ?? null);
       if (left == null || left > 0) {
-        const body = left ? `عندك ${ar(left)} للمراجعة النهارده${z.day === day && z.pins ? `، منهم ${ar(z.pins)} متفق عليه` : ""}` : "افتح زاد وراجع محفوظاتك";
+        const body = left ? `لديك ${ar(left)} للمراجعة اليوم${z.day === day && z.pins ? `، منها ${ar(z.pins)} متفق عليه` : ""}` : "افتح زاد وراجع محفوظاتك";
         if (await send(s, { title: "مراجعة الحفظ", body, tag: "rev", url: "" })) n++;
       }
     }
@@ -77,12 +77,12 @@ async function runCron() {
         if (await send(s, { title: "وقت السحور", body: `باقي ${ar(f.f - min)} دقيقة على الفجر · ${f.n}`, tag: "fast", url: "" }, Math.max(60, (f.f - min) * 60), "high")) n++;
       }
     }
-    // زاد اليوم: من وقته، كل ساعتين حتى تُتمّه
+    // زاد اليوم: من وقته، كل ساعتين حتى تُتمّه (إن لم يصل العدد من التطبيق نعدّه غير منجز)
     const ztT = p.zt === undefined ? "09:00" : p.zt;
     if (s.app === "zad" && toMin(ztT) >= 0 && min >= toMin(ztT)) {
-      const z = info.zad || {}, left = z.day === day ? z.zt : 5, l = typeof sent.zt === "object" && sent.zt ? sent.zt : {};
+      const z = info.zad || {}, left = z.day === day ? z.zt ?? 5 : 5, l = typeof sent.zt === "object" && sent.zt ? sent.zt : {};
       const gap = l.d === day ? Date.now() - (l.at || 0) : Infinity;
-      if (left !== 0 && left != null && gap >= (+p.ztr || 2) * 3600e3 - 5 * 60e3) {
+      if (left !== 0 && gap >= (+p.ztr || 2) * 3600e3 - 5 * 60e3) {
         sent.zt = { d: day, at: Date.now() }; changed = true;
         const body = z.day === day && left < 5 ? `باقي ${ar(left)} من زاد اليوم` : "زاد اليوم ينتظرك: حديث وآية وقصة ودعاء ومسألة";
         if (await send(s, { title: "زاد اليوم", body, tag: "zt", url: "" })) n++;
@@ -126,9 +126,9 @@ async function runCron() {
       const fresh = (pinsFor.get(s.user_id) || []).filter((x: any) => !seen.includes(x.id));
       if (fresh.length) {
         sent.pins = { day, ids: [...seen, ...fresh.map((x: any) => x.id)] }; changed = true;
-        const who = String(fresh[0].author_email || "").split("@")[0] || "صاحبك";
+        const who = String(fresh[0].author_email || "").split("@")[0] || "رفيقك";
         const ti = fresh[0].data?.ti || String(fresh[0].data?.t || "").split("\n")[0].slice(0, 50);
-        const body = fresh.length === 1 ? `${who} ثبّت «${ti}» متفق عليه اليوم` : `${who} ثبّت ${ar(fresh.length)} حاجات متفق عليها اليوم`;
+        const body = fresh.length === 1 ? `${who} ثبّت «${ti}» متفق عليه اليوم` : `${who} ثبّت ${ar(fresh.length)} متفقًا عليها اليوم`;
         if (await send(s, { title: "📌 متفق عليه اليوم", body, tag: "pin", url: "" })) n++;
       }
     }
@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
       const app = body.app === "waqfa" ? "waqfa" : "zad";
       const subs = await rest(`push_subs?user_id=eq.${uid}&app=eq.${app}&select=*`) || [];
       let n = 0;
-      for (const s of subs) if (await send(s, { title: app === "zad" ? "زاد" : "وقفة", body: "الإشعارات شغالة ✓", tag: "test", url: "" })) n++;
+      for (const s of subs) if (await send(s, { title: app === "zad" ? "زاد" : "وقفة", body: "الإشعارات تعمل ✓", tag: "test", url: "" })) n++;
       return json({ sent: n, subs: subs.length });
     }
     return json({ error: "bad" }, 400);
