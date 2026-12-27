@@ -514,3 +514,4 @@ details.dd{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}det
 .qs-bar{height:4px;border-radius:9px;background:var(--line);overflow:hidden}.qs-bar i{display:block;height:100%;background:var(--forest)}
 .qs-t{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.qs-t .btn:last-child:nth-child(odd){grid-column:1/-1}
 .pbar2{margin:2px 0}
+.slot+.slot{margin-top:16px}
