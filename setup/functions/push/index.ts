@@ -30,16 +30,6 @@ async function runCron() {
   for (const s of subs) {
     const p = s.prefs || {}, info = s.info || {}, sent = { ...(s.sent || {}) };
     let changed = false;
-    const due = (key: string, t: string) => { const m = toMin(t); return m >= 0 && min >= m && min < m + 180 && sent[key] !== day; };
-    if (s.app === "zad" && due("rev", p.rev)) {
-      sent.rev = day; changed = true;
-      const z = info.zad || {};
-      const left = z.day === day ? z.left : ((z.dueBy || {})[day] ?? null);
-      if (left == null || left > 0) {
-        const body = left ? `لديك ${ar(left)} للمراجعة اليوم${z.day === day && z.pins ? `، منها ${ar(z.pins)} متفق عليه` : ""}` : "افتح زاد وراجع محفوظاتك";
-        if (await send(s, { title: "مراجعة الحفظ", body, tag: "rev", url: "" })) n++;
-      }
-    }
     // تذكيرات الأعمال: من وقت كل عمل، مرة أو كل ساعة/ساعتين حتى يُسجَّل (حتى منتصف الليل)
     if (s.app === "waqfa") {
       const w = info.waqfa || {}, R = w.rem || {}, ids: string[] = (w.remDays || {})[day] || [];
@@ -77,15 +67,23 @@ async function runCron() {
         if (await send(s, { title: "وقت السحور", body: `باقي ${ar(f.f - min)} دقيقة على الفجر · ${f.n}`, tag: "fast", url: "" }, Math.max(60, (f.f - min) * 60), "high")) n++;
       }
     }
-    // زاد اليوم: من وقته، كل ساعتين حتى تُتمّه (إن لم يصل العدد من التطبيق نعدّه غير منجز)
-    const ztT = p.zt === undefined ? "09:00" : p.zt;
-    if (s.app === "zad" && toMin(ztT) >= 0 && min >= toMin(ztT)) {
-      const z = info.zad || {}, left = z.day === day ? z.zt ?? 5 : 5, l = typeof sent.zt === "object" && sent.zt ? sent.zt : {};
-      const gap = l.d === day ? Date.now() - (l.at || 0) : Infinity;
-      if (left !== 0 && gap >= (+p.ztr || 2) * 3600e3 - 5 * 60e3) {
-        sent.zt = { d: day, at: Date.now() }; changed = true;
-        const body = z.day === day && left < 5 ? `باقي ${ar(left)} من زاد اليوم` : "زاد اليوم ينتظرك: حديث وآية وقصة ودعاء ومسألة";
-        if (await send(s, { title: "زاد اليوم", body, tag: "zt", url: "" })) n++;
+    // زاد: تذكير واحد للمذاكرة (زاد اليوم) والمراجعة، يتكرر من البداية إلى النهاية (قد تكون بعد منتصف الليل)، ويذكر الباقي منهما فقط
+    const z0 = toMin(p.zt === undefined ? "09:00" : p.zt), z1 = toMin(p.zte || "02:00");
+    if (s.app === "zad" && z0 >= 0) {
+      const over = z1 <= z0, late = over && min <= z1, z = info.zad || {};
+      const zday = late ? new Date(Date.parse(day + "T12:00:00Z") - 864e5).toISOString().slice(0, 10) : day;
+      const fresh = z.day === zday || (late && z.day === day), l = typeof sent.zt === "object" && sent.zt ? sent.zt : {};
+      const gap = l.d === zday ? Date.now() - (l.at || 0) : Infinity;
+      if ((late || (min >= z0 && (over || min <= z1))) && gap >= (+p.ztr || 2) * 3600e3 - 5 * 60e3) {
+        // null = لم يصل العدد من التطبيق، فنعدّه غير منجز
+        const st: number | null = fresh ? z.zt ?? null : null, rv: number | null = fresh ? z.left ?? null : (z.dueBy || {})[zday] ?? null;
+        const A = st !== 0, B = rv !== 0;
+        if (A || B) {
+          sent.zt = { d: zday, at: Date.now() }; changed = true;
+          const title = "لا تنسَ " + [A && "المذاكرة", B && "المراجعة"].filter(Boolean).join(" و");
+          const body = [A && "زاد اليوم" + (st ? `: ${ar(st)}` : ""), B && "مراجعة الحفظ" + (rv ? `: ${ar(rv)}` : "")].filter(Boolean).join(" · ");
+          if (await send(s, { title, body, tag: "zt", url: "" }, 2 * 3600)) n++;
+        }
       }
     }
     if (s.app === "waqfa" && toMin(p.wq) >= 0) {

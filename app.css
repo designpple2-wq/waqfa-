@@ -534,3 +534,5 @@ details.dd{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}det
 .mrow{display:flex;gap:20px;align-items:center}
 .xrow{display:flex;align-items:center;gap:12px;padding:12px 16px}.xrow .t{flex:1;min-width:0;display:flex;flex-direction:column}.xrow .t b{font-weight:500;color:var(--muted)}.xrow .t span{font-size:12.5px;color:var(--muted)}
 .zlink{width:32px;height:32px;margin-block:-6px;display:grid;place-items:center;border-radius:50%;background:var(--fog);color:var(--muted)}.zlink svg{width:16px;height:16px}
+.nz{flex-wrap:wrap}.nz3{flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nz3 label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}.nz3 label:last-child{grid-column:1/-1}.nz3 .inp{flex:1;width:100%;min-width:0;height:44px;padding:0 12px;box-sizing:border-box}.nz3 input{direction:ltr}
+.nz3 input::-webkit-calendar-picker-indicator{display:none}
