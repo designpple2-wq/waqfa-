@@ -81,7 +81,8 @@ async function runCron() {
         if (A || B) {
           sent.zt = { d: zday, at: Date.now() }; changed = true;
           const title = "لا تنسَ " + [A && "المذاكرة", B && "المراجعة"].filter(Boolean).join(" و");
-          const body = [A && "زاد اليوم" + (st ? `: ${ar(st)}` : ""), B && "مراجعة الحفظ" + (rv ? `: ${ar(rv)}` : "")].filter(Boolean).join(" · ");
+const parts = [A && st && `${ar(st)} جديد`, B && rv && `${ar(rv)} مراجعة`].filter(Boolean);
+          const body = parts.length ? "باقي " + parts.join(" و") : "ورد اليوم ينتظرك";
           if (await send(s, { title, body, tag: "zt", url: "" }, 2 * 3600)) n++;
         }
       }

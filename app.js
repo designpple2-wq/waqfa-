@@ -806,85 +806,123 @@ function sessQueue(only){const td=dayKey(),R2=db.kbr||{};
   if(only==='lib'){const L=kbItems().filter(x=>!inHz(x)&&x.k<td).sort((a,b)=>((R2[kbKey(a)]||{}).last||'').localeCompare((R2[kbKey(b)]||{}).last||'')||Math.random()-.5);return {pin:[],due:L,neu:[],q:L.map(kbKey)}}
   const all=only?only:kbItems().filter(inHz);
   const due=all.filter(x=>{const r=R2[kbKey(x)];return r&&r.reps&&r.due<=td}).sort((a,b)=>R2[kbKey(a)].due.localeCompare(R2[kbKey(b)].due));
-  const dd=(db.kbDay||{})[td]||{},newDone=Object.keys(dd.done||{}).filter(k=>{const r=R2[k];return r&&r.reps===1&&r.last===td}).length;
-  const lim=999,neu=all.filter(x=>!(R2[kbKey(x)]||{}).reps).slice().reverse().slice(0,lim);
+  const neu=all.filter(x=>!(R2[kbKey(x)]||{}).reps).reverse();
   const pin=only?[]:kbItems().filter(x=>x.pin===td),pk=new Set(pin.map(kbKey)),nd=due.filter(x=>!pk.has(kbKey(x))),nn=neu.filter(x=>!pk.has(kbKey(x)));
-  return {pin,due:nd,neu:nn,q:[...pin,...nd,...nn].map(kbKey)}}
+  return {pin,due:nd,neu:nn,q:[...pin,...nd,...(only?nn:[])].map(kbKey)}}
 function startSess(only,label){if(!only){let ch=0;kbItems().forEach(x=>{if(x.pin===dayKey()&&!inHz(x)){setHz(kbKey(x),true);ch=1}});if(ch)save()}const Q=sessQueue(only);if(!Q.q.length){toast(only==='lib'?'كل عناصر المكتبة في الحفظ':only?'المجموعة فارغة':'لا توجد مراجعة الآن');return}
-  view.sess={q:Q.q,i:0,open:false,t0:Date.now(),min:view.sessMin??15,stats:{n:0,ok:0},again:{},label:label||(only==='lib'?'مراجعة المكتبة':''),lib:only==='lib'};view.sub='sess';render();scrollTo(0,0)}
+  view.sess={q:Q.q,i:0,open:false,t0:Date.now(),min:15,stats:{n:0,ok:0},again:{},label:label||(only==='lib'?'مراجعة المكتبة':''),lib:only==='lib'};view.sub='sess';render();scrollTo(0,0)}
 function sessClock(){const S=view.sess;if(!S||!S.t0)return '0:00';const t=Math.max(0,Math.floor((Date.now()-S.t0)/1000));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`}
 setInterval(()=>{const el=document.getElementById('sessT');if(el){el.textContent=sessClock();const S=view.sess;if(S&&S.min&&!S.ovr&&Date.now()-S.t0>=S.min*60000){S.ovr=1;toast('خلص وقت المراجعة، تقدر تكمّل أو تنهي');el.style.color='var(--forest)'}}},1000);
 function renderSess(){const S=view.sess;if(!S){view.sub=null;return renderZHome()}const map=new Map(kbItems().map(x=>[kbKey(x),x]));
+  if(S.wird&&S.i>=S.q.length)return renderWDone();
   const el=Math.floor((Date.now()-S.t0)/60000),over=S.min&&el>=S.min;
   if(S.i>=S.q.length||S.done){const pct=S.stats.n?Math.round(S.stats.ok/S.stats.n*100):0;
-    return backTop('انتهت الجلسة','مراجعة','sess-end')+`<section class="card rise sess-end"><div class="prog"><div><b>${num(S.stats.n)}</b><span>راجعت</span></div><div><b>${num(pct,'%')}</b><span>افتكرت</span></div><div><b>${num(Math.max(1,el))}</b><span>دقيقة</span></div></div><p class="lead" style="text-align:center">${pct>=80?'ما شاء الله، حفظك قوي':'واصل، فالتكرار يثبّت الحفظ'}</p></section>
+    return backTop('انتهت الجلسة','مراجعة','sess-end')+`<section class="card rise sess-end"><div class="prog"><div><b>${num(S.stats.n)}</b><span>راجعت</span></div><div><b>${num(pct,'%')}</b><span>تذكّرت</span></div><div><b>${num(Math.max(1,el))}</b><span>دقيقة</span></div></div><p class="lead" style="text-align:center">${pct>=80?'ما شاء الله، حفظك قوي':'واصل، فالتكرار يثبّت الحفظ'}</p></section>
      <button class="btn block rise" data-act="sess-end">تم</button>${sessQueue().q.length?`<button class="link rise" data-act="sess-go" style="align-self:center">متابعة المراجعة</button>`:''}`}
+  if(S.q[S.i].startsWith('N:'))return renderWNew(S);
   const key=S.q[S.i],x=map.get(key);if(!x){S.i++;return renderSess()}const r=(db.kbr||{})[key],isNew=!r||!r.reps;
   const words=x.text.split(/\s+/),hint=words.slice(0,Math.min(8,Math.ceil(words.length/4))).join(' ');
   const nx=[0,1,2,3].map(q=>ivLabel(srsNext(r,q).ivl));
-  return `<header class="sess-top rise"><button class="iconbtn" data-act="sess-end" aria-label="إنهاء">${ico('x')}</button><div class="meter"><i style="width:${Math.round(S.i/S.q.length*100)}%"></i></div><span class="small muted"><bdi>${S.i+1}</bdi> من <bdi>${S.q.length}</bdi>${S.min?` · ${ico('clock')}<bdi dir="ltr" id="sessT">${sessClock()}</bdi> من <bdi>${S.min}</bdi> د`:''}</span></header>
+  return `${S.wird?wTop():`<header class="sess-top rise"><button class="iconbtn" data-act="sess-end" aria-label="إنهاء">${ico('x')}</button><div class="meter"><i style="width:${Math.round(S.i/S.q.length*100)}%"></i></div><span class="small muted"><bdi>${S.i+1}</bdi> من <bdi>${S.q.length}</bdi>${S.min?` · ${ico('clock')}<bdi dir="ltr" id="sessT">${sessClock()}</bdi> من <bdi>${S.min}</bdi> د`:''}</span></header>`}
    ${over?'<p class="note-c">انتهى الوقت المحدد. يمكنك المتابعة أو الإنهاء.</p>':''}
    <section class="card sess-card rise"><div class="ch"><span class="badge done">${esc(x.type)}</span>${isNew?'<span class="badge">جديد</span>':''}${x.tags.length?`<span class="small muted">${esc(x.tags.slice(0,2).join(' · '))}</span>`:''}</div>
-    ${x.ti?`<h2 class="sess-ti">${esc(x.ti)}</h2>`:''}${S.open?`<div class="rv sess-txt">${richView(x)}</div>${x.ti?'':`<input class="inp" data-act="sess-ti" data-key="${esc(key)}" placeholder="أضف عنوانًا يذكّرك به في المرة القادمة">`}`:x.ti?`<p class="small muted">استحضر النص كاملًا، ثم اضغط «إظهار».</p>`:`<p class="sess-hint">${esc(hint)} …</p><p class="small muted">افتكره كله، وبعدين اكشف.</p>`}</section>
+    ${x.ti?`<h2 class="sess-ti">${esc(x.ti)}</h2>`:''}${S.open?`<div class="rv sess-txt">${richView(x)}</div>${x.ti?'':`<input class="inp" data-act="sess-ti" data-key="${esc(key)}" placeholder="أضف عنوانًا يذكّرك به في المرة القادمة">`}`:x.ti?`<p class="small muted">استحضر النص كاملًا، ثم اضغط «إظهار».</p>`:`<p class="sess-hint">${esc(hint)} …</p><p class="small muted">استحضر النص كاملًا، ثم اضغط «إظهار».</p>`}</section>
    ${S.open?`<div class="rate4 rise">${[['نسيت',0],['صعب',1],['جيد',2],['سهل',3]].map(([l,q])=>`<button data-act="sess-rate" data-v="${q}" class="q${q}"><b>${l}</b><span>${nx[q]}</span></button>`).join('')}</div>`
      :`<button class="btn block rise" data-act="sess-open">إظهار</button>`}`}
-const ZT=()=>db.zt||(db.zt={d:{},st:{},n:{},top:[]}),ZTY=['آية','حديث','قصة','دعاء','مسألة'],ZTS=['يقين','صلاة','علم وذكر','إكرام','إخلاص','دعوة','تشكيل','مسؤولية'];
-let ZB=null;try{ZB=JSON.parse(localStorage.getItem('zad.bank')||'null')}catch(e){}
-async function zbLoad(){try{const r=await fetch('bank.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const ch=!ZB||ZB.v!==j.v||ZB.items.length!==j.items.length;ZB=j;try{localStorage.setItem('zad.bank',JSON.stringify(j))}catch(e){}if(ch&&!sheetEl)bgPaint()}catch(e){}}
+const ZT=()=>db.zt||(db.zt={d:{},st:{},n:{},top:[]}),ZTS=['يقين','صلاة','علم وذكر','إكرام','إخلاص','دعوة','تشكيل','مسؤولية'];
+let ZB=null,zbTry=false;try{ZB=JSON.parse(localStorage.getItem('zad.bank')||'null')}catch(e){}
+async function zbLoad(){try{const r=await fetch('bank.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const ch=!ZB||ZB.v!==j.v||ZB.items.length!==j.items.length;ZB=j;try{localStorage.setItem('zad.bank',JSON.stringify(j))}catch(e){}if(ch&&!sheetEl)bgPaint()}catch(e){}finally{if(!zbTry){zbTry=true;if(!ZB)bgPaint()}}}
 if(APP==='zad')setTimeout(zbLoad,300);
 const ztSt=id=>(ZT().st[id]||{}).v,ztMap=()=>new Map(((ZB&&ZB.items)||[]).map(x=>[x.id,x]));
 let ztDC={n:-1,s:new Set()};
 function ztCore(x){const q=[...x.x.matchAll(/[«﴿]([^»﴾]+)[»﴾]/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];return capWords(q||x.x.split(/\s+/).slice(0,40).join(' '))}
 function ztDups(){const mine=new Set(Object.values(ZT().lib||{}).map(l=>l.id)),L=kbItems().filter(y=>!mine.has(y.sid)&&!mine.has(y.nid));if(ztDC.n===L.length)return ztDC.s;
   const W=L.map(y=>capWords((y.ti||'')+' '+y.text)),S=new Set();((ZB&&ZB.items)||[]).forEach(x=>{const A=ztCore(x);if(A.size<4)return;if(W.some(B=>{const m=Math.min(A.size,B.size);if(m<5)return false;let c=0;A.forEach(w=>{if(B.has(w))c++});return c/m>=.7}))S.add(x.id)});ztDC={n:L.length,s:S};return S}
-function ztUsed(k){return new Set(Object.entries(ZT().d).filter(([d])=>d!==k).flatMap(([,a])=>a))}
-function ztPick(t,k,ex){const Z=ZT(),used=ztUsed(k),top=Z.top||[];const D=ztDups(),L=((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!ex.includes(x.id)&&!D.has(x.id));
-  const sc=x=>(ztSt(x.id)==='s'?4:used.has(x.id)?2:0)+(top.length&&!top.includes(x.s)?1:0);return L.map((x,i)=>[sc(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(z=>z[2])[0]}
-function ztDay(k){if(!ZB)return [];const Z=ZT();if(Z.d[k]){const D=ztDups(),a=Z.d[k];let ch=0;a.slice().forEach(i=>{if(D.has(i)&&ztSt(i)!=='l'){ztSwap(i);ch=1}});if(ch)save();return Z.d[k]}const a=[];ZTY.forEach(t=>{const x=ztPick(t,k,a);if(x)a.push(x.id)});if(a.length){Z.d[k]=a;save()}return a}
-function ztLeft(){const used=ztUsed(dayKey()),td=new Set(ZT().d[dayKey()]||[]),D=ztDups();return Math.min(...ZTY.map(t=>((ZB&&ZB.items)||[]).filter(x=>x.t===t&&!['l','x'].includes(ztSt(x.id))&&!used.has(x.id)&&!td.has(x.id)&&!D.has(x.id)).length))}
+/* ورد اليوم: هدف واحد (جديد + مراجعة). الجديد مزيج من المكتبة والمقترحات، ويُحفظ اختيار اليوم في zt.w[اليوم]={n,r,x,m,u}
+   n: 'b:معرّف' من المقترحات أو 'k:مفتاح' من المكتبة · r: مفاتيح المراجعة · x: زيادة فوق الهدف · m: ما أصبح محفوظًا */
+const wGoal=()=>({n:5,r:5,...(ZT().g||{})}),wDue=k=>{const R2=db.kbr||{};return kbItems().filter(x=>{const r=R2[kbKey(x)];return inHz(x)&&r&&r.reps&&r.due<=k}).sort((a,b)=>R2[kbKey(a)].due.localeCompare(R2[kbKey(b)].due))};
+/* كلما تراكمت المراجعة زاد نصيبها وقلّ الجديد، حتى لا يخرج الورد عن الطاقة */
+const wPlan=D=>{const g=wGoal();return {n:D>40?Math.min(1,g.n):D>25?Math.min(3,g.n):g.n,r:Math.min(D,Math.max(g.r,Math.min(g.r*2,Math.ceil(D/3))))}};
+const WTOP={'يقين':/يقين/,'صلاة':/صلا/,'علم وذكر':/علم|ذكر/,'إكرام':/إكرام|خلق/,'إخلاص':/إخلاص|نية/,'دعوة':/دعوة/,'تشكيل':/تشكيل|جهاد|تضحية/,'مسؤولية':/مسؤول/};
+const wHash=t=>{let h=7;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h};
+function wCands(ex){const Z=ZT(),st=Z.st,R2=db.kbr||{},H=HZ(),top=Z.top||[],hit=t=>!top.length||top.some(p=>t.some(s=>s===p||(WTOP[p]&&WTOP[p].test(s)))),D=ztDups(),mine=new Set(Object.values(Z.lib||{}).map(l=>l.id));
+  const L=kbItems().map(x=>({x,key:kbKey(x)})).filter(({x,key})=>!(R2[key]||{}).reps&&!ex.has('k:'+key)&&(inHz(key)||(!H[key]&&!['بيان','ملخص'].includes(x.type)&&x.text.length>25&&x.text.length<1200&&!mine.has(x.sid)&&!mine.has(x.nid)))).map(({x,key})=>({id:'k:'+key,t:x.type,s:(x.pin===dayKey()?-9:0)+(inHz(key)?-4:0)+(st['k:'+key]?6:0)+(x.type==='فائدة'?2:0)+(hit(x.tags)?0:1),h:wHash(key)}));
+  const B=((ZB&&ZB.items)||[]).map((x,i)=>({x,i})).filter(({x})=>!['l','x'].includes(ztSt(x.id))&&!ex.has('b:'+x.id)&&!D.has(x.id)).map(({x,i})=>({id:'b:'+x.id,t:x.t,s:(ztSt(x.id)==='s'?6:0)+(hit([x.s])?0:1),h:i}));
+  const f=(a,b)=>a.s-b.s||a.h-b.h;return {L:L.sort(f),B:B.sort(f)}}
+/* يختار n عناصر: ثلاثة من كل خمسة من المكتبة والباقي مقترحات، مع تنويع الأنواع */
+function wPick(n,have,ex){const C=wCands(ex),cnt={},out=[];const M=ztMap(),K=new Map(kbItems().map(x=>['k:'+kbKey(x),x.type])),ty=i=>i[0]==='b'?(M.get(i.slice(2))||{}).t:K.get(i);let b=0;have.forEach(i=>{cnt[ty(i)]=(cnt[ty(i)]||0)+1;if(i[0]==='b')b++});
+  while(out.length<n){const tot=have.length+out.length,wantB=b<Math.round((tot+1)*.4),A=wantB&&C.B.length?C.B:C.L.length?C.L:C.B;if(!A.length)break;
+    const s0=A[0].s,G=A.filter(c=>c.s<=s0+1).slice(0,60);let p=G[0],w=1e9;G.forEach(c=>{const v=(cnt[c.t]||0)*2+(c.s-s0);if(v<w){w=v;p=c}});A.splice(A.indexOf(p),1);out.push(p.id);cnt[p.t]=(cnt[p.t]||0)+1;if(p.id[0]==='b')b++}
+  return out}
+const wNewOk=(id,k)=>id[0]==='b'?ztSt(id.slice(2))==='l':(((db.kbDay||{})[k]||{}).done||{})[id.slice(2)]!=null,wRevOk=(key,k)=>(((db.kbDay||{})[k]||{}).done||{})[key]!=null;
+function wird(){const k=dayKey();if(!ZB&&!zbTry)return null;const Z=ZT(),W=Z.w||(Z.w={}),K=new Set(kbItems().map(kbKey)),M=ztMap(),ok=i=>i[0]==='b'?M.has(i.slice(2)):K.has(i.slice(2));let w=W[k];
+  if(!w){const due=wDue(k).map(kbKey),P=wPlan(due.length),pv=Object.keys(W).filter(d=>d<k).sort().pop();
+    /* ما بدأ اليوم قبل هذا التحديث، ثم ما لم يكتمل من آخر ورد */
+    const n=((Z.d||{})[k]||[]).filter(i=>ztSt(i)==='l').map(i=>'b:'+i).slice(0,P.n);if(pv)W[pv].n.forEach(i=>{if(n.length<P.n&&!n.includes(i)&&!wNewOk(i,pv)&&!(Z.st[i[0]==='b'?i.slice(2):i])&&ok(i)&&!(i[0]==='k'&&((db.kbr||{})[i.slice(2)]||{}).reps))n.push(i)});
+    n.push(...wPick(P.n-n.length,n,new Set(n)));const done=Object.keys(((db.kbDay||{})[k]||{}).done||{}).filter(x=>K.has(x)&&(((db.kbr||{})[x]||{}).reps||0)>1);
+    w=W[k]={n,r:[...done,...due].slice(0,Math.max(P.r,Math.min(done.length,wGoal().r))),x:[],m:0,u:Date.now()};Object.keys(W).filter(d=>d<shift(k,-120)).forEach(d=>delete W[d]);save();return w}
+  const n=w.n.filter(ok),r=w.r.filter(i=>K.has(i));if(n.length!==w.n.length||r.length!==w.r.length){w.r=r;w.n=n.concat(wPick(w.n.length-n.length,n,new Set([...n,...(w.x||[])])));w.u=Date.now();save()}
+  const pin=kbItems().filter(x=>x.pin===k).map(kbKey).filter(i=>!w.r.includes(i)&&!w.n.includes('k:'+i)&&!(w.x||[]).includes('k:'+i)&&!wRevOk(i,k));
+  if(pin.length){pin.forEach(i=>{if(((db.kbr||{})[i]||{}).reps)w.r.unshift(i);else{const j=w.n.map(y=>!wNewOk(y,k)).lastIndexOf(true);if(j>=0)w.n.splice(j,1);w.n.unshift('k:'+i)}});w.u=Date.now();save()}
+  return w}
+function wFit(){const k=dayKey(),w=wird();if(!w)return;const P=wPlan(new Set([...w.r,...wDue(k).map(kbKey)]).size),fix=(L,n,ok)=>{const D=L.filter(ok);return D.concat(L.filter(i=>!ok(i))).slice(0,Math.max(n,D.length))};
+  w.n=fix(w.n,P.n,i=>wNewOk(i,k));if(w.n.length<P.n)w.n.push(...wPick(P.n-w.n.length,w.n,new Set([...w.n,...(w.x||[])])));
+  w.r=fix(w.r,P.r,i=>wRevOk(i,k));wDue(k).map(kbKey).forEach(i=>{if(w.r.length<P.r&&!w.r.includes(i))w.r.push(i)});w.u=Date.now();save()}
+function wSt(k){const w=(ZT().w||{})[k];if(!w){const n=Object.keys(((db.kbDay||{})[k]||{}).done||{}).length;return {nd:0,nt:0,rd:n,rt:0,full:false,min:n>0}}
+  const nd=w.n.filter(i=>wNewOk(i,k)).length,rd=w.r.filter(i=>wRevOk(i,k)).length,nt=w.n.length,rt=w.r.length;return {nd,nt,rd,rt,xd:(w.x||[]).filter(i=>wNewOk(i,k)).length,m:w.m||0,full:nt+rt>0&&nd>=nt&&rd>=rt,min:nt+rt>0&&(nd>0||!nt)&&(rd>0||!rt)}}
+/* الحصيلة ومحطاتها */
+const WMS=[10,25,50,100,150,200,300,500,750,1000,1500,2000],wGot=()=>Object.entries(db.kbr||{}).filter(([k,r])=>r.reps&&inHz(k)).length;
+function wMile(){const t=wGot(),i=WMS.findIndex(x=>x>t),to=i<0?Math.ceil((t+1)/1000)*1000:WMS[i];return {t,to}}
+function wWeek(){const td=dayKey(),s=periodStart(td,'week');let n=0;const D=[0,1,2,3,4,5,6].map(i=>{const k=shift(s,i),S=k<=td?wSt(k):{};if(S.min)n++;return `<div><span class="wd${S.full?' f':S.min?' h':''}${k===td?' n':''}">${S.min?ico('ok'):''}</span>${fmt(k,{weekday:'long'}).replace(/^ال/,'')}</div>`}).join('');
+  return `<div class="wrow"><b>هذا الأسبوع</b><span class="small muted"><bdi dir="ltr">${num(n)}/${num(5)}</bdi> أيام</span></div><div class="wweek">${D}</div>`}
+const wBar=(d,t)=>`<div class="wbar"><i style="width:${t?Math.min(100,d/t*100):100}%"></i></div>`;
+function wirdHero(){const w=wird();if(!w)return '<section class="card whero rise" style="min-height:200px"></section>';const S=wSt(dayKey()),T=S.nt+S.rt,d=S.nd+S.rd,c=2*Math.PI*39,more=S.full?sessQueue().q.length:0;
+  if(!T)return `<section class="card rise"><b>ابدأ قائمة حفظك</b><p class="small muted" style="margin:0">أضف ما تريد حفظه بزر +</p></section>`;
+  return `<section class="card whero rise"><button class="wset" data-act="zt-set" aria-label="إعدادات الورد">${WSL}</button><div class="wtop"><svg class="wring" viewBox="0 0 92 92" role="img" aria-label="${d} من ${T}"><circle cx="46" cy="46" r="39"/><circle class="fg" cx="46" cy="46" r="39" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-d/T)}" ${d?'':'style="opacity:0"'}/>${S.full?`<path d="M31 47l10 10 20-22"/>`:`<text x="46" y="53" text-anchor="middle">${d}/${T}</text>`}</svg>
+   <div class="wnum"><h2>${S.full?'تمّ ورد اليوم':'ورد اليوم'}</h2>${S.nt?`<div class="wrow"><span>جديد</span><bdi dir="ltr">${num(S.nd+S.xd)}/${num(S.nt)}</bdi></div>${wBar(S.nd,S.nt)}`:''}${S.rt?`<div class="wrow"><span>مراجعة</span><bdi dir="ltr">${num(S.rd)}/${num(S.rt)}</bdi></div>${wBar(S.rd,S.rt)}`:''}</div></div>
+   ${S.full?`<div class="wmore"><button class="btn ghost" data-act="wd-more">+ جديد آخر</button>${more?`<button class="btn ghost" data-act="sess-go">مراجعة أخرى (${num(more)})</button>`:''}</div>`:`<button class="btn block" data-act="wd-go">${d?'متابعة':'ابدأ'}</button>`}</section>`}
+const WSL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>';
+function wProg(){const M=wMile();return `<section class="card wprog rise">${wWeek()}<hr><div class="wrow"><b>حصيلتي</b><span class="small muted"><bdi dir="ltr">${num(M.t)}/${num(M.to)}</bdi></span></div>${wBar(M.t,M.to)}</section>`}
+/* بلّغها اليوم: واحدة مما تعلّمه اليوم، وتُضاف إلى عدّاد الكلام عن الله في وقفة */
+function wTell(){const k=dayKey(),w=(ZT().w||{})[k];if(!w)return '';const Z=ZT(),L=[...w.n,...(w.x||[])].filter(i=>wNewOk(i,k)).map(i=>{if(i[0]==='k')return i.slice(2);const l=(Z.lib||{})[i.slice(2)];return l?l.k+'|'+l.id:''}).filter(Boolean),K=new Map(kbItems().map(x=>[kbKey(x),x])),A=L.map(i=>K.get(i)).filter(Boolean),done=(Z.tb||{})[k]||{},left=A.filter(x=>!done[kbKey(x)]),n=Object.keys(done).length;if(!A.length)return '';
+  const x=left[(view.wt||0)%Math.max(1,left.length)];
+  return `<section class="card wtell rise"><div class="wrow"><span class="eyebrow">بلّغها اليوم</span>${n?`<span class="badge done">✓ ${num(n)}</span>`:''}</div>${x?`<button class="wtx" data-act="kb-open" ${kbAttr(x)}><b>${esc(x.ti||x.text.split(/\s+/).slice(0,9).join(' '))}</b></button><div class="wrow"><button class="btn sm" data-act="wd-told" data-v="${esc(kbKey(x))}">تمّ التبليغ</button>${left.length>1?'<button class="link" data-act="wd-tnext">اختيار غيرها</button>':''}</div>`:''}</section>`}
+const wMin=was=>{const S=wSt(dayKey());if(!was&&S.min&&!S.full)toast('حُسب لك هذا اليوم ✓')};
+function wTop(){const S=wSt(dayKey()),T=S.nt+S.rt,d=S.nd+S.rd;return `<header class="sess-top rise"><button class="iconbtn" data-act="sess-end" aria-label="إنهاء">${ico('x')}</button><div class="meter"><i style="width:${T?d/T*100:0}%"></i></div><span class="small muted"><bdi dir="ltr">${num(d)}/${num(T)}</bdi></span></header>`}
+function startWird(){const k=dayKey(),w=wird();if(!w)return;const N=w.n.filter(i=>!wNewOk(i,k)).map(i=>'N:'+i),V=w.r.filter(i=>!wRevOk(i,k)),q=[];for(let i=0;i<Math.max(N.length,V.length);i++){if(N[i])q.push(N[i]);if(V[i])q.push(V[i])}
+  view.sess={q,i:0,open:false,t0:Date.now(),min:0,stats:{n:0,ok:0},again:{},wird:true,was:wSt(k)};view.sub='sess';render();scrollTo(0,0)}
+function wItem(id){if(id[0]==='b'){const x=ztMap().get(id.slice(2));return x&&{b:x,type:x.t,ti:x.ti,html:mdHTML(x.x,x.t)}}const x=colOf(id.slice(2));return x&&{x,type:x.type,ti:x.ti,html:richView(x)}}
+function renderWNew(S){const id=S.q[S.i].slice(2),o=wItem(id);if(!o||wNewOk(id,dayKey())){S.i++;return renderSess()}const b=o.b;
+  return wTop()+`<section class="card sess-card rise"><div class="ch"><span class="badge done">${esc(o.type)}</span><span class="badge">جديد</span>${b?'':`<span class="small muted">من مكتبتك</span>`}</div>${o.ti?`<h2 class="sess-ti">${esc(o.ti)}</h2>`:''}<div class="rv sess-txt">${o.html}</div>
+    ${b?`${b.e?`<p class="zt-m"><b>المعنى:</b> ${esc(b.e)}</p>`:''}${b.n?`<p class="zt-m"><b>في المذاهب:</b> ${esc(b.n)}</p>`:''}${b.m?`<p class="zt-m"><b>الرسالة:</b> ${esc(b.m)}</p>`:''}<div class="zt-r">${b.r?`<span class="small muted">${esc(b.r)}</span>`:''}${ztLink(b)}</div>`:''}</section>
+   <button class="btn block rise" data-act="wd-ok" data-v="${esc(id)}">حفظتها</button><div class="wskip rise"><button class="link" data-act="wd-skip" data-v="${esc(id)}">تغيير</button>${b?`<button class="link" data-act="wd-del" data-v="${esc(id)}">حذف</button>`:''}</div>`}
+function renderWDone(){const k=dayKey(),w=wird(),S=wSt(k),V=view.sess,M=wMile(),got=S.nd+S.xd,hit=WMS.find(x=>x<=M.t&&x>M.t-Math.max(0,got-(V.was.nd+(V.was.xd||0))));
+  return `<section class="card wdone rise"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><path d="M25 41l10 10 20-22"/></svg><h1 class="title">تمّ ورد اليوم</h1><p class="small muted">${[got&&`${num(got)} جديد`,S.rd&&`${num(S.rd)} مراجعة`,S.m&&`${num(S.m)} أصبح محفوظًا`].filter(Boolean).join(' · ')}</p>${hit?`<span class="badge done wmil">بلغت حصيلتك ${num(hit)}</span>`:''}</section>`+wTell()+wProg()+`<button class="btn block rise" data-act="sess-end">تم</button>`}
 function ztLink(x){return x.u?`<a class="link" href="${esc(x.u)}" target="_blank" rel="noopener">${x.t==='قصة'?'اقرأ القصة في حياة الصحابة':x.t==='حديث'?'تحقّق من الحديث في الدرر السنية':'افتح الآية في المصحف'}</a>`:''}
-const ZTMORE={'آية':'آية أخرى','حديث':'حديث آخر','قصة':'قصة أخرى','دعاء':'دعاء آخر','مسألة':'مسألة أخرى'};
-function ztCard(){if(!ZB||!ZB.items)return '';const k=dayKey(),ids=ztDay(k),M=ztMap(),Z=ZT(),n=Object.values(Z.st).filter(x=>x.v==='l').length,left=ztLeft();if(!ids.length)return '';
-  const done=ids.filter(i=>ztSt(i)==='l').length,lib=Z.lib||{};
-  return `<section class="card rise zt"><div class="ch"><div><span class="eyebrow">زاد اليوم · ${num(done)} من ${num(ids.length)}</span><h2>${n?`تعلّمت ${num(n)} حتى الآن`:'ابدأ بأول موضوع اليوم'}</h2></div><button class="link" data-act="zt-set">المواضيع</button></div>
-   <div class="zt-l">${ids.map(i=>{const x=M.get(i);if(!x)return '';const st=ztSt(i),op=view.ztOpen===i;
-    return `<article class="zt-i${st==='l'?' ok':''}${op?' op':''}"><button class="zt-h" data-act="zt-open" data-v="${i}"><span class="badge${st==='l'?' done':''}">${esc(x.t)}</span><b>${esc(x.ti)}</b>${st==='l'?`<span class="zt-ok">${ico('ok')}</span>`:ico(op?'up':'down')}</button>
-     ${op?`<div class="zt-b"><div class="zt-x">${mdHTML(x.x,x.t)}</div>
-      ${x.e?`<p class="zt-m"><b>المعنى:</b> ${esc(x.e)}</p>`:''}${x.n?`<p class="zt-m"><b>في المذاهب:</b> ${esc(x.n)}</p>`:''}${x.m?`<p class="zt-m"><b>الرسالة:</b> ${esc(x.m)}</p>`:''}
-      <div class="zt-r">${x.r?`<span class="small muted">${esc(x.r)}</span>`:''}${ztLink(x)}</div>
-      ${Z.n[i]?`<p class="small muted">ملاحظتك: ${esc(Z.n[i])}</p>`:''}
-      <div class="zt-a">${st==='l'?`<button class="link" data-act="zt-more" data-v="${i}">+ ${ZTMORE[x.t]||'موضوع آخر'}</button>${lib[i]?`<button class="link" data-act="zt-lib" data-v="${i}">فتح في المكتبة</button>`:''}`:`<button class="btn sm" data-act="zt-star" data-v="${i}">✓ تعلّمت</button><button class="link" data-act="zt-skip" data-v="${i}">تغيير</button><button class="link" data-act="zt-del" data-v="${i}">حذف</button>`}</div></div>`:''}</article>`}).join('')}
-</div>
-   <p class="small muted" style="margin:0">${left<=5?`البنك أوشك على النفاد (متبقٍّ ${num(left)} أيام). اطلب من Claude: «جدّد زاد اليوم».`:`المتبقي في البنك: ${num(left)} يومًا`}</p></section>`}
-function ztSheet(){openSheet(()=>{const Z=ZT(),M=ztMap(),X=Object.entries(Z.st).filter(([,v])=>v.v==='x').map(([i])=>M.get(i)).filter(Boolean),L=Object.entries(Z.st).filter(([,v])=>v.v==='l').sort((a,b)=>b[1].t-a[1].t).map(([i])=>M.get(i)).filter(Boolean);
-  return {head:'<span class="eyebrow">زاد اليوم</span><h2 class="title">الإعدادات</h2>',body:`<div class="fld"><span class="lb">المواضيع التي تريد التركيز عليها</span><div class="chips">${ZTS.map(t=>`<button class="chip" data-act="zt-top" data-v="${t}" aria-pressed="${(Z.top||[]).includes(t)}">${t}</button>`).join('')}</div></div>
-   ${X.length?`<div class="fld"><span class="lb">المحذوفة</span>${X.map(x=>`<div class="row-in"><span style="flex:1">${esc(x.t)} · ${esc(x.ti)}</span><button class="link" data-act="zt-undo" data-v="${x.id}">استعادة</button></div>`).join('')}</div>`:''}
-   ${L.length?`<div class="fld"><span class="lb">ما تعلّمته (${num(L.length)})</span>${L.map(x=>`<div class="small">${esc(x.t)} · ${esc(x.ti)}</div>`).join('')}</div>`:''}`,foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
-function ztSwap(id){const k=dayKey(),Z=ZT(),a=Z.d[k]||[],i=a.indexOf(id),x=ztMap().get(id);if(i<0||!x)return;const nx=ztPick(x.t,k,a);if(nx){a[i]=nx.id;view.ztOpen=nx.id}else{a.splice(i,1)}}
-function ztDone(zid,k,id){const Z=ZT();(Z.lib||(Z.lib={}))[zid]={k,id};Z.st[zid]={v:'l',t:Date.now()};const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null}
-function ztLib(x,hz){const Z=ZT(),L=Z.lib||(Z.lib={});if(L[x.id]){if(hz)setHz((L[x.id].k)+'|'+L[x.id].id,true);return L[x.id]}
-  const tags=[x.s],tx=[x.x,x.e?'المعنى: '+x.e:'',x.n?'في المذاهب: '+x.n:'',x.m?'الرسالة: '+x.m:'',x.r||''].filter(Boolean).join('\n\n');
-  if(x.t==='مسألة'){const nid=uid('n');if(hz)setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),k:dayKey(),mosque:curMosque(),text:tx,ti:x.ti,by:'',src:'',topics:tags,...(x.u?{url:x.u}:{})});L[x.id]={k:'n',id:nid}}
-  else{db.kb=db.kb||[];const sid=uid('kb');if(hz)setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),k:dayKey(),type:x.t,ti:x.ti,t:tx,by:'',tags,src:'',...(x.u?{url:x.u}:{})});L[x.id]={k:'s',id:sid}}
-  return L[x.id]}
-function zadReviewCard(){const Q=sessQueue(),m=view.sessMin??15;
-  return `<section class="card rv-hero rise"><span class="eyebrow">مراجعة الحفظ</span>${Q.pin.length?`<p class="small" style="margin:0">تبدأ بـ <bdi>${Q.pin.length}</bdi> متفق عليها اليوم</p>`:''}<div class="ch"><h2 style="font-size:28px"><bdi>${Q.due.length}</bdi> <small>للمراجعة</small> · <bdi>${Q.neu.length}</bdi> <small>جديد</small></h2></div>
-   <div class="chips">${[[10,'10 د'],[15,'15 د'],[30,'30 د'],[0,'بلا حد']].map(([v,l])=>`<button class="chip" data-act="sess-min" data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div>
-   ${Q.q.length||kbItems().some(inHz)?`<button class="btn block" data-act="sess-go" ${Q.q.length?'':'disabled'}>${Q.q.length?'ابدأ المراجعة':'أنهيت اليوم ✓'}</button>`:`<p class="small" style="margin:0">لا توجد عناصر في الحفظ بعد.</p>`}</section>`}
+function ztSheet(){openSheet(()=>{const Z=ZT(),M=ztMap(),g=wGoal(),C=wCands(new Set()),X=Object.entries(Z.st).filter(([,v])=>v.v==='x').map(([i])=>M.get(i)).filter(Boolean),st=(k,l)=>`<div class="pset"><span>${l}</span><div class="stp sm"><button class="btn ghost" data-act="wd-g" data-k="${k}" data-n="-1" aria-label="إنقاص">−</button><b>${num(g[k])}</b><button class="btn ghost" data-act="wd-g" data-k="${k}" data-n="1" aria-label="زيادة">+</button></div></div>`;
+  return {head:'<h2 class="title">ورد اليوم</h2>',body:`${st('n','جديد')}${st('r','مراجعة')}<div class="fld"><span class="lb">مواضيع الجديد</span><div class="chips">${ZTS.map(t=>`<button class="chip" data-act="zt-top" data-v="${t}" aria-pressed="${(Z.top||[]).includes(t)}">${t}</button>`).join('')}</div></div>
+   <div class="fld"><span class="lb">المتبقي</span><span class="small muted">من مكتبتي ${num(C.L.length)} · مقترحات ${num(C.B.length)}</span></div>
+   ${X.length?`<div class="fld"><span class="lb">المحذوفة</span>${X.map(x=>`<div class="row-in"><span style="flex:1">${esc(x.t)} · ${esc(x.ti)}</span><button class="link" data-act="zt-undo" data-v="${x.id}">استعادة</button></div>`).join('')}</div>`:''}`,foot:'<button class="btn" data-act="close-sheet">تم</button>'}})}
+/* يضيف المقترح إلى المكتبة والحفظ مرة واحدة ويعيد مفتاحه */
+function ztLib(x){const Z=ZT(),L=Z.lib||(Z.lib={});if(L[x.id]&&colOf(L[x.id].k+'|'+L[x.id].id))return L[x.id].k+'|'+L[x.id].id;
+  const T=allTags().map(t=>t.s).filter(Boolean),nz=t=>t.replace(/^ال/,'').replace(/\s+/g,''),tags=T.filter(t=>nz(t).includes(nz(x.s))||nz(x.s).includes(nz(t))),ex=[['المعنى',x.e],['في المذاهب',x.n],['الرسالة',x.m]].filter(z=>z[1]);
+  const t=[mdClean(x.x),...ex.map(([l,v])=>l+': '+v),x.r||''].filter(Boolean).join('\n\n'),h=mdHTML(x.x,x.t)+ex.map(([l,v])=>`<div><br></div><div><b>${l}:</b> ${esc(v)}</div>`).join('')+(x.r?`<div><br></div><div><span style="font-size:.85em;color:#5a675e">${esc(x.r)}</span></div>`:''),o={ts:Date.now(),k:dayKey(),ti:x.ti,by:'',h,src:'',...(x.u?{url:x.u}:{})};
+  if(x.t==='مسألة'){const id=uid('n');db.notes.push({id,mosque:curMosque(),text:t,topics:tags,...o});L[x.id]={k:'n',id}}else{db.kb=db.kb||[];const id=uid('kb');db.kb.push({id,type:x.t,t,tags,...o});L[x.id]={k:'s',id}}
+  return L[x.id].k+'|'+L[x.id].id}
 function pinCard(){const td=dayKey(),P=kbItems().filter(x=>x.pin===td);if(!P.length)return '';return `<section class="rise"><div class="ch"><span class="eyebrow">📌 متفق عليه اليوم</span></div><div class="slot">${P.map(kbCard).join('')}</div></section>`}
 const hzSt=x=>{const r=(db.kbr||{})[kbKey(x)];return !r||!r.reps?'جديد':r.box>=4?'محفوظ':'قيد الحفظ'};
 function hzList(){const S=memStats(),q=nzS((view.hzQ||'').trim()),qw=q.split(' ').filter(Boolean),
   L=S.hz.filter(x=>(!view.hzT||x.type===view.hzT)&&(!view.hzS||hzSt(x)===view.hzS)&&(!q||(z=>qw.every(w=>z.includes(w)))(nzS([x.ti,x.text,x.tags.join(' '),x.src,x.by].join(' ')))))
    .sort((a,b)=>(HZ()[kbKey(b)].d||'').localeCompare(HZ()[kbKey(a)].d||''));
   return L.length?L.map(kbCard).join(''):'<p class="empty">لا توجد نتائج.</p>'}
-function renderZHome(){const S=memStats(),types=[...new Set(S.hz.map(x=>x.type))],pl=t=>t==='آية'?'آيات':t==='حديث'?'أحاديث':t==='قصة'?'قصص':t;
-  return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'الحفظ',gearBtn)+ztCard()+zadReviewCard()+pinCard()
-   +(S.hz.length?`<section class="rise hzsec"><span class="eyebrow">محفوظاتي</span>
+function renderZHome(){const S=memStats(),op=view.hzAll||view.hzS||view.hzT||view.hzQ,types=[...new Set(S.hz.map(x=>x.type))],pl=t=>t==='آية'?'آيات':t==='حديث'?'أحاديث':t==='قصة'?'قصص':t;
+  return top(fmt(dayKey(),{weekday:'long',day:'numeric',month:'long'}),'الحفظ',gearBtn)+wirdHero()+wTell()+wProg()+pinCard()
+   +(S.hz.length?`<section class="rise hzsec"><div class="wrow"><span class="eyebrow">محفوظاتي</span><button class="link" data-act="hz-all">${op?'إخفاء':'عرض الكل'}</button></div>
      <div class="tstrip">${[['محفوظ',S.mast],['قيد الحفظ',S.learn],['جديد',S.neu]].map(([k,n])=>`<button class="tpill" data-act="hz-s" data-v="${k}" aria-pressed="${view.hzS===k}"><b>${num(n)}</b>${k}</button>`).join('')}</div>
-     ${types.length>1?`<div class="tgrid">${types.map(t=>`<button class="chip" data-act="hz-t" data-v="${esc(t)}" aria-pressed="${view.hzT===t}">${esc(pl(t))} · ${num(S.hz.filter(x=>x.type===t).length)}</button>`).join('')}</div>`:''}
+     ${op?`${types.length>1?`<div class="tgrid">${types.map(t=>`<button class="chip" data-act="hz-t" data-v="${esc(t)}" aria-pressed="${view.hzT===t}">${esc(pl(t))} · ${num(S.hz.filter(x=>x.type===t).length)}</button>`).join('')}</div>`:''}
      ${S.hz.length>6?`<input class="inp" type="search" data-act="hzq" value="${esc(view.hzQ||'')}" placeholder="ابحث في محفوظاتي">`:''}
-     <div class="slot" id="hzlist">${hzList()}</div></section>`
-   :`<section class="card rise"><b>ابدأ قائمة حفظك</b><p class="small muted" style="margin:0">أضف ما تريد حفظه بزر +، أو افتح أي عنصر في المكتبة واختر «⭐ للحفظ».</p></section>`)}
+     <div class="slot" id="hzlist">${hzList()}</div>`:''}</section>`
+   :'')}
 function renderCols(){const C=db.cols||[];
   return top(`${num(C.length)} مجموعة`,'المجموعات',gearBtn)+`<div class="list rise">${C.map(c=>`<button class="row" data-act="col-open" data-id="${c.id}"><span class="t"><b>${esc(c.name)}</b><span>${num(c.items.length)} عنصر</span></span>${ico('fwd')}</button>`).join('')||'<p class="empty">جمّع الأحاديث والآيات في مجموعات، زي "ثمرات محبة الله".</p>'}</div>
    <div class="row-in rise"><input class="inp" id="colNew" placeholder="مجموعة جديدة"><button class="btn ghost sm icon" data-act="col-add" aria-label="أضف">${ico('plus')}</button></div>`}
@@ -1183,7 +1221,9 @@ function mergeDB(a,b){const gone={...(b.gone||{}),...(a.gone||{})},cut=Date.now(
   m.gsecs=ua(a.gsecs,b.gsecs).filter(ng).map(s=>{const o=(b.gsecs||[]).find(x=>x.id===s.id);return o?{...s,items:ua(s.items,o.items).filter(ng)}:s});
   for(const t2 in b.goals||{})m.goals[t2]=ua((a.goals||{})[t2],b.goals[t2]).filter(ng);
   if(b.vows&&(b.vows.u||0)>((a.vows||{}).u||0))m.vows=b.vows;
-  if(a.zt||b.zt){const A=a.zt||{},B=b.zt||{},st={...(B.st||{})};for(const i in A.st||{})if(!st[i]||(A.st[i].t||0)>=(st[i].t||0))st[i]=A.st[i];m.zt={d:{...(B.d||{}),...(A.d||{})},st,lib:{...(B.lib||{}),...(A.lib||{})},n:{...(B.n||{}),...(A.n||{})},top:(A.tu||0)>=(B.tu||0)?(A.top||[]):(B.top||[]),tu:Math.max(A.tu||0,B.tu||0)}}{const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
+  if(a.zt||b.zt){const A=a.zt||{},B=b.zt||{},st={...(B.st||{})};for(const i in A.st||{})if(!st[i]||(A.st[i].t||0)>=(st[i].t||0))st[i]=A.st[i];m.zt={d:{...(B.d||{}),...(A.d||{})},st,lib:{...(B.lib||{}),...(A.lib||{})},n:{...(B.n||{}),...(A.n||{})},top:(A.tu||0)>=(B.tu||0)?(A.top||[]):(B.top||[]),tu:Math.max(A.tu||0,B.tu||0),g:((A.g||{}).u||0)>=((B.g||{}).u||0)?A.g:B.g,w:{...(B.w||{})},tb:{...(B.tb||{})}};for(const d in A.w||{}){const y=m.zt.w[d];if(!y||(A.w[d].u||0)>=(y.u||0))m.zt.w[d]=A.w[d]}for(const d in A.tb||{})m.zt.tb[d]={...(m.zt.tb[d]||{}),...A.tb[d]}}
+  if(APP==='zad'){const r={...(b.kbr||{})},A=a.kbr||{};for(const k in A){const y=r[k];if(!y||(A[k].last||'')>(y.last||'')||((A[k].last||'')===(y.last||'')&&(A[k].reps||0)>=(y.reps||0)))r[k]=A[k]}m.kbr=r;const D={...(b.kbDay||{})};for(const d in a.kbDay||{}){const x=a.kbDay[d],y=D[d];D[d]=y?{...y,...x,done:{...(y.done||{}),...(x.done||{})}}:x}m.kbDay=D}
+  {const T={...(b.talk||{})},A=a.talk||{};for(const d in A)if(!T[d]||(A[d].t||0)>=(T[d].t||0))T[d]=A[d];m.talk=T}if((b.talkGoalU||0)>(a.talkGoalU||0)){m.talkGoal=b.talkGoal;m.talkGoalU=b.talkGoalU}
   for(const k in b.plans||{})m.plans[k]=ua((a.plans||{})[k],b.plans[k]);for(const k in m.plans||{})m.plans[k]=(m.plans[k]||[]).filter(ng);
   for(const k in b.reviews||{})m.reviews[k]={...b.reviews[k],...((a.reviews||{})[k]||{})};
   for(const k in b.logs||{}){const la=m.logs[k]||(m.logs[k]={}),lb=b.logs[k];for(const id in lb){const A=la[id],B=lb[id];if(!A||!B)la[id]=A||B;else if(A.t||B.t){if((B.t||0)>(A.t||0))la[id]=B}else if(JSON.stringify(B).length>JSON.stringify(A).length)la[id]=B}}
@@ -1209,7 +1249,10 @@ async function syncNow(force){if(!auth||sync.busy)return paintCloud();if(!naviga
       saveLocal()}
     sync.state='ok';sync.msg=''}
   catch(e){if(/stale/.test(e.message||'')&&!force){retry=true;db.meta.dirty=true}else{sync.state='error';if(!sync.msg)sync.msg=errAr(e.message)}}
-  sync.busy=false;paintCloud();if(retry){setTimeout(()=>syncNow(true),400);return}circleSync();pushInfo();if(/^set/.test(view.sub)&&!sheetEl&&!typing())render()}
+  sync.busy=false;paintCloud();if(retry){setTimeout(()=>syncNow(true),400);return}circleSync();pushInfo();tellSync();if(/^set/.test(view.sub)&&!sheetEl&&!typing())render()}
+/* ما بُلّغ من زاد يُضاف إلى عدّاد الكلام عن الله في يومه (z = ما أُضيف من قبل) */
+async function tellSync(){if(APP==='zad'||!auth||!navigator.onLine)return;try{const r=await rest(`zad_data?select=tb:data->zt->tb&user_id=eq.${auth.uid}`),T=(r&&r[0]&&r[0].tb)||{},lo=shift(dayKey(),-7);let ch=0;
+    for(const k in T){if(k<lo)continue;const n=Object.keys(T[k]||{}).length,o=(db.talk||(db.talk={}))[k]||{n:0},z=o.z||0;if(n!==z){db.talk[k]={...o,n:Math.max(0,(o.n||0)+n-z),z:n,t:Date.now()};ch=1}}if(ch){save();bgPaint()}}catch(e){}}
 /* ===== الحلقة: library shared with friends; reviews stay personal ===== */
 const myPre=()=>auth?auth.uid.slice(0,8)+':':'';
 function myLibrary(){const out={},P=myPre();
@@ -1256,9 +1299,8 @@ let NT=(()=>{try{return JSON.parse(localStorage.getItem(NK)||'null')||{}}catch(e
 const ntSave=()=>{try{localStorage.setItem(NK,JSON.stringify(NT))}catch(e){}};
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
-function pushInfoObj(){const td=dayKey();try{if(APP==='zad'){const Q=sessQueue(),dn=((db.kbDay||{})[td]||{}).done||{},R2=db.kbr||{},hz=kbItems().filter(inHz),dueBy={};
-    for(let i=1;i<=7;i++){const d=shift(td,i);dueBy[d]=hz.filter(x=>{const r=R2[kbKey(x)];return r&&r.reps&&r.due<=d}).length+Q.neu.length}
-    return {zad:{day:td,left:Q.q.filter(k=>!dn[k]).length,pins:Q.pin.filter(x=>!dn[kbKey(x)]).length,dueBy,zt:ZB?ztDay(td).filter(i=>ztSt(i)!=='l').length:null}}}
+function pushInfoObj(){const td=dayKey();try{if(APP==='zad'){const S=wird()?wSt(td):null,dueBy={};for(let i=1;i<=7;i++){const d=shift(td,i);dueBy[d]=wPlan(wDue(d).length).r}
+    return {zad:{day:td,left:S?S.rt-S.rd:null,dueBy,zt:S?S.nt-S.nd:null}}}
   const L=daily(td),P=timesFor(td),PS=['fajr','dhuhr','asr','maghrib','isha'],pt={},sl={};PS.forEach(x=>{pt[x]=Math.round(P[x]);sl[x]=L.filter(d=>d.slot===x&&!stOf(d,td)).map(d=>dname(d,td)).slice(0,4)});
   const RD=db.deeds.filter(d=>d.on&&d.rem&&d.rem.at),pDone=d=>{const ps=periodStart(td,d.period);for(let x=ps;x<=td;x=shift(x,1))if(stOf(d,x)==='done')return true;return false},rem={},remDays={};
   RD.forEach(d=>{const[h,m]=d.rem.at.split(':').map(Number);rem[d.id]={n:dname(d,td),at:h*60+m,rep:d.rem.rep||0}});
@@ -1625,21 +1667,20 @@ document.addEventListener('click',ev=>{
     if(a==='pt-del'){const T=PTs(),t=T[+b.dataset.i];if(!t||!confirm(`حذف نوع «${t.name}»؟ من فيه سيصبح من «أحباب».`))return;T.splice(+b.dataset.i,1);save();paintSheet();return render()}
     return}
   if(a.startsWith('zt-')){const Z=ZT(),now=Date.now(),x=ztMap().get(v);
-    if(a==='zt-open'){view.ztOpen=view.ztOpen===v?null:v;return render()}
     if(a==='zt-set')return ztSheet();
-    if(a==='zt-top'){const T=Z.top||(Z.top=[]),i=T.indexOf(v);if(i>=0)T.splice(i,1);else T.push(v);Z.tu=now;save();return paintSheet()}
-    if(a==='zt-ok'){if(x)ztLib(x,false);Z.st[v]={v:'l',t:now};buzz();toast('بارك الله فيك، أُضيفت إلى مكتبتك');const nx=(Z.d[dayKey()]||[]).find(i=>ztSt(i)!=='l');view.ztOpen=nx||null;save();return render()}
-    if(a==='zt-star'&&x){const ty=x.t==='مسألة'?'فائدة':x.t,tx=[x.x,x.e?'المعنى: '+x.e:'',x.n?'في المذاهب: '+x.n:'',x.m?'الرسالة: '+x.m:'',x.r||''].filter(Boolean).join('\n\n');
-      const T=allTags().map(t=>t.s).filter(Boolean),nz=t=>t.replace(/^ال/,'').replace(/\s+/g,''),tg=T.filter(t=>nz(t).includes(nz(x.s))||nz(x.s).includes(nz(t)));
-      const ex=[['المعنى',x.e],['في المذاهب',x.n],['الرسالة',x.m]].filter(z=>z[1]).map(([l,v])=>`<div><br></div><div><b>${l}:</b> ${esc(v)}</div>`).join('')+(x.r?`<div><br></div><div><span style="font-size:.85em;color:#5a675e">${esc(x.r)}</span></div>`:''),hh=mdHTML(x.x,x.t)+ex;
-      openKBNew(ty,tx,{t:tx,h:hh,ti:x.ti,tags:tg,src:'',hz:true,multiOk:true,zt:x.id,url:x.u||''});return}
-    if(a==='zt-undo'){Z.st[v]={v:'u',t:now};save();if(sheetEl)paintSheet();return render()}
-    if(a==='zt-more'&&x){const k=dayKey(),A=Z.d[k]||(Z.d[k]=[]),used=ztUsed(k),D=ztDups(),c=((ZB&&ZB.items)||[]).find(y=>y.t===x.t&&!['l','x','s'].includes(ztSt(y.id))&&!A.includes(y.id)&&!used.has(y.id)&&!D.has(y.id))||ztPick(x.t,k,A);
-      if(!c){toast('لا يوجد المزيد من هذا النوع في البنك الآن');return}A.splice(A.indexOf(v)+1,0,c.id);view.ztOpen=c.id;buzz();save();return render()}
-    if(a==='zt-lib'){const L=(Z.lib||{})[v];if(L)return openKBItem(L.k==='n'?{n:L.id}:{s:L.id});return}
-    if(a==='zt-skip'){Z.st[v]={v:'s',t:now};ztSwap(v);save();return render()}
-    if(a==='zt-del'){if(!confirm('حذف هذا الموضوع من زاد اليوم؟ يمكنك استعادته من «المواضيع».'))return;Z.st[v]={v:'x',t:now};ztSwap(v);save();toast('حُذف');return render()}
-    if(a==='zt-note'){const t=prompt('ملاحظتك (خطأ أو تعديل مقترح):',Z.n[v]||'');if(t!=null){Z.n[v]=t.trim();save();render();if(t.trim())toast('حُفظت الملاحظة')}return}}
+    if(a==='zt-top'){const T=Z.top||(Z.top=[]),i=T.indexOf(v);if(i>=0)T.splice(i,1);else T.push(v);Z.tu=now;const w=wird(),k=dayKey();if(w){const D=w.n.filter(i=>wNewOk(i,k));w.n=D.concat(wPick(w.n.length-D.length,D,new Set([...D,...(w.x||[])])));w.u=now}save();return paintSheet()}
+    if(a==='zt-undo'){Z.st[v]={v:'u',t:now};save();if(sheetEl)paintSheet();return render()}}
+  if(a.startsWith('wd-')){const Z=ZT(),k=dayKey(),S=view.sess,w=wird();if(!w)return;
+    if(a==='wd-go')return startWird();
+    if(a==='wd-more'){const p=wPick(1,[...w.n,...(w.x||[])],new Set([...w.n,...(w.x||[])]))[0];if(!p){toast('لا يوجد جديد الآن');return}view.sess={q:['N:'+p],i:0,open:false,t0:Date.now(),min:0,stats:{n:0,ok:0},again:{},wird:true,was:wSt(k)};view.sub='sess';render();scrollTo(0,0);return}
+    if(a==='wd-ok'){const m0=wSt(k).min,bk=v[0]==='b'?ztMap().get(v.slice(2)):null,key=bk?ztLib(bk):v.slice(2);if(!w.n.includes(v)&&!(w.x||[]).includes(v))(w.x||(w.x=[])).push(v);if(bk)Z.st[bk.id]={v:'l',t:Date.now()};setHz(key,true);w.u=Date.now();srsRate(key,2);buzz();S.i++;S.open=false;wMin(m0);render();scrollTo(0,0);return}
+    if(a==='wd-skip'||a==='wd-del'){const id=v[0]==='b'?v.slice(2):v,old=Z.st[id],L=w.n.includes(v)?w.n:null,at=S.i,nx=wPick(1,w.n.filter(i=>i!==v),new Set([...w.n,...(w.x||[]),v]))[0];if(!nx&&a==='wd-skip'){toast('لا يوجد بديل الآن');return}
+      Z.st[id]={v:a==='wd-del'?'x':'s',t:Date.now()};if(L){const j=L.indexOf(v);if(nx)L[j]=nx;else L.splice(j,1)}if(nx)S.q[at]='N:'+nx;else S.q.splice(at,1);w.u=Date.now();save();render();scrollTo(0,0);
+      if(a==='wd-del')undoToast('حُذف',()=>{Z.st[id]=old?{...old,t:Date.now()}:{v:'u',t:Date.now()};if(L){const j=L.indexOf(nx);if(j>=0)L[j]=v;else L.push(v)}if(view.sess===S){if(nx)S.q[at]='N:'+v;else S.q.splice(at,0,'N:'+v)}w.u=Date.now()});return}
+    if(a==='wd-told'){const T=Z.tb||(Z.tb={});(T[k]||(T[k]={}))[v]=Date.now();view.wt=0;buzz();save();render();return undoToast('أُضيفت إلى عدّاد وقفة',()=>{delete T[k][v]})}
+    if(a==='wd-tnext'){view.wt=(view.wt||0)+1;return render()}
+    if(a==='wd-g'){const g=wGoal(),n=b.dataset.k;Z.g={...g,[n]:Math.max(1,Math.min(n==='n'?10:20,g[n]+(+b.dataset.n))),u:Date.now()};wFit();return paintSheet()}}
+  if(a==='hz-all'){if(view.hzAll||view.hzS||view.hzT||view.hzQ){view.hzAll=false;view.hzS=view.hzT=view.hzQ=''}else view.hzAll=true;return render()}
   if(a==='qdone'&&d){const k=view.day,L=logOf(k);buzz();if(stOf(d,k)){L[d.id]={a:{},t:Date.now()};save();return render()}
     const e=E(id);if(!qDef(d,e))return openDeed(id);delete e.miss;save();return render()}
   if(a==='simple'){db.settings.simple=v==='1';save();return render()}
@@ -1758,7 +1799,7 @@ document.addEventListener('click',ev=>{
   if(a==='kbn-save'){const s=view.kbn,tx0=(kbnTxt()||s.t||'').trim(),L0=['بيان','ملخص'].includes(s.type)?[]:splitItems(tx0,s.type),one=L0.length===1&&L0[0].ti?L0[0]:null,_t=one&&(s.type=one.type),tx=one?one.text:tx0,ti=(($('#kbnTi')||{}).value||s.ti||(one?one.ti:'')).trim();
     if(one){const el=$('#kbnText');if(el&&el.tagName!=='TEXTAREA'){el.innerHTML=el.innerHTML.replace(/^(\s*<div>)?\s*(?:ال)?عنوان\s*[:：][^<]*(<\/div>|<br>)?/,'');}s.t=tx;if(s.h)s.h=s.h.replace(/^(\s*<div>)?\s*(?:ال)?عنوان\s*[:：][^<]*(<\/div>|<br>)?/,'')}
     if(!tx){toast('اكتب النص أولًا');return}if(!ti&&L0.length<2){toast('أضف عنوانًا يذكّرك بالموضوع عند المراجعة');const t=$('#kbnTi');t&&t.focus();return}if(!['بيان','ملخص'].includes(s.type)&&!s.multiOk&&splitItems(tx,s.type).length>1){s.multi=true;s.t=tx;const ti0=$('#kbnTi');if(ti0)s.ti=ti0.value;keepDraft();return paintSheet()}if(dupAsk(b,tx,null,['بيان','ملخص'].includes(s.type)))return;
-    if(s.type==='فائدة'){const nid=uid('n');if(s.hz)setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(kbnH(s,tx)?{h:kbnH(s,tx)}:{}),src:s.src||'',topics:s.tags||[],...(s.url?{url:s.url}:{})});if(s.zt)ztDone(s.zt,'n',nid);dropDraft();save();view.kbn=null;closeSheet();toast('تمت الإضافة إلى المكتبة');return}db.kb=db.kb||[];const sid=uid('kb');if(s.hz)setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(kbnH(s,tx)?{h:kbnH(s,tx)}:{}),tags:s.tags||[],src:s.src||'',...(s.url?{url:s.url}:{})});if(s.zt)ztDone(s.zt,'s',sid);dropDraft();save();view.kbn=null;closeSheet();toast(s.hz?'أُضيف إلى المكتبة والحفظ':'أُضيف إلى المكتبة');if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
+    if(s.type==='فائدة'){const nid=uid('n');if(s.hz)setHz('n|'+nid,true);db.notes.push({id:nid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),mosque:curMosque(),text:tx,ti,by:s.by||'',...(kbnH(s,tx)?{h:kbnH(s,tx)}:{}),src:s.src||'',topics:s.tags||[],...(s.url?{url:s.url}:{})});dropDraft();save();view.kbn=null;closeSheet();toast('تمت الإضافة إلى المكتبة');return}db.kb=db.kb||[];const sid=uid('kb');if(s.hz)setHz('s|'+sid,true);db.kb.push({id:sid,ts:Date.now(),...(s.pin?{pin:dayKey()}:{}),k:dayKey(),type:s.type,ti,t:tx,by:s.by||'',...(kbnH(s,tx)?{h:kbnH(s,tx)}:{}),tags:s.tags||[],src:s.src||'',...(s.url?{url:s.url}:{})});dropDraft();save();view.kbn=null;closeSheet();toast(s.hz?'أُضيف إلى المكتبة والحفظ':'أُضيف إلى المكتبة');if(view.kbnBack){const fb=view.kbnBack;view.kbnBack=null;openFault(fb)}return}
   if(a==='p40-edit')return openP40();
   if(a==='p40-add'){const v2=$('#p40-new').value.trim();if(!v2){toast('اكتب البند أولًا');return}db.p40.push({id:uid('p40'),text:v2,link:$('#p40-newlink').value||null});save();paintSheet();render();toast('تمت الإضافة');return}
   if(a==='p40-del'){if(!b.dataset.sure){b.dataset.sure=1;b.style.color='var(--alert)';toast('اضغط مرة أخرى للحذف');return}db.p40=db.p40.filter(x=>x.id!==id);save();paintSheet();return render()}
@@ -1779,7 +1820,7 @@ document.addEventListener('click',ev=>{
   if(a==='settings'){view.sub='settings';render();scrollTo(0,0);return}
   if(a==='cat'){view.sub='cat';view.cat=v;render();scrollTo(0,0);return}
   if(a==='filter'){view.filter=v;return render()}
-  if(a==='talk'){const k=view.day||dayKey();db.talk=db.talk||{};const n=Math.max(0,talkN(k)+(+b.dataset.n));db.talk[k]={n,t:Date.now()};save();if(+b.dataset.n>0&&navigator.vibrate)navigator.vibrate(15);if(n===talkGoal()&&+b.dataset.n>0)toast('ما شاء الله، بلغت هدف اليوم');return sheetEl?upd():render()}
+  if(a==='talk'){const k=view.day||dayKey();db.talk=db.talk||{};const n=Math.max(0,talkN(k)+(+b.dataset.n));db.talk[k]={...(db.talk[k]||{}),n,t:Date.now()};save();if(+b.dataset.n>0&&navigator.vibrate)navigator.vibrate(15);if(n===talkGoal()&&+b.dataset.n>0)toast('ما شاء الله، بلغت هدف اليوم');return sheetEl?upd():render()}
   if(a==='talk-g'){db.talkGoal=Math.max(1,talkGoal()+(+b.dataset.n));db.talkGoalU=Date.now();return upd()}
   if(a==='talk-goal')return openSheet(()=>{const k=view.day||dayKey(),st=(act,v,lab)=>`<div class="fld"><span class="lb">${lab}</span><div class="stp"><button class="btn ghost" data-act="${act}" data-n="-1" aria-label="إنقاص">−</button><b>${num(v)}</b><button class="btn ghost" data-act="${act}" data-n="1" aria-label="زيادة">+</button></div></div>`;return {head:'<h2 class="title">الكلام عن الله</h2>',body:st('talk',talkN(k),k===dayKey()?'عدد اليوم':'عدد هذا اليوم')+st('talk-g',talkGoal(),'الهدف اليومي')}});
   if(a==='vows-tog'){foldSet('vows',FOLD.vows===false);return render()}
@@ -1852,10 +1893,9 @@ document.addEventListener('click',ev=>{
   if(a==='sess-go'){closeSheet(true);return startSess()}
   if(a==='sess-lib'){closeSheet(true);return startSess('lib')}
   if(a==='sess-hz'){const k=v;setHz(k,!inHz(k));save();toast(inHz(k)?'أُضيف إلى الحفظ':'أُزيل من الحفظ');return render()}
-  if(a==='sess-min'){view.sessMin=Number(v);return render()}
   if(a==='sess-open'){view.sess.open=true;return render()}
-  if(a==='sess-rate'){const S=view.sess,key=S.q[S.i],q=Number(v);S.seen=S.seen||{};if(!S.seen[key]){srsRate(key,q);S.seen[key]=1}buzz();S.stats.n++;if(q>=2)S.stats.ok++;if(q===0&&!S.again[key]){S.again[key]=1;S.q.push(key)}S.i++;S.open=false;render();scrollTo(0,0);return}
-  if(a==='sess-end'){if(view.sess&&!view.sess.done&&view.sess.i<view.sess.q.length&&view.sess.stats.n){view.sess.done=true;return render()}view.sess=null;view.sub=null;render();scrollTo(0,0);return}
+  if(a==='sess-rate'){const S=view.sess,key=S.q[S.i],q=Number(v);S.seen=S.seen||{};const m0=S.wird&&wSt(dayKey()).min,bx=((db.kbr||{})[key]||{}).box||0;if(!S.seen[key]){const r=srsRate(key,q);S.seen[key]=1;const w=(ZT().w||{})[dayKey()];if(w){if(r.box>=4&&bx<4)w.m=(w.m||0)+1;w.u=Date.now()}}buzz();if(S.wird)wMin(m0);S.stats.n++;if(q>=2)S.stats.ok++;if(q===0&&!S.again[key]){S.again[key]=1;S.q.push(key)}S.i++;S.open=false;render();scrollTo(0,0);return}
+  if(a==='sess-end'){if(view.sess&&!view.sess.wird&&!view.sess.done&&view.sess.i<view.sess.q.length&&view.sess.stats.n){view.sess.done=true;return render()}view.sess=null;view.sub=null;render();scrollTo(0,0);return}
   if(a==='col-rev'){const c=db.cols.find(x=>x.id===view.colId);return startSess(c.items.map(colOf).filter(Boolean),c.name)}
   if(a==='kbt-mgr'){view.kbnBack2={...view.kbn};return openTypeMgr()}
   if(a==='ty-add'){const n2=(($('#tyNew')||{}).value||'').trim();if(!n2)return;db.kbTypes=[...ZTYPES()];if(!db.kbTypes.includes(n2))db.kbTypes.push(n2);save();return paintSheet()}
