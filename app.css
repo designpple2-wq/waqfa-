@@ -453,7 +453,7 @@ body.dragging{user-select:none;-webkit-user-select:none}body.dragging .pl-row:no
 .pl-list .pl-grip svg{width:14px;height:14px}
 .pl-sep{font-size:12px;font-weight:600;color:var(--muted);padding:14px 0 4px;border-top:1px solid var(--line);margin-top:4px}
 .pl-sep+.check{border-top:0}
-.check .t:has(.pl-old){flex-direction:row;align-items:center;gap:8px}
+.pl-tx{display:flex;align-items:center;gap:8px;min-width:0}
 .pl-old{flex:0 0 auto;display:inline-grid;color:#c98a1e;opacity:.85}
 .vows .ch .link{font-size:14px;color:var(--muted);font-weight:600}
 .vows .vw-in{margin:2px 0 0;padding:12px 14px;border-radius:14px;background:var(--fog,#edf1e7);color:var(--forest-deep);font-weight:600;font-size:15px;line-height:1.75;text-align:center}
@@ -534,3 +534,6 @@ details.dd{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}det
 .wtell{gap:10px}.wtx{text-align:start;font-size:17px;line-height:1.6;background:none;border:0;padding:0}
 .wskip{display:flex;justify-content:center;gap:28px}.wskip .link{color:var(--muted);min-height:44px}
 .wdone{align-items:center;text-align:center;gap:8px;padding-block:28px}.wdone p{margin:0}.wdone svg{width:84px;height:84px}.wdone circle{fill:var(--forest)}.wdone path{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;animation:wck .5s .15s var(--ease) both}.wmil{font-size:14px;padding:4px 16px;margin-top:4px}@keyframes wck{from{stroke-dashoffset:50}to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.wdone path{animation:none}}
+.pl-at{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12.5px;color:var(--forest-deep,#0a4f2c);background:none;border:0;padding:3px 0;min-height:26px}.pl-at svg{width:14px;height:14px}.pl-at.late{color:var(--alert);font-weight:600}
+.pl-list .pl-bell{color:var(--forest)}.pl-bell svg{width:17px;height:17px}.pl-add{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:0;background:var(--fog);color:var(--forest-deep,#0a4f2c);display:grid;place-items:center}.pl-add svg{width:19px;height:19px}.ch>.pl-add{margin-inline-start:4px}
+.nbtn{width:100%;background:none;border-inline:0;border-top:0;font:inherit;text-align:start;min-height:48px}.nbtn:last-child,.tk-r{border-bottom:0}.stepsl{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:8px;line-height:1.7}

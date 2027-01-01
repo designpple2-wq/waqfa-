@@ -177,3 +177,8 @@ select cron.schedule('push-every-10m','*/10 * * * *', $$
     body := '{}'::jsonb,
     timeout_milliseconds := 60000)
 $$);
+
+-- ===== المهام الشخصية (يناير 2027): الجداول والدوال في الترحيلتين personal_tasks وtask_reminders =====
+-- جدولة التذكير: كل دقيقة إن حان موعد مهمة، وكل عشر دقائق للتكرار
+-- select cron.schedule('tasks-every-minute','* * * * *', ... body {"tasks":1} ... where extract(minute from now())::int % 10 = 5 or public.tasks_due_now());
+-- setup/functions/task وsetup/functions/push يُرفع معهما tk.js من جذر المشروع.

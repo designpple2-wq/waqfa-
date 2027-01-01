@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import webpush from "npm:web-push@3.6.7";
+import "./tk.js"; // نسخة من tk.js في جذر المشروع، تُرفع مع الدالة
 
 // زاد/وقفة: إشعارات مجدولة (مراجعة الحفظ، تثبيت من المجموعة، وقفة آخر اليوم) + إشعار تجربة
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -20,6 +21,57 @@ async function send(sub: any, msg: { title: string; body: string; tag: string; u
     if (c === 404 || c === 410) await rest(`push_subs?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { method: "DELETE" });
     return false;
   }
+}
+
+const rpc = (fn: string, a: unknown) => rest(`rpc/${fn}`, { method: "POST", body: JSON.stringify(a) });
+// رنين الهاتف عبر Crit Alarm. النص عام ولا يذكر المهمة
+async function ring(uid: string) {
+  const c = (await rest(`ring_cfg?user_id=eq.${uid}&select=topic,token`) || [])[0];
+  if (!c) return false;
+  try { const r = await fetch(`https://api.critalarm.app/${encodeURIComponent(c.topic)}`, { method: "POST", headers: { Authorization: `Bearer ${c.token}`, Priority: "5" }, body: "لديك مهمة تنتظرك في وقفة" }); if (!r.ok) console.error("ring " + r.status); return r.ok; }
+  catch (e) { console.error("ring " + String(e).slice(0, 100)); return false; }
+}
+const local = () => { const { day, min } = cairo(); return new Date(Date.parse(`${day}T00:00:00Z`) + min * 6e4); };
+// المهام: في موعدها، ثم بعد 10 دقائق، ثم رنين (إن طُلب)، ثم كل ساعة حتى تُنجز (وكل 3 ساعات بعد أول يوم). وما بلا موعد: واحدة مختلفة مرتين في اليوم
+async function runTasks() {
+  const subs = await rest("push_subs?app=eq.waqfa&select=*") || [], now = local(), iso = now.toISOString().slice(0, 16), { day, min } = cairo(), T = globalThis as any;
+  const byU = new Map<string, any[]>(), rung = new Set<string>();
+  let n = 0;
+  for (const s of subs) {
+    if (!byU.has(s.user_id)) byU.set(s.user_id, await rpc("open_tasks", { p_uid: s.user_id }) || []);
+    const L = byU.get(s.user_id)!, old = (s.tk || {}).t || {}, st: Record<string, any> = {}, first: any[] = [], again: any[] = [];
+    let bell = false;
+    for (const x of L) {
+      if (!x.at) continue;
+      const o = old[x.id] && old[x.id].at === x.at ? { ...old[x.id] } : { at: x.at, n: 0, last: 0, r: 0 };
+      st[x.id] = o;
+      if (x.at > iso) continue;
+      const late = (now.getTime() - Date.parse(x.at + ":00Z")) / 6e4, gap = (Date.now() - o.last) / 6e4;
+      if (o.n && min >= 60 && min < 480 && late > 60) continue;
+      if (o.n && gap < (o.n === 1 ? 9 : o.n === 2 ? 9 : x.rg && o.r < 3 ? 29 : late > 1440 ? 178 : 58)) continue;
+      (o.n ? again : first).push(x);
+      if (x.rg && o.n >= 2 && o.r < 3) { bell = true; o.r++; }
+      o.n++; o.last = Date.now();
+    }
+    for (const x of first) if (await send(s, { title: x.t, body: T.tkLabel(x.at, now), tag: "t_" + x.id, url: "" }, 3 * 3600, "high")) n++;
+    if (again.length) {
+      const body = again.length === 1 ? `${again[0].t} · ${T.tkLabel(again[0].at, now)}` : again.slice(0, 4).map((x) => x.t).join("، ") + (again.length > 4 ? ` و${ar(again.length - 4)} أخرى` : "");
+      if (await send(s, { title: again.length === 1 ? "لم تُنجز بعد" : again.length === 2 ? "مهمتان لم تُنجزا بعد" : `${ar(again.length)} ${again.length < 11 ? "مهام" : "مهمة"} لم تُنجز بعد`, body, tag: "late", url: "" }, 3600, "high")) n++;
+    }
+    if (bell && !rung.has(s.user_id)) { rung.add(s.user_id); await ring(s.user_id); }
+    let dg = (s.tk || {}).d || "";
+    const tn = toMin((s.prefs || {}).tn === undefined ? "13:00" : s.prefs.tn), free = L.filter((x) => !x.at);
+    if (tn >= 0 && free.length) for (const [i, at] of [tn, tn + 360].entries()) {
+      const key = `${day}-${i}`;
+      if (at >= 1440 || min < at || min >= at + 120 || dg === key) continue;
+      dg = key;
+      const x = free[(Math.floor(Date.parse(day) / 864e5) * 2 + i) % free.length];
+      if (await send(s, { title: x.t, body: free.length > 1 ? `ومعها ${ar(free.length - 1)} أخرى بلا موعد. اختر واحدة وأنجزها الآن` : "أنجزها الآن أو حدّد لها موعدًا", tag: "free", url: "" })) n++;
+    }
+    const tk = { t: st, d: dg };
+    if (JSON.stringify(tk) !== JSON.stringify(s.tk || {})) await rest(`push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "PATCH", body: JSON.stringify({ tk }) });
+  }
+  return { tasks: n, subs: subs.length, at: iso };
 }
 
 async function runCron() {
@@ -140,12 +192,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const sc = await secrets();
-    if (req.headers.get("x-cron") === sc.CRON_KEY) return json(await runCron());
+    if (req.headers.get("x-cron") === sc.CRON_KEY) return json((await req.json().catch(() => ({}))).tasks ? await runTasks() : await runCron());
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const u = await fetch(`${URL0}/auth/v1/user`, { headers: { apikey: SK, Authorization: `Bearer ${tok}` } });
     if (!u.ok) return json({ error: "auth" }, 401);
     const uid = (await u.json()).id;
     const body = await req.json().catch(() => ({}));
+    if (body.ring) return json({ ok: await ring(uid) });
     if (body.test) {
       const app = body.app === "waqfa" ? "waqfa" : "zad";
       const subs = await rest(`push_subs?user_id=eq.${uid}&app=eq.${app}&select=*`) || [];
