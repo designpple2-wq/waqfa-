@@ -98,6 +98,16 @@ async function runCron() {
         if (await send(s, { title: "تذكير", body, tag: "rem", url: "" })) n++;
       }
     }
+    // الأحباب: من وقتها، كل ساعتين حتى 9:59 مساءً أو حتى تتم زيارات اليوم واتصالاته
+    const pl0 = toMin(p.pl === undefined ? "16:00" : p.pl), pp = (info.waqfa || {}).ppl;
+    if (s.app === "waqfa" && pp && pl0 >= 0 && min >= pl0 && min < 22 * 60) {
+      const l = sent.pl && sent.pl.d === day ? sent.pl : null, nm = (a: string[]) => a.slice(0, 3).join("، ") + (a.length > 3 ? ` و${ar(a.length - 3)}` : "");
+      const P = [pp.v?.length && ["زيارة اليوم: ", nm(pp.v)], pp.c?.length && ["اتصالات اليوم: ", nm(pp.c)], pp.th && ["تحصيل اللقاء: ", "باقي " + ar(pp.th)]].filter(Boolean) as string[][];
+      if (P.length && (!l || Date.now() - l.at >= 115 * 60e3)) {
+        sent.pl = { d: day, at: Date.now() }; changed = true;
+        if (await send(s, { title: P[0].join(""), body: P.slice(1).map((x) => x.join("")).join(" · ") || "اضغط لتسجيلها", tag: "ppl", url: "" }, 2 * 3600)) n++;
+      }
+    }
     // الصيام: قبلها بيوم، وليلتها، وقبل الفجر للسحور (الأيام ومواعيد الفجر محسوبة مسبقًا في التطبيق)
     if (s.app === "waqfa" && (info.waqfa || {}).fast) {
       const F = info.waqfa.fast, tom = new Date(Date.parse(day + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
